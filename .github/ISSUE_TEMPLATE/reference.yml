@@ -1,0 +1,46 @@
+name: 校园影像投稿
+description: 一张照片或一段从 A 点走到 B 点的视频都可以
+title: "[影像] 地点 · 大约年份"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢你帮忙找回善高的一角！这里的内容会公开。只想私下分享的话，请先在 B 站原视频下留言联系投稿人，不要在这里贴私人链接、手机号或网盘密码。请先删除定位元数据，遮挡可识别的人脸、姓名、车牌和校卡。不要上传未经许可的班级群截图或学生个人影像。
+  - type: input
+    id: where
+    attributes:
+      label: 拍摄地点与视角
+      placeholder: 例如从三号楼往桥的方向走，过桥后右转
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: 大约哪一年拍的？
+      placeholder: 例如 2024 年夏，或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: material
+    attributes:
+      label: 影像或可公开访问的链接
+      description: 可附一段简短说明，例如哪几秒能看到入口，哪些地方后来改建了。
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 允许本项目怎样使用这份资料？
+      options:
+        - 仅供比对和建模参考，请勿转载原图或原视频
+        - 可作建模参考，也可在项目网页或介绍视频中展示，使用前先联系我确认
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: 发布前确认
+      options:
+        - label: 我有权公开分享这些资料，已检查隐私和授权范围，并知道这里的附件和评论会公开。
+          required: true
+

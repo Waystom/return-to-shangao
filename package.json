@@ -1,0 +1,14 @@
+{
+  "name":"return-to-shangao",
+  "version":"0.6.0",
+  "private":true,
+  "description":"重返善高 · 校园漫游与校友记忆计划",
+  "scripts":{
+    "build":"node tools/build.mjs",
+    "offline":"node tools/build.mjs --offline",
+    "test":"node tools/routes.cjs"
+  },
+  "dependencies":{"three":"0.180.0"},
+  "devDependencies":{"esbuild":"0.28.2"},
+  "engines":{"node":">=20"}
+}

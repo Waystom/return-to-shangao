@@ -1,0 +1,22 @@
+name: 地点纠错与校友回忆
+description: 没有照片也可以，描述你记得的路线和细节
+title: "[纠错] 地点 · 改动建议"
+body:
+  - type: markdown
+    attributes:
+      value: 这里会公开，请不要填写真实姓名、联系方式或可识别他人的个人信息。这里只收集校园空间线索，地点故事功能仍在规划中。
+  - type: input
+    id: where
+    attributes:
+      label: 你看到的是哪一处？
+      placeholder: 例如导览 26，体艺馆里的音乐教室
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 你记得这里是什么样？
+      description: 尽量说清当时的年份、站在哪里、面朝哪边、往前走能看到什么。不确定的部分也可以标出来。
+    validations:
+      required: true
+
