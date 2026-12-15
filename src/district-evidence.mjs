@@ -1,0 +1,169 @@
+import * as T from 'three';
+
+const material=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.68});
+const silver=material(0xb7bfc1,.23), grey=material(0x9b9c96), steel=material(0x72817f,.25);
+const teal=material(0x457d82,.19), deep=material(0x26393b,.14), ivory=material(0xe7e3d6);
+const blueGrey=material(0x8eacb4), lightGlass=material(0x719498,.12), tile=material(0x4b5355,.13);
+const greyWall=material(0x454e4e), gold=material(0xb7984d,.14), green=material(0x5d744c);
+const ground=material(0xb5b5a5);
+const GYM=1271623043, COLLEGE=1301943858;
+export const verifiedPins={
+ [GYM]:{title:'嘉善体育馆',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1831526.html',sub:'实拍确认：弧形挑檐、青绿玻璃带、入口宽阶；2018 年报道附图另确认白色题名墙，2025 年是否仍在原处未核。'},
+ [439866471]:{title:'柳洲公园',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1832236.html',sub:'实拍确认：树荫下的暖色步道、矮绿篱和临水景观；步道与水系取地图，植被位置是估建。'},
+ [COLLEGE]:{title:'柳洲书院',source:'https://www.sohu.com/a/872219132_121124007',sub:'2025 年 3 月启用照：灰瓦主楼、层间白线、上层格窗、斜挑门廊。具体开间与尺度估算。'},
+};
+const box=(w,h,d,m)=>new T.Mesh(new T.BoxGeometry(w,h,d),m);
+const xz=(a,b,z)=>new T.Vector3(a,z,-b);
+function set(o,x,h,z,g){o.position.set(x,h,z);g.add(o);return o}
+function localAxis(group,p,along=null){
+ const c=p.reduce((v,q)=>[v[0]+q[0]/p.length,v[1]+q[1]/p.length],[0,0]);
+ let longest=0,angle=0;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(d>longest){longest=d;angle=Math.atan2(b[1]-a[1],b[0]-a[0])}
+ }
+ if(Math.cos(angle)<0)angle+=Math.PI;
+ if(along!==null)angle=along;
+ group.rotation.y=angle;group.position.copy(xz(c[0],c[1],0));return {c,angle,longest};
+}
+function ellipticalSkin(a,b,profile,mat){
+ const verts=[],tri=[],n=72;
+ for(const [s,h] of profile)for(let j=0;j<=n;j++){
+  const t=j/n*Math.PI*2;verts.push(a*s*Math.cos(t),h,b*s*Math.sin(t));
+ }
+ for(let i=1;i<profile.length;i++)for(let j=0;j<n;j++){
+  const k=(i-1)*(n+1)+j,q=i*(n+1)+j;tri.push(k,q,k+1,k+1,q,q+1);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(tri);g.computeVertexNormals();
+ const mesh=new T.Mesh(g,mat);mesh.material.side=T.DoubleSide;return mesh;
+}
+function stadium(g,p,h,options){
+ const {c}=localAxis(g,p,0);
+ const a=Math.max(...p.map(v=>Math.abs(v[0]-c[0]))),b=Math.max(...p.map(v=>Math.abs(v[1]-c[1])));
+ // The photographed north-zone facade. The plan locates the shell; exact facade yaw is an estimate.
+ g.add(ellipticalSkin(a,b,[[.80,-.03],[.80,h*.28]],grey),
+       ellipticalSkin(a,b,[[.85,h*.24],[.85,h*.68]],teal),
+       ellipticalSkin(a,b,[[.85,h*.64],[.97,h*.72],[.985,h*.77]],silver),
+       ellipticalSkin(a,b,[[.973,h*.77],[.972,h*.93]],teal),
+       ellipticalSkin(a,b,[[.972,h*.925],[1.026,h*1.07],[1.034,h*1.115]],silver),
+       ellipticalSkin(a,b,[[1.034,h*1.115],[.78,h*1.13],[.42,h*1.16],[.002,h*1.167]],silver));
+ for(let j=0;j<72;j++){
+  const t=j*Math.PI/36;
+  for(const [low,high,r,m] of [[h*.27,h*.64,.851,steel],[h*.779,h*.925,.974,steel],[h*.935,h*1.074,1.006,grey]]){
+   const x=a*r*Math.cos(t),z=b*r*Math.sin(t);
+   const o=set(box(.12,high-low,.19,m),x,(low+high)/2,z,g);o.rotation.y=-t;
+  }
+ }
+ for(let j=-2;j<=2;j++){
+  const x=j*7.8,z=-b*.82+Math.abs(j)*.9;
+  set(box(.9,10,1.1,ivory),x,8.7,z,g);
+  if(j>-2)set(box(4.45,2.5,.16,deep),x-3.8,5.35,z-.57,g);
+ }
+ // Long public stair banks, planter dividers and stone forecourt are photo-derived forms, not a surveyed slope.
+ set(box(48,.17,26,ground),-1,.02,-b-7,g);
+ for(let bank=-1;bank<=1;bank++){
+  for(let step=0;step<13;step++)set(box(12.5,.27+step*.24,.80,grey),bank*14.7,(.27+step*.24)/2,-b-11.4+step*.77,g);
+ }
+ // Historical approach photo: a white stone title wall on the right of the open entrance.
+ // Its 2025 survival, precise size and setback are unknown; no source image is bundled.
+ const stone=material(0xe3dfd4), joints=material(0xbdb9ad);
+ set(box(49,.12,13,ground),-1,.02,-b-24.8,g);
+ const markerX=14,markerZ=-b-26;
+ set(box(9.2,2.15,.92,stone),markerX,1.075,markerZ,g);
+ set(box(9.4,.15,1.04,joints),markerX,.125,markerZ,g);
+ for(const dx of [-3,-1,1,3])set(box(.025,1.95,.022,joints),markerX+dx,1.1,markerZ-.47,g);
+ plaque(g,'嘉 善 体 育 馆',8.1,markerX,1.30,markerZ-.485,Math.PI,true);
+ const pierX=-13;
+ set(box(1.6,2.85,1.58,stone),pierX,1.425,markerZ,g);
+ for(let i=0;i<3;i++)set(box(1.72+i*.19,.10,1.76+i*.16,stone),pierX,2.57+i*.15,markerZ,g);
+ set(box(22,.018,.15,joints),-.6,.091,markerZ-1.6,g);
+ for(const x of [-7.4,7.4]){
+  const edge=set(box(1.7,.55,10.45,green),x,1.77,-b-6.8,g);edge.rotation.x=.30;
+ }
+ return g;
+}
+function slopeBeam(g,a,b,w,d,m){
+ const p=new T.Vector3(...a),q=new T.Vector3(...b),diff=q.clone().sub(p);
+ const o=box(diff.length(),w,d,m);o.position.copy(p.add(q).multiplyScalar(.5));
+ o.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),diff.normalize());g.add(o);return o;
+}
+function hipRoof(g,w,d,h,base){
+ const a=w/2,b=d/2,r=Math.max(0,(w-d)*.35),pts=[-a,base,-b,a,base,-b,a,base,b,-a,base,b,-r,base+h,0,r,base+h,0];
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+ geo.setIndex([0,4,5,0,5,1,1,5,2,2,5,4,2,4,3,3,4,0]);geo.computeVertexNormals();tile.side=T.DoubleSide;
+ g.add(new T.Mesh(geo,tile));
+}
+function plaque(g,text,width,x,y,z,yaw=0,transparent=false){
+ // Render typed lettering; no photo or logo texture is distributed.
+ if(typeof document==='undefined')return;
+ const c=document.createElement('canvas');c.width=512;c.height=100;
+ const ctx=c.getContext('2d');if(!transparent){ctx.fillStyle='#e9e6da';ctx.fillRect(0,0,512,100)}ctx.fillStyle=transparent?'#7c592e':'#a48a48';
+ ctx.font='bold 57px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,53);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const o=new T.Mesh(new T.PlaneGeometry(width,width*100/512),new T.MeshBasicMaterial({map,transparent,alphaTest:transparent?.08:0}));
+ o.rotation.y=yaw;set(o,x,y,z,g);
+}
+function academy(g,p){
+ const {longest}=localAxis(g,p);
+ const w=longest*.99,d=17.2;
+ set(box(w,12.1,d,blueGrey),0,6.05,0,g);
+ for(let i=0;i<4;i++)set(box(w+.5,.36,d+.4,ivory),0,2.72+i*3,0,g);
+ set(box(w+.4,.55,d+.45,tile),0,12.30,0,g);
+ for(let floor=0;floor<4;floor++)for(let bay=-16;bay<=16;bay++){
+  if(Math.abs(bay)<5)continue;
+  const x=bay*(w/34);
+  set(box(1.65,1.48,.10,lightGlass),x,1.68+floor*2.98,d/2+.05,g);
+ }
+ const face=d/2+1.58;
+ set(box(23.5,16.2,4,blueGrey),0,8.10,face-1.25,g);
+ set(box(24.6,.54,5.0,ivory),0,16.35,face-1.25,g);
+ const roof=new T.Group();roof.position.z=face-1.28;hipRoof(roof,25,5.65,2.45,16.62);g.add(roof);
+ for(const x of [-11,-6.7,6.7,11])set(box(.78,15,.25,ivory),x,8.1,face+.82,g);
+ for(const y of [3.2,6.48,9.76,13.04])set(box(24.1,.48,.53,ivory),0,y,face+.84,g);
+ for(const [y,h] of [[1.63,2.7],[4.96,2.75],[8.2,2.75],[11.4,2.65],[14.73,2.4]])set(box(12.8,h,.17,lightGlass),0,y,face+.80,g);
+ for(let i=-4;i<=4;i++)set(box(.29,2.7,.18,ivory),i*1.18,11.4,face+.91,g);
+ for(let i=0;i<4;i++)set(box(24,.18,2.25-i*.36,grey),0,.084+i*.15,face+1.45,g);
+ // Street-facing sign, rising white canopy and apron. Its setback is not measured.
+ const gate=new T.Group();gate.position.z=58;g.add(gate);
+ set(box(25,2.08,.75,greyWall),-1,1.04,.0,gate);
+ set(box(23.9,1.58,.10,ivory),-1,1.15,.44,gate);
+ plaque(gate,'柳 洲 书 院',21.4,-1,1.15,.505);
+ slopeBeam(gate,[-16,2.0,-.1],[13.5,4.0,-.1],.51,2.7,ivory);
+ for(const x of [-10.6,-3,4.3,11.9])set(box(.55,1.3+(x+8)*.07,.68,ivory),x,2.38+(x+8)*.035,-.07,gate);
+ set(box(29,.10,13,ground),-1,.04,4,gate);
+ return g;
+}
+export function photoModel(id,p,h){
+ const g=new T.Group();
+ if(id===GYM)return stadium(g,p,h);
+ if(id===COLLEGE)return academy(g,p);
+ return null;
+}
+
+
+// Use mapped paths as the planting skeleton. No individual tree location is claimed.
+export function parkPlanting(paths){
+ const g=new T.Group(), trunkMat=material(0x86705b), canopyMat=material(0x52784f);
+ const hedges=material(0x687e51);let samples=[],seeds=811;
+ const rand=()=>((seeds=(seeds*16807)%2147483647)/2147483647);
+ for(const [[x,y],[a,b],width,bridge] of paths){
+  const d=Math.hypot(a-x,b-y);if(d<6||bridge)continue;
+  const u=(a-x)/d,v=(b-y)/d;
+  for(let t=5;t<d-2;t+=8.5){
+   const sign=rand()>.5?-1:1,k=width*(.87+rand()*.45)*sign;
+   samples.push([x+t*u-v*k,y+t*v+u*k,.75+rand()*.60]);
+  }
+ }
+ const B=new T.InstancedMesh(new T.CylinderGeometry(.16,.24,4,5),trunkMat,samples.length);
+ const C=new T.InstancedMesh(new T.IcosahedronGeometry(3.1,1),canopyMat,samples.length);
+ const H=new T.InstancedMesh(new T.BoxGeometry(3,.58,.86),hedges,samples.length);
+ const obj=new T.Object3D();
+ samples.forEach(([x,y,k],i)=>{
+  obj.position.set(x,2*k,-y);obj.scale.setScalar(k);obj.updateMatrix();B.setMatrixAt(i,obj.matrix);
+  obj.position.y=5.2*k;obj.scale.set(k,1.16*k,k); obj.updateMatrix();C.setMatrixAt(i,obj.matrix);
+  C.setColorAt(i,new T.Color().setHSL(.294+rand()*.058,.36,.34+rand()*.16));
+  obj.position.x+=2.1;obj.position.y=.27;obj.scale.set(1,1,1);obj.updateMatrix();H.setMatrixAt(i,obj.matrix);
+ });
+ g.add(B,C,H);
+ return g;
+}

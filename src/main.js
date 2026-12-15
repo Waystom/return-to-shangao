@@ -1,4 +1,7 @@
 import * as T from "three";
+import { district, readCoarse } from "./district.mjs";
+import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
+let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
  let c=document.createElement('canvas');c.width=c.height=256;
  let ct=c.getContext('2d');ct.fillStyle='black';ct.fillRect(0,0,256,256)
@@ -341,7 +344,13 @@ async function load(){
  for(let [count,plant,skip] of meta.blocks){
   const pos=new Float32Array(count*9),col=new Uint8Array(count*9),kind=new Uint8Array(count*3)
   for(let j=0;j<count;j++,off+=10){
-   let m=mats[data[off+9]]
+   const mid=data[off+9];
+   let m=mats[mid];
+   if(!plant&&(mid===84||mid===118||mid===85||mid===113||mid===94)){
+    const x=(data[off]+data[off+3]+data[off+6])/3000,y=(data[off+1]+data[off+4]+data[off+7])/3000,z=(data[off+2]+data[off+5]+data[off+8])/3000;
+    if(obsoleteDormBedding(mid,x,y,z)){pos.fill(0,9*j,9*j+9);continue}
+    if(mid===84||mid===118)m=standColors(mid,x,y,z,m);
+   }
    for(let a=0;a<3;a++){
     let p=j*9+a*3,q=off+a*3
     pos[p]=data[q]/1000;pos[p+1]=data[q+2]/1000;pos[p+2]=-data[q+1]/1000;
@@ -449,6 +458,7 @@ function locationName(){
 }
 
 function draw(){
+ if(showDistrict&&districtView){districtView.render(renderer);dirty=false;return}
  if(hypot(px-lastX,py-lastY)>5.6)tiles()
  cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ');sky.position.copy(cam.position);paint()
  $('hand').style.transform='rotate('+(yaw+.20159)+'rad)';$('loc').textContent=locationName();dirty=false
@@ -521,6 +531,7 @@ function frame(now){
  requestAnimationFrame(frame)
  let dt=Math.min(.09,(now-prev)*.001);prev=now;
  if(!opened)return
+ if(showDistrict){if(dirty)draw();return}
  const down=k=>key.has(k)?1:0;
  if(walkIndex)advanceWalk(dt)
  else if(key.size&&$('sheet').hidden){
@@ -602,7 +613,7 @@ $('full').onclick=toggleFull;$('map').onclick=()=>toggle('guide');$('help').oncl
 $('time').onclick=()=>setTime((day+1)%3)
 $('home').onclick=()=>{sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续漫游'}
 function enter(){if(!ready)return;opened=true;$('cover').hidden=true;$('ui').hidden=false;dirty=true;cv.focus()}
-$('start').onclick=enter
+$('start').onclick=()=>{if(ready)enter();else void boot(true)}
 const album=JSON.parse($('photoList').textContent)
 const checkedRefs=[
  [30,'https://www.sohu.com/a/197969698_667371','旧照仅用于校史展板样式，位置与朝向按校友截图'],
@@ -634,7 +645,37 @@ $('exitviewer').onclick=()=>{$('viewer').hidden=true}
 $('photos').onclick=$('prefoto').onclick=()=>showPhoto(0)
 $('nextpic').onclick=$('photo').onclick=()=>showPhoto(photoNum+1)
 $('backpic').onclick=()=>showPhoto(photoNum-1)
+async function toggleDistrict(){
+ if(!ready||!opened||districtPending)return;
+ if(!districtView){
+  districtPending=true;
+  $('districtOpen').disabled=true;$('districtOpen').textContent='载入周边…';
+  try{
+   const url='./assets/district/';
+   const [data,geometry]=await Promise.all([
+    fetch(url+'overview.json').then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}),
+    fetch(url+'overview.bin').then(readCoarse)
+   ]);
+   districtView=district(scene,data,url,geometry);districtView.onChange(()=>dirty=true);
+  }catch(e){console.error(e);tell('周边地图暂未载入，校园仍可使用');return}
+  finally{districtPending=false;$('districtOpen').disabled=false;$('districtOpen').textContent='周边';}
+  if(!opened||!$('viewer').hidden)return;
+ }
+ endWalk();release();key.clear();sheet();showDistrict=!showDistrict;
+ $('districtPanel').hidden=!showDistrict;$('ui').hidden=showDistrict;
+ if(showDistrict){districtDay=day;setTime(0)}else setTime(districtDay);
+ for(const o of campusMeshes)o.visible=!showDistrict;
+ districtView.overview(showDistrict);lastX=1e6;dirty=true;
+}
+$('districtOpen').onclick=toggleDistrict;$('districtClose').onclick=toggleDistrict;
+$('districtTurn').onclick=()=>districtView.rotate(Math.PI/3);
+$('districtFacade').onclick=()=>districtView.facade();
 addEventListener('keydown',e=>{
+ if(showDistrict){
+  if(e.code==='KeyC'||e.code==='Escape')toggleDistrict();
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();districtView.rotate(e.code==='ArrowLeft'?-.24:.24)}
+  return
+ }
  if(!$('viewer').hidden){
   if(e.code==='Escape'||e.code==='KeyP')$('exitviewer').click()
   if(e.code==='ArrowRight')$('nextpic').click()
@@ -642,7 +683,7 @@ addEventListener('keydown',e=>{
   return
  }
  if(e.code==='KeyP'){showPhoto(0);return}
- if(!opened){if(e.code==='Enter')enter();return}
+ if(!opened){if(e.code==='Enter')$('start').click();return}
  if(e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
@@ -651,6 +692,7 @@ addEventListener('keydown',e=>{
  switch(e.code){
  case 'Escape':sheet();$('ui').hidden=false;break
  case 'KeyM':toggle('guide');break
+ case 'KeyC':toggleDistrict();break
  case 'KeyG':$('walk').click();break
  case 'KeyR':jump(0);setTime(0);break
  case 'KeyJ':beginWalk(1);break
@@ -667,7 +709,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>key.delete(e.code));addEventListener('blur',()=>key.clear())
 let drag=null,delta=0
-cv.onpointerdown=e=>{endWalk('已切换自由行走');if(!$('sheet').hidden){sheet();return}if(document.pointerLockElement)return;drag=[e.clientX,e.clientY];delta=0;cv.setPointerCapture(e.pointerId)}
+cv.onpointerdown=e=>{if(showDistrict){districtView.pick(e);return;}endWalk('已切换自由行走');if(!$('sheet').hidden){sheet();return}if(document.pointerLockElement)return;drag=[e.clientX,e.clientY];delta=0;cv.setPointerCapture(e.pointerId)}
 cv.onpointerup=e=>{if(drag&&delta<4&&e.pointerType==='mouse'&&cv.requestPointerLock)try{cv.requestPointerLock()?.catch(()=>tell('按住鼠标拖动即可环顾'))}catch{}drag=null}
 cv.onpointercancel=()=>drag=null
 document.addEventListener('mousemove',e=>{
@@ -675,11 +717,16 @@ document.addEventListener('mousemove',e=>{
 })
 cv.onpointermove=e=>{if(!drag||document.pointerLockElement)return;let a=e.clientX-drag[0],b=e.clientY-drag[1];drag=[e.clientX,e.clientY];delta+=abs(a)+abs(b);yaw+=a*.0042;pitch=clamp(pitch-b*.0042,-1.46,1.46);dirty=true}
 document.addEventListener('pointerlockchange',()=>{drag=null;if(document.pointerLockElement)tell('按 Esc 释放鼠标，按 M 打开导览')})
-async function boot(){
+async function boot(open=false){
+ if(booting||ready)return;
+ booting=true;$('start').disabled=true;$('load').textContent='正在载入校园…';
  try{
-  initGraphics();await load();jump(30);setTime(2);draw();ready=true;$('load').textContent='走进校园';$('start').disabled=false;requestAnimationFrame(frame)
-
- }catch(e){console.error(e);$('load').textContent='载入未完成';$('intro').textContent='请用开启硬件加速的新版 Chrome 或 Edge 打开。'+e.message}
+  initGraphics();const before=new Set(scene.children);await load();dormDetails(scene);
+  campusMeshes=scene.children.filter(o=>!before.has(o));jump(30);setTime(2);draw();ready=true;
+  $('load').textContent='走进校园';requestAnimationFrame(frame);
+  if(open&&$('viewer').hidden)enter();
+ }catch(e){
+  console.error(e);$('load').textContent='载入未完成 · 刷新重试';
+  $('intro').textContent=(location.protocol==='file:'?'请解压后运行启动脚本，不要直接双击网页。':'请用支持 WebGL 的新版 Chrome 或 Edge 打开。')+e.message;
+ }finally{booting=false;$('start').disabled=false;}
 }
-boot();
-

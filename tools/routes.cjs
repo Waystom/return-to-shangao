@@ -65,4 +65,4 @@ for(let y of [-57.1,-20.1,20.9,62.44]){
 start(-163.2,196);go(-176.4,196);go(-200.14,196);go(-206,196);go(-200.14,196);go(-200.14,190.2);go(-201.13,190.2)
 console.log({passed,issues});if(issues)process.exitCode=1
 `
-eval(suite)
+import("../src/campus-evidence.mjs").then(({standColors,obsoleteDormBedding})=>eval(suite)).catch(error=>{console.error(error);process.exitCode=1})
