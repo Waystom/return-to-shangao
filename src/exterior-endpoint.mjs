@@ -495,8 +495,8 @@ function building(b,id,p){
  }
 }
 export const endpointEvidence=ENDPOINT_EVIDENCE, endpointWaypoints=ENDPOINT_ROUTE;
-export function makeEndpoint(scene){
- const g=new T.Group();g.name='康济滨河公园 · 施家路至解放东路';
+export function makeEndpoint(scene,g=new T.Group()){
+ g.name='康济滨河公园 · 施家路至解放东路';
  const park=batch(g,'康济滨河公园与嘉善塘'), road=batch(g,'施家路与解放东路');
  const center=batch(g,'施家南路 · 紫薇园街段'),north=batch(g,'乐安里与施家北路街角');
  parkAndBridge(park);avenue(road);
@@ -534,5 +534,5 @@ export function makeEndpoint(scene){
   r.visible=y>=436&&y<=1420;a.visible=y>=525&&y<1750;
   c.visible=y>=613&&y<=1810;n.visible=y>=812&&y<=1790;
  };
- scene?.add(g);return g;
+ if(scene&&g.parent!==scene)scene.add(g);return g;
 }

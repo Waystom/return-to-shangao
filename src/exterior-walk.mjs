@@ -356,7 +356,7 @@ function nameplate(world,x,s,h,angle,w,side=false){
  const plate=new T.Mesh(new T.PlaneGeometry(w,w*144/768),new T.MeshBasicMaterial({map:t}));
  plate.position.set(x,h,-(roadY(x)+s));plate.rotation.y=angle;world.add(plate);
 }
-export function makeExterior(scene,veget=[]){
+export function makeExterior(scene,veget=[],{dressingLimit=dressingEnd}={}){
  const world=new T.Group();world.visible=false;world.name='人民大道 · 北校门至高级中学站';
  world.userData.reference='2022-12 站棚、围墙与过街形式，2024-01 东侧照壁、柱灯和路桩，2024-07 报道校方供图补充岗亭与斑马线外观；位置尺寸与 2025 延续性为估建';
  const metal=0x29383c,steel=0x9aa5a5,white=0xece8db,stone=0xa49c8f,leaf=0x455e32;
@@ -400,13 +400,13 @@ export function makeExterior(scene,veget=[]){
    w,0,0,x, 0,height,0,top-height/2, -w*slope,0,d,-roadY(x)-s, 0,0,0,1));
  }
  for(const dir of [-1,1]){
-  strip(west,dressingEnd,dir*8.95,14.9,.01,.18,0xffffff,asphalt);
-  strip(west,dressingEnd,dir*19.8,6.8,.11,.28,0xffffff,pavement);
-  for(const [a,b] of [[west,-2.5],[4.5,dressingEnd]]){
+  strip(west,dressingLimit,dir*8.95,14.9,.01,.18,0xffffff,asphalt);
+  strip(west,dressingLimit,dir*19.8,6.8,.11,.28,0xffffff,pavement);
+  for(const [a,b] of [[west,-2.5],[4.5,dressingLimit]]){
    strip(a,b,dir*16.525,.25,.13,.15,stone);
    strip(a,b,dir*15.93,.12,.021,.01,white);
   }
-  for(let x=west+1;x<dressingEnd-3;x+=5.7)if(x+2.75< -3||x>5)
+  for(let x=west+1;x<dressingLimit-3;x+=5.7)if(x+2.75< -3||x>5)
    for(const s of [5.18,8.78,12.38])strip(x,x+2.75,dir*s,.11,.022,.011,white);
   // Shallow transverse speed markings on the approach to each crossing.
   for(let group=0;group<3;group++)for(let i=0;i<3;i++){
@@ -414,7 +414,7 @@ export function makeExterior(scene,veget=[]){
    strip(x-.095,x+.095,dir*8.6,13.05,.027,.016,0xe5bc53);
   }
  }
- for(const [a,b] of [[west,-2.65],[4.65,dressingEnd]]){
+ for(const [a,b] of [[west,-2.65],[4.65,dressingLimit]]){
   strip(a,b,0,3,.14,.3,stone);strip(a,b,0,2.54,.64,.5,leaf);
   for(let x=a+1.14;x<b-.86;x+=1.45){
    if(hedge&&x<east+20)piece(x,0,.28,1.91,2.07,.87,0xffffff,0,hedge.geometry,hedge.material);
@@ -587,7 +587,7 @@ export function makeExterior(scene,veget=[]){
  }
  // Continue the far-side vegetation beyond the playable boundary.
  const distant=canopies[1];
- if(distant)for(let x=east+7;x<dressingEnd;x+=10)
+ if(distant)for(let x=east+7;x<dressingLimit;x+=10)
   piece(x,-21.73,.13,1,1,1.22,0xffffff,0,distant.geometry,distant.material,x*1.91);
  for(const x of lamps){
   piece(x,17.53,3.48,.137,.137,6.74,0xbac5c8,0,rod);

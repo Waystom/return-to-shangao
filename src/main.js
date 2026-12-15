@@ -3,9 +3,10 @@ import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
 import { detailCampusFrontage, tilePaintEdges } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
-import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, commerceFloorHeight } from "./exterior-route.mjs";
+import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
 import {academyHeading,academyView,southStopView} from './exterior-south-academy.mjs';
-let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
+import {prepareExteriorParkLegacy} from './exterior-legacy-park.mjs';
+let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, legacyParkOverlay, exteriorGuide=0;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
  let c=document.createElement('canvas');c.width=c.height=256;
@@ -395,6 +396,9 @@ async function load(){
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
   // The supplied v06 world groups the old road, cars and median in one non-colliding mesh.
   if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
+  if(!plant&&!skip&&blockIndex===37&&prepareExteriorParkLegacy(geo,blockIndex,data.subarray(off-count*10,off))){
+   legacyParkOverlay={mesh:o,full:worldmat,park:[worldmat]};
+  }
  }
  for(const [name,rows] of Object.entries(meta.plants)){
   let list=rows.map(vals=>new T.Matrix4().set(vals[0],vals[2],-vals[1],vals[3], vals[8],vals[10],-vals[9],vals[11], -vals[4],-vals[6],vals[5],-vals[7],0,0,0,1))
@@ -572,7 +576,7 @@ function frame(now){
   if(ds>0){elapsed+=ds;bob=.022*sin(elapsed*6.1)}
   dirty=true
  }else bob=0
- let goal=(exteriorActive?commerceFloorHeight(px,py):height(px,py))+1.64+bob;
+ let goal=(exteriorActive?exteriorFloorHeight(px,py):height(px,py))+1.64+bob;
  if(Math.abs(eye-goal)>.001){eye+=(goal-eye)*Math.min(1,dt*15);dirty=true}
  if(dirty)draw()
 }
@@ -706,13 +710,17 @@ function beginExteriorGuide(){
 function toggleExterior(){
  if(!ready||!opened||showDistrict)return;
  endWalk();endExteriorGuide();release();sheet();key.clear();
- if(!exteriorMesh)exteriorMesh=makeExteriorRoute(scene,veget);
+ if(!exteriorMesh)exteriorMesh=makeExteriorRoute(scene,veget,{onVisualReady:()=>{
+  if(!exteriorActive)return;
+  renderer.shadowMap.needsUpdate=true;dirty=true;
+ }});
  if(!exteriorActive){
   campusReturn=[px,py,yaw,pitch,up,flight,eye];exteriorDay=day;
   [px,py]=northGate; yaw=-Math.PI/2-.23;pitch=-.06;up=0;flight=-1;eye=1.75;
  }else if(campusReturn){[px,py,yaw,pitch,up,flight,eye]=campusReturn;}
  exteriorMesh.visible=exteriorActive=!exteriorActive;
  if(legacyStreet)legacyStreet.visible=!exteriorActive;
+ if(legacyParkOverlay)legacyParkOverlay.mesh.material=exteriorActive?legacyParkOverlay.park:legacyParkOverlay.full;
  $('exteriorWalk').textContent=exteriorActive?'返回校园':'校外步行';
  $('exteriorGuide').hidden=$('exteriorStops').hidden=$('exteriorCredit').hidden=!exteriorActive;$('tips').hidden=exteriorActive;
  for(const name of ['walk','districtOpen','photos','map','help'])$(name).hidden=exteriorActive;
@@ -726,13 +734,15 @@ const walkCheckpoints=[
  ['施家南路',-284.5,-150,-.08],['大润发',-370,694,-1.24],
  ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75],['青龙桥港',-150,1022.34,1.35],['嘉善体育馆',-204.24,91.5,Math.PI],['原农工商',-310.4,387,.76],['永安里公交站',-502.7,1299.74267,-1.83],['解放东路桥段',-697.2,1280.17029,-1.68],
  ['砖桥港桥',-132,-127.86,-.28],['康济桥',-394.755,932,-1.20],
- ['柳洲书院',...academyView,academyHeading],['高级中学公交站（南侧）',...southStopView,2.12]];
+ ['柳洲书院',...academyView,academyHeading],['高级中学公交站（南侧）',...southStopView,2.12],
+ ['柳洲公园西前场',120.1,-101.66,.62],['柳洲公园南轴',174.3,-93.64,1.18],['徐家港南步桥',244.5,-65.73,-1.79]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
 $('exteriorStops').onchange=()=>{
  const p=walkCheckpoints[$('exteriorStops').selectedIndex-1];
  if(!p||!exteriorActive||!exteriorAllowed(p[1],p[2]))return;
+ exteriorMesh?.userData.prepareAt(p[1],p[2]);
  endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:p[0]==='嘉善体育馆'?.27:.02;
  lastX=1e6;dirty=true;cv.focus();$('exteriorStops').selectedIndex=0;
 };

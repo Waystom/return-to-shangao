@@ -22,7 +22,7 @@ assert.match(exteriorRouteLocation(...path.at(-1)),/终点/);
 assert.match(exteriorRouteLocation(-125,1027),/青龙桥港/);
 assert.match(exteriorRouteLocation(-63,1035.33),/青龙花苑/);
 
-const scene=new T.Scene(),world=makeExteriorRoute(scene,[]),endpoint=world.children.at(-1);
+const scene=new T.Scene(),world=makeExteriorRoute(scene,[]),endpoint=world.getObjectByName('康济滨河公园 · 施家路至解放东路');
 world.visible=true;
 world.userData.update(0,-97);
 assert.ok(!endpoint.children.some(c=>c.name.includes('青龙桥港')));

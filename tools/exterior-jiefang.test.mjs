@@ -6,7 +6,7 @@ import {moveExteriorRoute,exteriorAllowed,exteriorRouteLocation,makeExteriorRout
 import {ENDPOINT_ROUTE as oldRoute,makeEndpoint} from '../src/exterior-endpoint.mjs';
 
 const part='解放东路西段 · 永安里与日晖桥港',isWing=o=>o.name===part;
-const scene=new T.Scene(),g=makeExteriorRoute(scene,[]),endpoint=g.children.at(-1);g.visible=true;
+const scene=new T.Scene(),g=makeExteriorRoute(scene,[]),endpoint=g.getObjectByName('康济滨河公园 · 施家路至解放东路');g.visible=true;
 g.userData.update(0,-97);
 assert.ok(!endpoint.children.some(isWing),'street was eagerly loaded near the campus');
 g.userData.update(-150,1022.34);

@@ -785,12 +785,11 @@ function frontage({box,face}){
  }
 }
 
-export function makeCommerce(scene,{finish}={}){
- const group=new T.Group();
+export function makeCommerce(scene,{finish,group=new T.Group()}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
  buildStreet(api);buildBlocks(api);frontage(api);gymWalk(api);marketWalk(api);api.flush();
- scene.add(group);
+ if(group.parent!==scene)scene.add(group);
  return group;
 }
