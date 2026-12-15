@@ -1,3 +1,4 @@
+import {leanNorthCoversPaint,leanNorthPaint,leanNorthVerge,leanNorthSkin} from './exterior-lean-north.mjs';
 import {violetWays,buildVioletFrontage,violetSuppressRoadTree} from './exterior-ziwei.mjs';
 import {cutMarketBackdrop,makeMarketLinkGeometry,attachMarketLinkBuildings} from './exterior-market-link.mjs';
 import * as T from 'three';
@@ -151,6 +152,7 @@ export function endpointLocation(x,y){
  if(y>=1333&&x<cx(y))return '施家北路 · 绝味鸭脖（门面参考 2022 街景）';
  if(y>=1333)return '施家北路 · 解放东路北侧';
  if(y>=1301)return '解放东路 × 施家路';
+ if(y>=1264.7)return '施家南路北段 · 2022 外观参考';
  if(y>=1020&&y<=1084)return '施家南路 · 紫薇园街段（外观参考 2022）';
  return y<1090?'施家南路 · 净云路口一带':'施家南路 · 乐安里街段';
 }
@@ -332,10 +334,11 @@ function avenue(b){
  }
  kangjiPaving(b,cx,inner,outer,bridgeStart,966.2);
  historicTurn(b,cx,inner);
+ leanNorthPaint(b,cx);leanNorthVerge(b,cx,outer);
  const stop=y=>Math.abs(y-990)<4 || Math.abs(y-jY)<16;
  for(let y=899;y<1388;y+=2.65){
   if(stop(y))continue;
-  span([cx(y),y],[cx(y+1.74),y+1.74],.015,.12,.012,0xdebc69);
+  if(!leanNorthCoversPaint(y))span([cx(y),y],[cx(y+1.74),y+1.74],.015,.12,.012,0xdebc69);
   for(const s of [-1,1]){
    span([cx(y)+s*(inner(y)+.21),y],[cx(y)+s*(outer(y)-.14),y],.105,.021,.006,0x928f84);
    if(y<971)span([cx(y)+s*4,y],[cx(y+1.71)+s*4,y+1.71],.017,.11,.012,white);
@@ -422,6 +425,7 @@ function building(b,id,p){
   function local(along,out,up,w,deep,t,color){
    box(x+u*along+v*out,y+v*along-u*out,up,w,deep,t,color,yaw);
   }
+  if(leanNorthSkin(b,id,i,p[i],p[(i+1)%p.length],levels,roof))continue;
   const facing=fronts[id]?.[i];
   const n=Math.max(1,Math.floor(L/4.2));
   const step=L/n;

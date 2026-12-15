@@ -100,6 +100,29 @@ for(const [x,y,h] of [[-125.49,-230,.295],[-111.57,-230,.295],[-128.349,-82,.295
  assert.ok(Math.abs(actual-h)<.005,'far coping or water accidentally removed: '+[x,y,actual]);
 }
 console.log('Historic north bridge: '+stoneChecks+' aperture and spacer checks, '+bridgeClear+' width / paving rays, 6 distant bank / water checks. No collision changes.');
+assert.equal(westEvidence.sportsSouth.groundDate,'2022-12');
+assert.equal(westEvidence.sportsSouth.published,'2025-04-23');
+assert.equal(westEvidence.sportsSouth.way,1301943860);
+const streetRay=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,1.8);
+let ns=0;
+for(let x=-286.5;x< -143.35;x+=.57)for(const s of [17.02,18.56,19.55,21.51,22.37]){
+ const y=westRoadY(x)+s;assert.ok(ok(x,y));streetRay.ray.origin.set(x,1.65,-y);
+ const hits=streetRay.intersectObject(west,true),top=hits[0]?.point.y;
+ assert.ok(top>.109&&top<.124,'landscape projects into walk: '+[x,s,top]);
+ assert.equal(hits.filter(hit=>hit.object===surfaces&&Math.abs(hit.point.y-.11)<.0001).length,1);ns++;
+}
+const forms=new Set(),attrs=surfaces.geometry.attributes;
+assert.equal(attrs.position.count,attrs.color.count);
+for(let i=0;i<attrs.position.count;i++)forms.add(attrs.color.getX(i).toFixed(4));
+assert.equal(forms.size,3,'ordinary + warm brick + gray');
+const nr=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,20);
+const atTop=(x,y)=>{nr.ray.origin.set(x,18,-y);return nr.intersectObject(west,true)[0]?.point.y;};
+const frontY=westRoadY(-209.5)+33.1;
+assert.ok(!ok(-209.5,frontY-3)&&atTop(-209.5,frontY)>1.98&&atTop(-209.5,frontY-3)>.14);
+const p=(u,v)=>[(1-v)*(-130.5-46.5*u)+v*(-134.5-46.4*u),(1-v)*(-109.3-3.9*u)+v*(-62.4-5.2*u)];
+for(const u of [.4135,.794]){const h=atTop(...p(u,.14));assert.ok(h>7.5&&h<7.7,'paired roof ridges');}
+assert.ok(atTop(...p(.56,.14))<6&&atTop(...p(.15,.14))<5.3);
+console.log('Sports Centre South: '+ns+' walkable ground points, three paving shades, closed plaza and paired gables.');
 let length=0,samples=0;
 const ray=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,2);
 for(let i=1;i<westRoute.length;i++) {

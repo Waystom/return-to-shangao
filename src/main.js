@@ -5,7 +5,9 @@ import { detailCampusFrontage, tilePaintEdges } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
 import {academyHeading,academyView,southStopView} from './exterior-south-academy.mjs';
+import {vegetationPatches,fitVegetationPatch} from './vegetation-spatial.mjs';
 import {prepareExteriorParkLegacy} from './exterior-legacy-park.mjs';
+import {westRoadY} from './exterior-west.mjs';
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, legacyParkOverlay, exteriorGuide=0;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
@@ -406,11 +408,15 @@ async function load(){
    let x=m.elements[12],y=-m.elements[14]
    if(!/黄杨|女贞|红叶/.test(name)){line(x-.16,y,x+.16,y);line(x,y-.16,x,y+.16)}
   }
-  const meshes=[0,1].map(i=>{
-   let o=new T.InstancedMesh(geos[name+'|'+i],worldmat,rows.length)
-   o.frustumCulled=false;o.castShadow=!i;o.receiveShadow=true;scene.add(o);return o
-  })
-  veget.push({name,list,meshes})
+  for(const patch of vegetationPatches(name,list)){
+   const meshes=[0,1].map(i=>{
+    let o=new T.InstancedMesh(geos[name+'|'+i],worldmat,patch.list.length)
+    o.frustumCulled=false;o.castShadow=!i;o.receiveShadow=true;
+    if(patch.spatial)fitVegetationPatch(o,patch.list);
+    scene.add(o);return o
+   })
+   veget.push({name,list:patch.list,meshes})
+  }
  }
 }
 function tiles(){
@@ -737,7 +743,9 @@ const walkCheckpoints=[
  ['柳洲书院',...academyView,academyHeading],['高级中学公交站（南侧）',...southStopView,2.12],
  ['柳洲公园西前场',120.1,-101.66,.62],['柳洲公园南轴',174.3,-93.64,1.18],['徐家港南步桥',244.5,-65.73,-1.79],
  ['施家路桥',-434.861,1403,-.30],['施家路农贸市场',-442.02,1458.4,-.82],['柳洲公园桥东前场',287.1,-63.86,1.347],
- ['紫薇园沿街',-384.7,1038.5,-1.64]];
+ ['紫薇园沿街',-384.7,1038.5,-1.64],
+ ['施家南路北段',-407.2,1296.8,-2.75],
+ ['体育中心南前场',-212.8,westRoadY(-212.8)+19.9,.237]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

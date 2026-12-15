@@ -18,7 +18,10 @@ export const westEvidence = {
     seen:'浅石栏、方柱平帽、每跨同排双横长孔、扶手下窄缝、暗色铭牌、四只横板白花箱、灰铺装；车道中另有蓝白护栏。',
     limits:'未量尺。栏跨数、牌文、花箱具体落点及 2025 延续性未证实；南栏和水岸保持原估建。'
   },
-  uncertainty: '道路走向、跨河段、球场与楼体轮廓依据 OSM；北侧桥栏及铺装依据 2022 年全景近似，其高度、跨数、2025 延续以及南栏、转角、绿化与立面未核实。蓝色指路牌仅作游戏导航。'
+  sportsSouth:{groundDate:'2022-12',groundViews:['0902450012221221140335792AI','0902450012221221140334261AI'],
+    buildingViews:['0902450012221221140331651AI','0902450012221221140333214AI'],photo:'https://tidenews.com.cn/news.html?id=3107117',published:'2025-04-23',way:1301943860,
+    limits:'铺装与树池参考 2022 街景；南题字墙、低附房形制参考 2025 报道；尺寸、精确位置、店名与内场均未核。'},
+  uncertainty: '道路、跨河段和楼体轮廓参考 OSM；北桥栏与南街边铺地参考 2022 年影像。体育中心南前场和附房有 2025 年报道照片，尺寸与退线均是估建。南桥栏、球场内景和围网未核实。蓝色指路牌只作游戏导航。'
 };
 const seam=-124, exitY=-150, bridgeW=-143.3, bridgeE=-94.55;
 // The last mapped, modelled frontage ends at the southwest corner of
@@ -108,7 +111,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   const group=new T.Group();
   group.name='人民大道 · 砖桥港至施家南路';
   const C=palette;
-  const vertices=[], colors=[], boxes=[], crowns=[], paving=[], asphalt=[], nativeTrees=[], slotted=[];
+  const vertices=[], colors=[], boxes=[], crowns=[], paving=[], paverStyle=[], asphalt=[], nativeTrees=[], slotted=[];
   const canopy=veget.find(v=>v.name==='香樟')?.meshes?.[1];
   let seed=137;
   const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
@@ -118,7 +121,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   function beam(a,b,h,d,height,c) {
     box(mix2(a,b,.5),h,dist(a,b),d,height,c,angle(a,b));
   }
-  function surface(points,h,color) {
+  function surface(points,h,color,style=0) {
     const target=color===C.flag?paving:color===C.asphalt?asphalt:vertices;
     const {r,g,b}=new T.Color(color);
     for(let i=1;i+1<points.length;i++) {
@@ -127,13 +130,14 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       if(Math.abs(wind)<1e-8)continue;
       for(const p of wind>0?[a,q,k]:[a,k,q]) {
         target.push(p[0],h,-p[1]); if(target===vertices) colors.push(r,g,b);
+        if(target===paving)paverStyle.push(style);
       }
     }
   }
-  function ribbon(l,r,s0,s1,h,c) {
+  function ribbon(l,r,s0,s1,h,c,style=0) {
     for(let x=l;x<r;x+=3) {
       const u=Math.min(x+3,r);
-      surface([at(x,s0),at(u,s0),at(u,s1),at(x,s1)],h,c);
+      surface([at(x,s0),at(u,s0),at(u,s1),at(x,s1)],h,c,style);
     }
   }
   function section(l,r,s,d,h,height,c) {
@@ -285,6 +289,21 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     }
   }
 
+  // A single style sample: a photographed white cycle symbol, not a new path.
+  {
+    const x=-247.8,s=17.77,yaw=along(x),[px,py]=at(x,s),c=Math.cos(yaw),sn=Math.sin(yaw);
+    const P=(u,v)=>[px-c*u+sn*v,py-sn*u-c*v];
+    function line(a,b){
+      const d=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[1]-a[1])*.018/d,v=(a[0]-b[0])*.018/d;
+      surface([P(a[0]-u,a[1]-v),P(b[0]-u,b[1]-v),P(b[0]+u,b[1]+v),P(a[0]+u,a[1]+v)],.112,0xe1ded0);
+    }
+    for(const u of [-.39,.39])for(let i=0;i<16;i++){
+      const r=j=>[u+.225*Math.cos(j*Math.PI/8),.225*Math.sin(j*Math.PI/8)];line(r(i),r(i+1));
+    }
+    for(const [a,b] of [[[-.39,0],[-.19,.28]],[[-.19,.28],[.071,0]],[[.071,0],[-.39,0]],[[-.19,.28],[.26,.26]],[[.071,0],[.26,.26]],[[.26,.26],[.39,0]],[[.26,.26],[.21,.385]],[[.21,.385],[.34,.385]],[[-.275,.28],[-.12,.28]]])line(a,b);
+    surface([P(1.08,-.04),P(1.54,-.04),P(1.54,.04),P(1.08,.04)],.112,0xe1ded0);
+    surface([P(1.54,-.108),P(1.73,0),P(1.54,.108)],.112,0xe1ded0);
+  }
   // Through road and sidewalks; the branch road only extends to the north.
   const westEnd=-409, nearCurb=-287.73, farCurb=-303.08;
   const outerCorner=northAxis(exitY)-13.8;
@@ -325,7 +344,13 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     }
     const runs=side===1?[[westEnd,farCurb],[nearCurb,seam]]:[[westEnd,seam]];
     for(const [l,r] of runs) {
-      ribbon(l,r,16.4*side,23.2*side,.11,C.flag);
+      if(side===1&&l===nearCurb){
+        const a=-286.7,b=bridgeW;
+        ribbon(l,a,16.4,23.2,.11,C.flag);
+        ribbon(a,b,16.4,18.88,.11,C.flag,1);
+        ribbon(a,b,18.88,23.2,.11,C.flag,2);
+        ribbon(b,r,16.4,23.2,.11,C.flag);
+      }else ribbon(l,r,16.4*side,23.2*side,.11,C.flag);
       section(l,r,16.53*side,.25,.062,.136,C.curb);
       section(l,r,15.93*side,.115,.016,.014,C.white);
       // Do not leave the old outer kerb across the west-side corner opening.
@@ -425,16 +450,73 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   for(let i=0;i<=14;i++)box(uv(i/14,0),1.87,.082,.082,3.74,C.iron);
   for(const h of [.13,1.88,3.73])beam(court[3],court[2],h,.076,.078,C.iron);
 
-  // Lower planting beside the court to keep views into the sports grounds.
-  for(const [l,r] of [[-275,-219],[-209,-182],[-175,-145]]) {
-    section(l,r,24.1,1.7,.21,.40,C.curb);
-    for(let x=l+1;x<r-.6;x+=1.6) {
-      box(at(x,24.1),.58,1.66,1.52,.47+rand()*.34,rand()>.5?C.leaf:C.shade,along(x));
+  // Low, weathered edging and planting on the public sports frontage.
+  for(const [l,r] of [[-276,-223.4],[-201.6,-145]]){
+    section(l,r,24.24,1.40,.178,.128,0x858677);
+    for(let x=l,i=0;x<r-.36;i++){
+      const q=Math.min(r,x+1.13+(i%3)*.19),d=i%6;
+      beam(at(x+.012,23.56),at(q-.012,23.56),.238,.46,.253,[0x8c8d81,0xa0a295,0x96978b,0xa6a597,0x969485,0x999a8d][d]);
+      for(let j=0;j<3;j++){
+        const f=(j+.33)/3,p=lerp(x,q,f),s=23.94+(.51+.24*Math.cos(i*2.17+j))*f;
+        crowns.push([at(p,s),.319,.46+.08*j,.38,.092+.029*d,[0x5e663f,0x64714b,0x667845,0x53623a,0x788057,0x67704b][(i+j)%6],along(p)]);
+      }
+      x=q;
     }
   }
-  for(let x=-149;x> -277;x-=9.4+rand()*4) {
+  for(let x=-149;x> -277;x-=9.4+rand()*4){
     if(x< -208&&x> -218)continue;
-    tree(at(x,26+rand()*1.5),.85+rand()*.3);
+    const oldS=26+rand()*1.5,scale=.85+rand()*.3,onPlaza=x>-223.35&&x<-201.65;
+    const yaw=along(x),grip=at(x,onPlaza?oldS+10.4:23.95),[p,q]=grip,c=Math.cos(yaw),sn=Math.sin(yaw);
+    if(!onPlaza){
+      box(grip,.092,1.18,1.18,.035,0x5a5142,yaw);
+      for(const [u,v,w,d] of [[.62,0,.135,1.38],[-.62,0,.135,1.38],[0,.62,1.24,.135],[0,-.62,1.24,.135]])
+        box([p+c*u-sn*v,q+sn*u+c*v],.127,w,d,.037,0xadac9e,yaw);
+    }
+    tree(grip,scale);
+  }
+  // South approach on Renmin Avenue, distinct from the modeled north court.
+  // Five visible stones and the 2025 published title wall; an exterior view only.
+  {
+    const cx=-209.5,yaw=along(cx),origin=at(cx,33.1),c=Math.cos(yaw),sn=Math.sin(yaw);
+    const p=(u,v)=>[origin[0]+c*u-sn*v,origin[1]+sn*u+c*v];
+    const arc=r=>Array.from({length:27},(_,i)=>{const a=i*Math.PI/26;return p(9.2*r*Math.cos(a),-6.7*r*Math.sin(a));});
+    surface(arc(1),.145,0xb6b7b0);
+    for(let i=1;i<5;i++){
+      const path=arc(i*.195);
+      for(let j=1;j<path.length;j++){
+        const a=path[j-1],b=path[j],d=dist(a,b);
+        if(d<1e-6)continue;
+        const x=(b[1]-a[1])*.011/d,y=(a[0]-b[0])*.011/d;
+        surface([[a[0]-x,a[1]-y],[b[0]-x,b[1]-y],[b[0]+x,b[1]+y],[a[0]+x,a[1]+y]],.147,0x92988d);
+      }
+    }
+    for(const u of [-7.25,-3.55,0,3.55,7.25]){
+      const v=-6.28*Math.sqrt(1-(u/9.2)**2);
+      crowns.push([p(u,v),.43,.275,.275,.275,0xc7c9c1,yaw]);
+    }
+    box(origin,1.04,12.8,.62,1.81,0xa9aba3,yaw);
+    box(p(0,.02),2.021,12.96,.73,.154,0xbcbeb4,yaw);
+    for(const u of [-6.89,6.89]){
+      box(p(u,.06),1.43,1,.98,2.58,0xbabbaf,yaw);box(p(u,.06),2.765,1.10,1.07,.12,0xc2c4ba,yaw);
+    }
+    for(let i=0;i<21;i++)for(let j=0;j<3;j++){
+      const u=(i-10)*.595+.10*(j%2);
+      box(p(u,-.323),.49+j*.565,.582,.035,.55,[0xaeb0a7,0xb0b1a9,0xa6aba0,0xb4b6ae,0x999f96][(i*2+j)%5],yaw);
+    }
+    box(p(0,-.92),.267,12.56,.78,.246,0x96988c,yaw);
+    box(p(0,-.92),.392,12.35,.55,.038,0x696d56,yaw);
+    for(let i=0;i<32;i++)crowns.push([p((i-15.5)*.379,-.92+.103*Math.sin(i*7)),.452,.30,.173,.075,i%3?0x67754f:0x7e8459,yaw]);
+    if(typeof document!=='undefined'){
+      const cv=document.createElement('canvas');cv.width=900;cv.height=126;
+      const g=cv.getContext('2d');
+      if(g){
+        g.font='bold 104px "Noto Sans CJK SC",sans-serif';g.fillStyle='#343d38';g.textAlign='center';g.textBaseline='middle';g.fillText('嘉善县体育中心',450,66);
+        const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;
+        const sign=new T.Mesh(new T.PlaneGeometry(9.04,1.27),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.25,depthWrite:false}));
+        const [x,y]=p(0,-.35);sign.position.set(x,1.30,-y);sign.rotation.y=yaw;
+        sign.name='体育中心 · 2025 报道题字墙';group.add(sign);
+      }
+    }
   }
   for(let x=-142;x> -405;x-=8+rand()*3) {
     tree(at(x,-25.9-rand()*1.9),.86+rand()*.3);
@@ -465,7 +547,45 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     group.add(mesh);
   }
   if(includeBuildings){
-    shell(club,10,0x9da7a0);shell(retail,13,0xb19a82);
+    shell(club,5.15,0xdbd8cb);shell(retail,13,0xb19a82);
+    const a=club[6],b=club[7],yaw=angle(a,b),len=dist(a,b);
+    const atFront=(u,v)=>{const [x,y]=mix2(a,b,u);return [x-v*Math.sin(yaw),y+v*Math.cos(yaw)]};
+    const footprint=(u,v)=>mix2(mix2(a,b,u),mix2(club[5],club[0],u),v);
+    const cream=0xe0ddd3,charcoal=0x536066,stoneGrey=0x888f8c,pane=0x46605b;
+    function face(points,color){
+      const {r,g,b}=new T.Color(color);
+      for(let i=1;i<points.length-1;i++)for(const [x,y,h] of [points[0],points[i],points[i+1]]){
+        vertices.push(x,h,-y);colors.push(r,g,b);
+      }
+    }
+    for(const [a,b] of [[.229,.598],[.602,.986]]){
+      const u=(a+b)/2,l=footprint(a,0),r=footprint(b,0),p=footprint(u,0);
+      const m=footprint(a,.90),n=footprint(b,.90),q=footprint(u,.90);
+      face([[...l,5.14],[...p,7.6],[...r,5.14]],cream);
+      face([[...m,5.14],[...n,5.14],[...q,7.6]],cream);
+      face([[...l,5.15],[...m,5.15],[...q,7.61],[...p,7.61]],stoneGrey);
+      face([[...p,7.61],[...q,7.61],[...n,5.15],[...r,5.15]],0xb3b7b2);
+    }
+    for(let i=0;i<13;i++){
+      const u=.255+i*.0565;
+      box(atFront(u,.03),2.51,2.45,.071,2.78,charcoal,yaw);
+      box(atFront(u,.087),2.51,2.24,.039,2.55,pane,yaw);
+      box(atFront(u+.028,.06),2.51,.064,.093,2.68,charcoal,yaw);
+      box(atFront(u,.094),2.86,2.26,.062,.071,0x7e8980,yaw);
+    }
+    beam(atFront(.023,.11),atFront(.990,.11),4.64,.168,.31,0x525d59);
+    beam(atFront(.25,.216),atFront(.555,.216),4.54,.194,.55,0x808b42);
+    box(atFront(.117,.16),4.51,len*.249,1.72,.51,0xe0d9c4,yaw);
+    for(let i=0;i<4;i++){
+      const u=.024+i*.055;
+      box(atFront(u,.158),2.45,2.33,.158,2.59,charcoal,yaw);
+      box(atFront(u,.252),2.45,2.13,.055,2.36,0x3b554f,yaw);
+      box(atFront(u,.286),2.86,2.17,.062,.071,0x63766c,yaw);
+    }
+    const ea=club[5],eb=club[6],ey=angle(ea,eb);
+    for(let i=1;i<=7;i++){
+      const q=mix2(ea,eb,(i+.3)/9);box([q[0]+.083,q[1]],2.72,2.60,.147,2.29,0x4d6764,ey);
+    }
   }
   // Clockwise mapped edges: outwards is on the left. Signs and bay spacing unverified.
   function frontage(a,b,h,isClub) {
@@ -489,15 +609,6 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     beam(offset(0,.31),offset(1,.31),4.32,.88,.18,C.coping);
     beam(offset(0,.08),offset(1,.08),h,.44,.36,C.steel);
   }
-  frontage(club[6],club[7],10,true);
-  // Clerestories face the water rather than a second row of fictitious shops.
-  const a=club[5],b=club[6],riverYaw=angle(a,b);
-  for(let i=0;i<10;i++) {
-    const p=mix2(a,b,(i+.5)/10);
-    box([p[0]+.14,p[1]],6.72,4.08,.21,1.48,0x648690,riverYaw);
-    for(const h of [3.1,8.87])box([p[0]+.15,p[1]],h,4.72,.21,.13,C.coping,riverYaw);
-    box([p[0]+.16,p[1]],5,.15,.26,10,C.silver,riverYaw);
-  }
   for(let i=1;i<=7;i++)frontage(retail[i],retail[i+1],13,false);
 
   // Adapt the gate's pavement/asphalt textures to curving ribbons without copying them.
@@ -512,7 +623,9 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       for(let i=0;i<points.length;i+=3) {
         const x=points[i],s=-points[i+2]-westRoadY(x);
         const shift=kind==='road'?0:Math.sign(s)*19.8;
-        uv.push(x-seam,(s+sz/2-shift)/sz);
+        const style=kind==='paving'?paverStyle[i/3]:0;
+        if(style)uv.push((x-seam)*(style===1?2.5:1.25),s*(style===1?.365:.260));
+        else uv.push(x-seam,(s+sz/2-shift)/sz);
       }
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       if(!material.map)material.color.set(defaultColor);
@@ -520,6 +633,14 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     else {
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       material=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
+    }
+    if(kind==='paving'){
+      const base=new T.Color(material.map?0xffffff:C.flag);
+      const look=[0xffffff,0xf5ecdd,0xb9bebb].map(n=>new T.Color(n).multiply(base));
+      const tint=new Float32Array(paverStyle.length*3);
+      paverStyle.forEach((k,i)=>look[k].toArray(tint,i*3));
+      geo.setAttribute('color',new T.BufferAttribute(tint,3));
+      material.color.setHex(0xffffff);material.vertexColors=true;
     }
     geo.computeVertexNormals();
     const mesh=new T.Mesh(geo,material);
