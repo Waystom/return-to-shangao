@@ -13,7 +13,7 @@ export const PARK_FRONT=1388707735;
 export const verifiedPins={
  [GYM]:{title:'嘉善体育馆',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1831526.html',sub:'实拍确认：弧形挑檐、青绿玻璃带、入口宽阶；2018 年报道附图另确认白色题名墙，2025 年是否仍在原处未核。'},
  [439866471]:{title:'柳洲公园',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1832236.html',sub:'实拍确认：树荫下的暖色步道、矮绿篱和临水景观；步道与水系取地图，植被位置是估建。'},
- [PARK_FRONT]:{title:'柳洲公园西前场',source:LIUZHOU_FRONT_EVIDENCE.sources[0].url,sub:'灰色弧铺、铭石和南支斑马线参考 2022，2025 只核实地图轮廓；仅检视，不开放新增步行。'},
+ [PARK_FRONT]:{title:'柳洲公园西前场',source:LIUZHOU_FRONT_EVIDENCE.sources[0].url,sub:'灰色弧铺、铭石和南支斑马线参考 2022，2025 只核实地图轮廓；此面板仅检视，可从校外步行前往。'},
  [MARKET_FRONT]:{title:'施家路农贸市场',source:MARKET_SOURCE,sub:'2022 年外景核实绿底市场横招、浅灰板缝和凹进门面，2025 门面未核；不新增步行入口。'},
  [COLLEGE]:{title:'柳洲书院',source:'https://www.sohu.com/a/872219132_121124007',sub:'2025 年 3 月启用照：灰瓦主楼、层间白线、上层格窗、斜挑门廊。具体开间与尺度估算。'},
 };

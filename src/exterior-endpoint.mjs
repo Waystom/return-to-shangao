@@ -1,3 +1,4 @@
+import {cutMarketBackdrop,makeMarketLinkGeometry,attachMarketLinkBuildings} from './exterior-market-link.mjs';
 import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
 import { QINGLONG_ROUTE,QINGLONG_CLEAR,QINGLONG_EVIDENCE,makeQinglong } from './exterior-qinglong.mjs';
@@ -500,7 +501,7 @@ export function makeEndpoint(scene,g=new T.Group()){
  const park=batch(g,'康济滨河公园与嘉善塘'), road=batch(g,'施家路与解放东路');
  const center=batch(g,'施家南路 · 紫薇园街段'),north=batch(g,'乐安里与施家北路街角');
  parkAndBridge(park);avenue(road);
- center.polygon([[-630,1049.98],[-160,1049.98],[-160,1450],[-630,1450]],-.036,0x958f7f);
+ cutMarketBackdrop(center);
  for(const [id,p] of Object.entries(plans)){
   if(ENDPOINT_EVIDENCE.park.ways.includes(+id))continue;
   building(p[0][1]<1190?center:north,+id,p);
@@ -508,7 +509,7 @@ export function makeEndpoint(scene,g=new T.Group()){
  for(const stage of [park,road,center,north])stage.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.
- let spur,eastBank,westWing;
+ let spur,eastBank,westWing,marketLink;
  g.userData.update=(x,y)=>{
   const [r,a,c,n]=g.children;
   const inRange=x< -215&&y>=573&&y<=1340;
@@ -531,6 +532,15 @@ export function makeEndpoint(scene,g=new T.Group()){
    westWing=g.children.at(-1);
   }
   if(westWing)westWing.visible=seesWestWing;
+  const seesMarket=x> -720&&x< -260&&y>=1220&&y<1670;
+  if(seesMarket&&!marketLink){
+   const northLink=batch(g,'施家路桥 · 通往农贸市场的西侧支路');
+   makeMarketLinkGeometry(northLink);northLink.finish();
+   marketLink=g.children.at(-1);
+   attachMarketLinkBuildings(marketLink);
+  }
+  if(marketLink)marketLink.visible=seesMarket;
+
   r.visible=y>=436&&y<=1420;a.visible=y>=525&&y<1750;
   c.visible=y>=613&&y<=1810;n.visible=y>=812&&y<=1790;
  };

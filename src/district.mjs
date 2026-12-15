@@ -142,7 +142,8 @@ export function district(scene,data,base,baked){
  const canvas=document.querySelector('#render'),labels=document.querySelector('#districtPoints');
  const detail=document.querySelector('#districtDetail'),meter=document.querySelector('#districtMeter'),ref=document.querySelector('#districtReference');
  const cameraRay=new T.Raycaster(),groundPlane=new T.Plane(new T.Vector3(0,1,0),0);
- let current=[],refresh,active=false,mode='wide',target=data.center,angle=.25, epoch=0, selected=null, facade=false;
+ let current=[],refresh,active=false,mode='wide',target=data.center,angle=.25,selected=null,facade=false;
+ let overviewRun=0,selection=0,framePending=false;
  if(baked.size!==Object.keys(data.coarse).length)throw Error('周边索引与网格不匹配');
  for(const key of Object.keys(data.coarse)){
   const o=baked.get(key);if(!o)throw Error('缺少缩略网格');
@@ -161,39 +162,50 @@ export function district(scene,data,base,baked){
   return [...keys].map(key=>{const [x,y]=parse(key);return [key,Math.hypot(cx+(x+.5)*data.cell-p[0],cy+(y+.5)*data.cell-p[1])];})
    .filter(r=>r[1]<610).sort((a,b)=>a[1]-b[1]).slice(0,limit).map(x=>x[0]);
  }
- async function load(key){
+ async function load(key,run,choice){
   pending.add(key);
+  const wantedNow=()=>active&&run===overviewRun&&current.includes(key);
   try{
    const res=await fetch(base+key+'.json');
    if(!res.ok)throw Error(String(res.status));
    const rows=await res.json();
-   if(!active||!current.includes(key))return;
+   // An overlapping tile may serve the latest selection, but never a reopened overview.
+   if(!wantedNow())return;
    const map=new Map(rows.map(r=>[r[0],r]));
    // Coarse-only context within a mixed boundary tile must remain visible.
    const group=meshTile([...map.values()],true);
    const rest=data.coarse[key].filter(r=>!map.has(r[0]));
    if(rest.length)group.add(meshTile(rest,false));
    hot.set(key,group);layer.add(group);errors.delete(key);
-  }catch{errors.add(key)}
-  finally{pending.delete(key);sync();}
- }
- async function fetchWanted(myEpoch){
-  for(let i=0;i<current.length&&myEpoch===epoch;i+=2){
-   await Promise.all(current.slice(i,i+2).filter(k=>!hot.has(k)&&!pending.has(k)).map(load));
-   // Paint each completed batch before beginning the next.
-   await new Promise(r=>requestAnimationFrame(()=>r()));
+  }catch{if(wantedNow()&&choice===selection)errors.add(key)}
+  finally{
+   pending.delete(key);
+   // Retain the slot until the response body settles. A stale fetch can finish but
+   // only the newest selection supplies queued keys, and obsolete rows make no meshes.
+   if(active&&current.length&&!framePending){
+    framePending=true;
+    requestAnimationFrame(()=>{framePending=false;fetchWanted();});
+   }
+   if(wantedNow())sync();
   }
-  if(myEpoch===epoch&&current.some(k=>pending.has(k)))setTimeout(()=>{if(myEpoch===epoch)void fetchWanted(myEpoch);},80);
+ }
+ function fetchWanted(){
+  // One pool for the overview, not a fresh budget for each click.
+  while(active&&!framePending&&pending.size<2){
+   const key=current.find(k=>!hot.has(k)&&!pending.has(k)&&!errors.has(k));
+   if(key===undefined)break;
+   void load(key,overviewRun,selection);
+  }
  }
  function select(m,pin,p){
   mode=m;facade=false;document.querySelector('#districtFacade').hidden=m!=='point';document.querySelector('#districtFacade').setAttribute('aria-pressed','false');selected=pin?.id??m;target=p??pin?.center??data.center;angle=pin?.id===1271623043 ? 3.16 : pin?.id===1301943858 ? .14 : pin?.id===MARKET_FRONT ? 1.717 : pin?.id===PARK_FRONT ? -Math.PI/2 : .25;
   current=mode==='point'&&Math.hypot(target[0]-cx,target[1]-cy)<=data.detailRadius?wanted(target):[];
-  const mine=++epoch;
+  selection++;errors.clear();
   const observation=pin&&verifiedPins[pin.id];ref.hidden=!observation;if(observation)ref.href=observation.source;
   detail.textContent=pin?pin.name+' · '+(observation?.sub??'只有地图平面，近景外墙为估建'):
    m==='point'?'已选街区 · '+unknown:m==='near'?'1.5 公里内 · 点击地面或地标看分块近景':'全景 · 3 公里粗略体块；内圈为 1.5 公里';
   for(const b of labels.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===String(selected)));
-  sync();if(current.length)void fetchWanted(mine);
+  sync();fetchWanted();
  }
  function button(label,m,p){
   const b=document.createElement('button');b.type='button';b.dataset.id=p?.id??m;b.textContent=label;
@@ -207,7 +219,13 @@ export function district(scene,data,base,baked){
   onChange(fn){refresh=fn},
   overview(on){
    active=on; layer.visible=on; outer.visible=inner.visible=on;
-   if(on)select('wide');else{++epoch;current=[];for(const o of hot.values())dispose(o);hot.clear();for(const o of coarse.values())o.visible=true;}
+   if(on)select('wide');
+   else{
+    overviewRun++;current=[];errors.clear();
+    for(const o of hot.values())dispose(o);hot.clear();
+    for(const o of coarse.values())o.visible=true;
+    sync();
+   }
   },
   rotate(a){angle+=a;refresh?.()},
   facade(){if(mode!=='point')return;facade=!facade;document.querySelector('#districtFacade').setAttribute('aria-pressed',String(facade));refresh?.()},

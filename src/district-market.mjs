@@ -18,7 +18,7 @@ function shape(poly,h){
 function sign(g){
  if(typeof document==='undefined')return;
  const c=document.createElement('canvas');c.width=640;c.height=64;
- const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.textAlign='center';x.textBaseline='middle';
+ const x=c.getContext('2d');if(!x)return;x.textAlign='center';x.textBaseline='middle';
  x.font='bold 49px "Noto Sans CJK SC",sans-serif';x.fillStyle='#ecefe7';x.fillText('施 家 路 农 贸 市 场',320,35);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const m=new T.Mesh(new T.PlaneGeometry(17.9,1.24),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.08}));
@@ -65,6 +65,8 @@ export function marketPhotoModel(id,p,h){
  for(const [u,v] of [[17,23],[41,47]])addBox(street,v-u,5.15,.19,(u+v)/2,2.575,-.21,gray);
  addBox(street,18,1.65,.22,32,4.325,-.105,green,'2022 深绿底市场横招');
  addBox(street,17.7,3.42,.105,32,1.71,-1.98,dark,'贴近照片的凹进门楣；无室内模型');
+ for(const u of [23.09,40.91])addBox(street,.165,3.37,1.77,u,1.685,-1.015,gray);
+ addBox(street,17.8,.125,1.80,32,3.40,-1.00,muted);
  for(let i=0;i<3;i++)addBox(street,3.25,.12*(i+1),.47,25.4,.06*(i+1),-.22-.45*i,gray);
  sign(street);return g;
 }

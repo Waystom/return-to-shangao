@@ -1,3 +1,4 @@
+import {marketLinkAllowed,marketLinkFloor,marketLinkLocation} from './exterior-market-link.mjs';
 import * as T from 'three';
 import {eastPublicSeamX,eastPublicAllowed,eastPublicFloor,eastPublicLocation,makeEastPublic} from './exterior-east-public.mjs';
 import {makeLiuzhouFront} from './exterior-liuzhou-front.mjs';
@@ -9,11 +10,11 @@ import { endpointPositionAllowed,endpointLocation,endpointWaypoints,makeEndpoint
 
 const dedupe=points=>points.filter(([x,y],i)=>i===0||Math.hypot(x-points[i-1][0],y-points[i-1][1])>.001);
 export { roadY,northGate,commerceFloorHeight };
-export const exteriorFloorHeight=(x,y)=>liuzhouSouthFloor(x,y)??eastPublicFloor(x,y)??commerceFloorHeight(x,y);
+export const exteriorFloorHeight=(x,y)=>liuzhouSouthFloor(x,y)??eastPublicFloor(x,y)??marketLinkFloor(x,y)??commerceFloorHeight(x,y);
 export const exteriorRoute=dedupe([northGate,...[-12,-25,-47,-85,-105,-124].map(x=>[x,roadY(x)+19.5]),...westRoute,...commerceWaypoints,...endpointWaypoints]);
 export const exteriorRouteLength=exteriorRoute.slice(1).reduce((s,[x,y],i)=>s+Math.hypot(x-exteriorRoute[i][0],y-exteriorRoute[i][1]),0);
 export function exteriorAllowed(x,y){
- return exteriorPositionAllowed(x,y)||westPositionAllowed(x,y)||commercePositionAllowed(x,y)||endpointPositionAllowed(x,y)||eastPublicAllowed(x,y)||liuzhouSouthAllowed(x,y);
+ return exteriorPositionAllowed(x,y)||westPositionAllowed(x,y)||commercePositionAllowed(x,y)||endpointPositionAllowed(x,y)||eastPublicAllowed(x,y)||liuzhouSouthAllowed(x,y)||marketLinkAllowed(x,y);
 }
 export function moveExteriorRoute(x,y,dx,dy){
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return [x,y];
@@ -32,6 +33,7 @@ export function exteriorRouteLocation(x,y){
   if(x>253.3)return '柳洲公园 · 南步桥东端（路线暂止）';
   return x>=235.4?'柳洲公园 · 徐家港南步桥':'柳洲公园 · 南轴步道';
  }
+ if(marketLinkAllowed(x,y))return marketLinkLocation(x,y);
  if(endpointPositionAllowed(x,y))return endpointLocation(x,y);
  if(westPositionAllowed(x,y))return westLocation(x,y);
  return commerceLocation(x,y);
