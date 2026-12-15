@@ -3,15 +3,22 @@ import * as T from 'three';
 // © OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright
 // Project XY from tools/district08.py, +Y = -Three.Z.  Dimensions of street furniture,
 // railings, lamps, lane marks, masonry and vegetation are illustrative, not a survey.
-// The 2022-12 gate approach is only a palette / road-section reference; no street
-// imagery or third-party textures are distributed.  OSM edit dates are NOT photo dates.
+// Bridge-north details are modelled from the December 2022 visual reference.
+// No street imagery or third-party textures are distributed. OSM edit dates
+// are not photo dates, and the available image does not date the 2025 finishes.
 export const westEvidence = {
   road: [1271632194,1271632196,1349173915,1349173921,207616494,207625282],
   junction: [1280828532,1349173920],
   river: [1271632184,209268013],
   pitch: 1301943861,
   facades: [1301943860,1301941124],
-  uncertainty: '道路走向、跨河段、球场与楼体轮廓依据 OSM；桥栏、铺装、转角、绿化与立面为估建。蓝色指路牌仅作游戏导航。'
+  bridgeNorth:{
+    date:'2022-12',
+    view:'https://map.baidu.com/poi/%E5%98%89%E5%96%84%E9%AB%98%E7%BA%A7%E4%B8%AD%E5%AD%A6-%E5%8C%97%E9%97%A8/@13463529.801602852,3589422.7268335,19z#panoid=0902450012221221140325961AI&panotype=street&heading=358.71&pitch=-1.95',
+    seen:'浅石栏、方柱平帽、每跨同排双横长孔、扶手下窄缝、暗色铭牌、四只横板白花箱、灰铺装；车道中另有蓝白护栏。',
+    limits:'未量尺。栏跨数、牌文、花箱具体落点及 2025 延续性未证实；南栏和水岸保持原估建。'
+  },
+  uncertainty: '道路走向、跨河段、球场与楼体轮廓依据 OSM；北侧桥栏及铺装依据 2022 年全景近似，其高度、跨数、2025 延续以及南栏、转角、绿化与立面未核实。蓝色指路牌仅作游戏导航。'
 };
 const seam=-124, exitY=-150, bridgeW=-143.3, bridgeE=-94.55;
 // The last mapped, modelled frontage ends at the southwest corner of
@@ -77,12 +84,31 @@ const along=(x)=>Math.atan2(westRoadY(x+.25)-westRoadY(x-.25),.5);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
 
+// Re-use this real extruded panel across the ordinary bays. Rounded corners
+// are through-holes, not dark rectangles painted onto a solid block.
+function stoneSlots(){
+  const panel=new T.Shape();
+  panel.moveTo(-.5,-.5);panel.lineTo(.5,-.5);panel.lineTo(.5,.5);panel.lineTo(-.5,.5);panel.closePath();
+  for(const centre of [-.221,.221]){
+    const l=centre-.157,r=centre+.157,b=-.159,t=.151,ux=.035,vy=.109;
+    const hole=new T.Path();
+    hole.moveTo(l+ux,b);hole.quadraticCurveTo(l,b,l,b+vy);
+    hole.lineTo(l,t-vy);hole.quadraticCurveTo(l,t,l+ux,t);
+    hole.lineTo(r-ux,t);hole.quadraticCurveTo(r,t,r,t-vy);
+    hole.lineTo(r,b+vy);hole.quadraticCurveTo(r,b,r-ux,b);hole.closePath();
+    panel.holes.push(hole);
+  }
+  const spacer=new T.Shape();
+  spacer.absellipse(0,.554,.025,.090,0,2*Math.PI,false);
+  return new T.ExtrudeGeometry([panel,spacer],{depth:1,bevelEnabled:false,curveSegments:4}).translate(0,0,-.5);
+}
+
 // Use two instance batches and one opaque triangle mesh, not one draw call per paver.
 export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   const group=new T.Group();
   group.name='人民大道 · 砖桥港至施家南路';
   const C=palette;
-  const vertices=[], colors=[], boxes=[], crowns=[], paving=[], asphalt=[], nativeTrees=[];
+  const vertices=[], colors=[], boxes=[], crowns=[], paving=[], asphalt=[], nativeTrees=[], slotted=[];
   const canopy=veget.find(v=>v.name==='香樟')?.meshes?.[1];
   let seed=137;
   const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
@@ -152,10 +178,18 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     ?(y> -156.1?-126.2-.029*(y+156.1):-126.2-.0096*(y+156.1))
     :-112.7-.00629*(y+49.8);
   const riverside=(y,k)=>[bankX(y,k),y];
+  // Cut each bank at its own meeting with the outer edge of the oblique
+  // bridge. The old common y=-122 cutoff projected the eastern coping into
+  // the existing north walkway, even with the pavement collision unchanged.
+  function bankEdge(k,s){
+    let y=westRoadY(bankX(seamY,k))+s;
+    for(let i=0;i<4;i++)y=westRoadY(bankX(y,k))+s;
+    return y;
+  }
   for(const [l,r] of [[-331,-156.1],[-156.1,-53]]) {
     surface([riverside(l,0),riverside(l,1),riverside(r,1),riverside(r,0)],-.028,0x628886);
     for(const k of [0,1]) {
-      for(const [a,b] of [[l,Math.min(-169,r)],[Math.max(-122,l),r]]) {
+      for(const [a,b] of [[l,Math.min(bankEdge(k,-23.48),r)],[Math.max(bankEdge(k,23.48),l),r]]) {
         if(b<=a)continue;
         beam(riverside(a,k),riverside(b,k),.045,.54,.37,C.parapet);
         beam(riverside(a,k),riverside(b,k),.25,.74,.09,C.coping);
@@ -166,8 +200,77 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     const y=-310+rand()*253,x=bankX(y,0)+1.6+rand()*9;
     if(y< -169||y> -120) box([x,y],-.024,1.1+rand()*1.9,.05,.005,i%3?0x779792:0x537b78,-.1+rand()*.18);
   }
-  for(const side of [-1,1]) {
-    const rail=x=>at(x,23*side);
+  // North parapet from the historical photograph, mounted outside the
+  // unchanged curb/navigation envelope. Do not make a second school fence.
+  const stone=0xc7c6bc, coping=0xd9d8ce, lower=0xb2b2a9;
+  const rail=x=>at(x,23.08);
+  const piers=15;
+  const point=i=>rail(lerp(bridgeW,bridgeE,i/piers));
+  const pierWidth=i=>i===0||i===piers?.62:.38;
+  beam(rail(bridgeW),rail(bridgeE),.205,.459,.19,lower);
+  beam(rail(bridgeW),rail(bridgeE),.312,.38,.085,stone);
+  beam(rail(bridgeW),rail(bridgeE),1.170,.374,.109,coping);
+  for(let i=0;i<=piers;i++){
+    const p=point(i),w=pierWidth(i);
+    box(p,.689,w,.40,1.158,stone,along(p[0]));
+    box(p,1.275,w+.093,.501,.091,coping,along(p[0]));
+    box(p,.236,w+.067,.457,.076,lower,along(p[0]));
+    if(i===piers)continue;
+    const q=point(i+1),d=dist(p,q),c=mix2(p,q,.5+(w-pierWidth(i+1))/(4*d));
+    const span=d-(w+pierWidth(i+1))*.5;
+    if(i===8){
+      // The dark stone plaque replaces one panel between the same piers.
+      // Preserve the stone rim and upper slot; don't render illegible text.
+      box(c,.728,span+.016,.284,.656,stone,angle(p,q));
+      const r=at(c[0],22.919);
+      box(r,.729,span-.257,.047,.494,0x484b47,angle(p,q));
+      box(c,1.067,.118,.234,.151,stone,angle(p,q));
+    }else{
+      slotted.push([c,.728,span+.016,.284,.656,i%4===1?0xc1c2ba:stone,angle(p,q)]);
+    }
+  }
+
+  // Four low whiteboard planters match the photographed group in form only.
+  // The open path is still s<22.45; even with the slant of the road all
+  // planter faces are out of bounds, never intersecting a walking player.
+  for(const [x,w] of [[-129.5,1.96],[-122,1.13],[-117,1.76],[-109.5,1.86]]){
+    const rot=along(x),dir=[Math.cos(rot),Math.sin(rot)],target=at(x,22.773);
+    function local(u,n){
+      return [target[0]+u*dir[0]-n*dir[1],target[1]+u*dir[1]+n*dir[0]];
+    }
+    for(const a of [-1,1]){
+      for(const n of [-.138,.138])box(local(a*(w/2-.065),n),.181,.066,.07,.143,0xcbc9be,rot);
+      for(let j=0;j<4;j++)box(local(0,a*.169),.263+j*.051,w,.032,.043,j===2?0xdedbd2:0xe7e5dd,rot);
+      box(local(a*(w/2-.026),0),.346,.047,.37,.226,0xe6e4db,rot);
+    }
+    box(target,.411,w-.085,.281,.047,0x625951,rot);
+    for(let j=0;j<Math.floor(w/.23);j++){
+      const u=(j-(Math.floor(w/.23)-1)*.5)*.212,n=Math.sin(j*4.8+x)*.062;
+      crowns.push([local(u,n),.444,.10+Math.cos(j*3.1)*.025,.061,.052,j%2?0x8b8251:0x6e7449,rot]);
+    }
+  }
+  // Large, slightly varied slabs meet both existing bridge-deck edges.
+  // A thin grout backing and sub-centimetre trim avoid a height discontinuity.
+  ribbon(bridgeW,bridgeE,16.4,23.19,.111,0x9ca09a);
+  const slabs=[0xb4b4aa,0xbdbdb4,0xb5b6ad,0xbabbb3,0xb2b3a9,0xbbbbb1];
+  for(let row=0;row<10;row++){
+    const s=16.4+row*.679;
+    for(let x=bridgeW-(row%2===1?.417:0),col=0;x<bridgeE;x+=.834,col++){
+      const a=Math.max(x,bridgeW)+.004,b=Math.min(x+.834,bridgeE)-.004;
+      if(b>a)surface([at(a,s+.004),at(b,s+.004),at(b,s+.675),at(a,s+.675)],.114,slabs[(row*11+col*37)%slabs.length]);
+    }
+  }
+  // The yellow paint is only intermittent at the road edge. An inset
+  // utility grate stays flush rather than becoming a prop to trip on.
+  for(const [a,b] of [[-141.4,-138.2],[-128.7,-126.8],[-113.9,-112.4],[-99.15,-97.1]])
+    beam(at(a,16.529),at(b,16.529),.132,.229,.008,0xc7a454);
+  box(at(-131.39,21.54),.115,.742,.654,.004,0x878b84,along(-131.39));
+  for(let j=0;j<7;j++)box(at(-131.66+j*.091,21.54),.118,.040,.568,.004,0xb0b0a6,along(-131.39));
+
+  // The opposite bank was not verified in this view; keep the existing
+  // approximate south bridge railing rather than mirror the historic detail.
+  {
+    const rail=x=>at(x,-23);
     const piers=15;
     const point=i=>rail(lerp(bridgeW,bridgeE,i/piers));
     beam(rail(bridgeW),rail(bridgeE),.08,.49,.48,C.parapet);
@@ -186,11 +289,33 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   const westEnd=-409, nearCurb=-287.73, farCurb=-303.08;
   const outerCorner=northAxis(exitY)-13.8;
   for(const side of [-1,1])ribbon(westEnd,seam,0,16.4*side,.01,C.asphalt);
-  for(const [l,r] of [[westEnd,-308],[-282,seam]]) {
+  for(const [l,r] of [[westEnd,-308],[-282,bridgeW]]) {
     section(l,r,0,2.93,.067,.146,C.curb);
     section(l,r,0,2.48,.39,.50,C.shade);
-    for(let x=l+.8;x<r-.6;x+=1.45) {
-      crowns.push([at(x,0),.60,.93,1.23,.27+rand()*.09,rand()>.5?0x61753a:0x4f692f,along(x)]);
+    const oldEnd=r===bridgeW?seam:r;
+    for(let x=l+.8;x<oldEnd-.6;x+=1.45) {
+      const h=.27+rand()*.09,c=rand()>.5?0x61753a:0x4f692f;
+      if(x<r-.6)crowns.push([at(x,0),.60,.93,1.23,h,c,along(x)]);
+    }
+  }
+  // The roadway divider is an independent blue-white traffic rail on the
+  // median, not another layer across the pavement. Its local reconstruction
+  // stops at the deck seam, independent of A's street assembly.
+  section(bridgeW,seam,0,2.93,.067,.146,C.curb);
+  const trafficBlue=0x457ca3, trafficWhite=0xe2e4e2;
+  {
+    const s=0;
+    for(const h of [.39,.857])beam(at(bridgeW,s),at(seam,s),h,.057,.065,trafficWhite);
+    const n=Math.ceil((seam-bridgeW)/2.013);
+    for(let i=0;i<=n;i++){
+      const p=at(lerp(bridgeW,seam,i/n),s);
+      box(p,.498,.082,.076,.749,trafficBlue,along(p[0]));
+      box(p,.879,.112,.1,.104,trafficWhite,along(p[0]));
+      if(i===n)continue;
+      for(let j=1;j<9;j++){
+        const q=at(lerp(bridgeW,seam,(i+j/9)/n),s);
+        box(q,.622,.027,.034,.451,j%4===0?trafficBlue:trafficWhite,along(q[0]));
+      }
     }
   }
   for(const side of [-1,1]) {
@@ -416,6 +541,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   }
   batch(boxes,new T.BoxGeometry(),'railings, lamps and street details');
   batch(crowns,new T.IcosahedronGeometry(1,1),'avenue trees and hedges');
+  batch(slotted,stoneSlots(),'brick canal bridge north slotted stone');
   if(canopy)batch(nativeTrees,canopy.geometry,'campus camphor',canopy.material);
   group.userData.reference=westEvidence.uncertainty;
   scene.add(group);

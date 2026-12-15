@@ -11,7 +11,11 @@ export const JIEFANG_EVIDENCE={
  water:{name:'日晖桥港',way:1318322333,edited:'2025-03-19',outline:1110088684,outlineEdited:'2025-05-15',bridgeName:null},
  bus:{name:'永安里',platforms:[11888735756,11888735757],rear:[[-556.4,1309.3],[-508.8,1297.7]],
   stopPositions:[11888735755,11888735754],edited:'2025-05-19',
-  confidence:'站牌按地图街道纵向位置，横向贴合估建人行道。站棚、站牌样式非实拍。'},
+  southShelter:{platform:11888735757,capture:'2020-03',
+   source:'https://map.baidu.com/search/%E5%98%89%E5%96%84%20%E6%B0%B8%E5%AE%89%E9%87%8C%E5%85%AC%E4%BA%A4%E7%AB%99/@13463141.2,3591052.82,19z#panoid=0902450012200326141452759HC&panotype=street&heading=170.63&pitch=-4.13',
+   confidence:'同位历史全景：深棕方柱、低坡灰色双坡檐、左窄蓝色线路栏及下方浅色花饰、右宽海报框、独立低长凳；2025 外观未核。尺寸、排布、小砖与导盲线细节估建。不复用全景、海报、线路图素材。'},
+  northShelter:{capture:null,confidence:'北侧无同位实拍证据，沿用通用估建。'},
+  confidence:'站位由地图定位，南侧站棚按 2020-03 街景重画，北侧沿用估建。'},
  southHomes:{zone:1353393323,edited:'2025-01-22',
   place:'https://fc.js0573.com/community/134/index.html',
   photos:'https://mfang.58.com/jx/xinfang/xq100640393/huxingtu/',
@@ -19,7 +23,7 @@ export const JIEFANG_EVIDENCE={
    .map(x=>'https://pic3.ajkimg.com/wuba/'+x+'/400x300.jpg'),
   capture:null,blockMatch:null,
   confidence:'永安里照片可辨认淡青灰和砖红的多层住宅、外凸旧防护网和分段窗格，非逐栋对齐或 2025 年实拍。'},
- estimates:'模型仅开放两侧人行带，不新增车道横穿，也不开放住宅小区或推测未画街段。桥栏、站台、楼高、其他立面和店面均估建。'
+ estimates:'模型仅开放两侧人行带，不新增车道横穿，也不开放住宅小区或推测未画街段。桥栏、站台、楼高、站位尺寸及未注明实拍的立面为估建。'
 };
 // Each direction, interpolated along its own mapped vertices. At the existing
 // intersection seam, the original model's local approximation still applies.
@@ -53,7 +57,8 @@ export function jiefangAllowed(x,y){
 export function jiefangLocation(x,y){
  if(x< -761)return '解放东路 · 日晖桥港西岸（本段尽头）';
  if(endBridge(x))return '解放东路 · 日晖桥港桥段（桥型估建）';
- if((y<jiefangY(x)&&Math.abs(x+508.8)<13)||(y>jiefangY(x)&&Math.abs(x+556.4)<13))return '解放东路 · 永安里公交站（站棚估建）';
+ if(y<jiefangY(x)&&Math.abs(x+508.8)<13)return '解放东路 · 永安里公交站（南棚参考 2020 街景）';
+ if(y>jiefangY(x)&&Math.abs(x+556.4)<13)return '解放东路 · 永安里公交站（北棚估建）';
  return '解放东路西段 · 永安里沿街（局部估建）';
 }
 const stone=0xb4aea0,cream=0xe4dfd1,rail=0x546565,road=0x4e5150;
@@ -80,7 +85,7 @@ function shores({box,line,polygon}){
  }
 }
 
-function street({face,polygon,box,span,sign}){
+function street({face,polygon,box,span,sign,tree}){
  const axis=(x,d=0)=>[x,jiefangY(x)+d];
  for(let i=1;i<xs.length;i++){
   const a=xs[i-1],b=xs[i],mid=(a+b)/2,bridge=endBridge(mid);
@@ -127,7 +132,8 @@ function street({face,polygon,box,span,sign}){
   }
   paint(0,.11,3.11,.145,0xd4b567);
  }
- for(const [x,y,s] of [[-556.4,1309.3,1],[-508.8,1297.7,-1]]){
+ {
+  const x=-556.4,s=1; // keep the unverified north-side shelter unchanged
   const at=(delta,d)=>axis(x+delta,s*d),a=.110;
   const post=0x557170,dark=0x3d6467;
   box(...at(0,10.80),.038,7.58,2.31,.13,0xa8a596,a);
@@ -144,6 +150,7 @@ function street({face,polygon,box,span,sign}){
   box(...at(4.64,10.43),1.16,.14,.18,2.2,rail,a);
   sign(...at(4.64,10.43),2.36,s>0?a:Math.PI+a,1.79,.51,'永安里',0x3a6065);
  }
+ southShelter({face,polygon,box,sign,tree});
  for(const [x,s] of [[-475,1],[-535,-1],[-591,1],[-636,-1],[-689,1],[-757,-1],[-782,1]]){
   box(...axis(x,s*10.35),2.71,.13,.13,5.55,rail,.11);
   box(...axis(x,s*9.75),5.45,.15,1.21,.115,rail,.11);
@@ -156,6 +163,114 @@ function street({face,polygon,box,span,sign}){
   sign(u,v,2.02,angle,2.32,.55,'日晖桥港',0x38666b);
  }
 }
+// 2020 street view is used as a shape/color reference, never as a texture.
+// +u points to the viewer's left when looking south into the shelter.
+// d is setback from the road axis; adult-height furnishings stay beyond d=9.52.
+function southShelter({box,face,polygon,sign,tree}){
+ const x=-508.8,a=.110,wood=0x42312a,joinery=0x504137,slate=0x565f5e,
+  trim=0xaaa99e,maroon=0x613131,tileBase=0x434b45;
+ const at=(u,d,h)=>[x+u,jiefangY(x+u)-d,h];
+ const block=(u,d,h,w,z,t,c)=>box(...at(u,d,h),w,z,t,c,a);
+ const slab=(l,r,f,b,h,c,lo=null)=>polygon([at(l,f),at(r,f),at(r,b),at(l,b)],h,c,lo);
+ const surface=(l,r,d,lo,hi,c)=>face([at(r,d,lo),at(l,d,lo),at(l,d,hi),at(r,d,hi)],c);
+
+ // Dark tiled forecourt, raised room for the bench feet, and a small flush
+ // strip of tactile paving. These only shade the original walk surface.
+ slab(-8.5,8.1,6.66,12.75,.1585,tileBase,-.12);
+ const tileColors=[0x4d534b,0x51564e,0x555a51,0x48534e,0x505954,0x48504b];
+ for(let row=0;row<6;row++){
+  const d=6.71+row*1.0;
+  for(let j=0;j<18;j++){
+   const u=-8.42+j*.92+(row%2===0?.0:.13);
+   slab(u,Math.min(8.05,u+.881),d,d+.965,.1601,tileColors[(j*13+row*7)%6]);
+  }
+ }
+ slab(-8.5,8.1,8.87,9.30,.164,0xab8749);
+ for(let u=-8.4;u<8.03;u+=.95){
+  const z=Math.min(u+.898,8.07);
+  slab(u,z,8.90,9.27,.170,0xba995a);
+  for(const d of [8.98,9.1,9.22])slab(u+.063,z-.063,d,d+.023,.174,0xc5a265);
+ }
+
+ // Slightly pitched long, grey tiled roof with only a thin light drip edge.
+ const f=9.89,r=12.23,m=(f+r)/2,e=2.72,h=3.105,L=-2.86,R=2.86;
+ face([at(L,m,h),at(R,m,h),at(R,f,e),at(L,f,e)],slate);
+ face([at(L,r,e),at(R,r,e),at(R,m,h),at(L,m,h)],0x626562);
+ face([at(L,r,e),at(L,m,h),at(L,f,e)],wood);
+ face([at(R,f,e),at(R,m,h),at(R,r,e)],wood);
+ slab(L,R,f,r,e-.035,joinery,e-.09);
+ const roofY=d=>e+(h-e)*(1-Math.abs(d-m)/(m-f));
+ for(let u=L+.09;u<R-.05;u+=.156)for(const [p,q] of [[f,m],[m,r]]){
+  face([at(u,p,roofY(p)+.006),at(u+.023,p,roofY(p)+.013),
+        at(u+.023,q,roofY(q)+.013),at(u,q,roofY(q)+.006)].reverse(),0x7a7f79);
+ }
+ for(const d of [f,r])block(0,d,e-.012,R-L,.09,.084,trim);
+ block(0,m,h+.015,R-L,.12,.073,0x7d817b);
+ for(const u of [L+.035,R-.035])for(const [p,q] of [[f,m],[m,r]]){
+  face([at(u-.042,p,roofY(p)+.019),at(u+.042,p,roofY(p)+.019),
+        at(u+.042,q,roofY(q)+.019),at(u-.042,q,roofY(q)+.019)].reverse(),trim);
+ }
+ for(const u of [-2.56,2.56]){
+  for(const d of [10.25,11.96]){
+   block(u,d,1.39,.215,.22,2.47,wood);
+   block(u,d,.235,.26,.261,.153,0x66635a);
+  }
+  block(u,11.08,2.625,.20,1.88,.15,joinery);
+ }
+ for(const d of [10.32,11.96])block(0,d,2.625,5.40,.19,.205,wood);
+ block(0,10.30,2.50,4.95,.15,.15,0x50322d);
+ sign(...at(0,10.15,2.51),Math.PI+a,1.52,.25,'永安里',maroon);
+
+ const board=11.87;
+ block(0,board,1.34,4.82,.162,1.97,wood);
+ // Viewer-left narrow blue information strip, plus the pale lower ornament.
+ surface(1.36,2.23,board-.092,.73,2.24,0x2c5883);
+ surface(1.38,2.21,board-.099,2.06,2.225,0x567b9f);
+ for(let i=0;i<11;i++){
+  const z=.83+i*.104;
+  surface(1.47,2.135,board-.103,z,z+.018,0x9fbed0);
+  surface(1.98,2.15,board-.104,z+.027,z+.061,i%3===0?0xc1cbd5:0x859fae);
+ }
+ surface(1.39,2.21,board-.093,.46,.65,0x3e3a36);
+ for(let i=0;i<12;i++){
+  const u=1.80+.34*Math.cos(i*Math.PI/6),z=.554+.073*Math.sin(i*Math.PI/6);
+  const p=(i+1)*Math.PI/6;
+  const v=1.80+.34*Math.cos(p),w=.554+.073*Math.sin(p);
+  face([at(v,board-.105,w),at(u,board-.105,z),at((u+v)*.5,board-.105,.553)],i%3===1?0x9a9586:0xc1b9a6);
+ }
+ sign(...at(1.79,board-.166,2.296),Math.PI+a,.84,.19,'永安里',0x375e85);
+ // On the right, a pale neutral poster surrogate with a muted abstract
+ // image block. No copied ad, readable invented slogan or route numbers.
+ block(-.52,board-.100,1.49,3.33,.151,1.52,0x292925);
+ surface(-2.10,1.06,board-.181,.81,2.18,0xafa992);
+ surface(-2.02,-.79,board-.192,.87,2.13,0x8e9290);
+ face([at(-2.02,board-.205,.95),at(-.79,board-.205,1.32),at(-.79,board-.205,1.56),
+       at(-1.24,board-.205,1.7),at(-2.02,board-.205,1.17)].reverse(),0xaeb1a7);
+ for(let i=0;i<5;i++){
+  const h=1.06+i*.182;
+  surface(-.55,.82-(i%3)*.115,board-.20,h,h+.036,0x737f73);
+ }
+
+ // Detached bench: pale square end supports, shallow wooden seat, no back.
+ block(.46,10.77,.60,2.36,.47,.105,0x795b45);
+ for(const u of [-.62,1.54]){
+  block(u,10.77,.366,.19,.478,.414,0xd9d3c7);
+  block(u,10.77,.579,.26,.49,.093,0xd0cabe);
+ }
+ for(const [u,d,s,i] of [[-6.72,11.60,1.06,38],[5.76,11.32,.91,33]]){
+  slab(u-.61,u+.61,d-.64,d+.64,.178,0x878477);
+  slab(u-.53,u+.53,d-.557,d+.557,.181,0x555a4e);
+  tree(...at(u,d).slice(0,2),s,i,.16);
+  // Pale paint on only the lower bark is visually distinct from the bench feet.
+  block(u,d,.625,.356*s,.377*s,1.01,0xb6b4a8);
+ }
+ for(const [u,d] of [[-5.12,9.99],[-7.4,10.05],[7.27,9.98]]){
+  block(u,d,.43,.25,.25,.54,0x626762);
+  block(u,d,.647,.258,.258,.079,0x773d36);
+  block(u,d,.713,.257,.257,.052,0xa59b88);
+ }
+}
+
 // Only the road-facing blocks newly added in this module. 1353393266,
 // 1353393270 and older walk-through stop buildings remain in endpoint.mjs.
 const row={

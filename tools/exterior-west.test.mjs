@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
-import {makeWest,westRoadY,westRoute,westLocation,westPositionAllowed as ok} from '../src/exterior-west.mjs';
+import {makeWest,westEvidence,westRoadY,westRoute,westLocation,westPositionAllowed as ok} from '../src/exterior-west.mjs';
 
 import {commerceCenterX as cx, commercePositionAllowed as commerceOK} from '../src/exterior-commerce.mjs';
-import {moveExteriorRoute} from '../src/exterior-route.mjs';
+import {moveExteriorRoute,makeExteriorRoute,exteriorAllowed} from '../src/exterior-route.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../docs/assets/district/overview.json',import.meta.url)));
 function hasSegment(collection,a,b) {
@@ -48,6 +48,58 @@ for(const part of west.children) {
     if(values)assert.ok(values.every(Number.isFinite),'invalid geometry: '+part.name);
   }
 }
+// The north parapet has one framed panel per bay, real rounded openings
+// and a separate narrow slot under its top piece. One bay is a blank marker.
+assert.equal(westEvidence.bridgeNorth.date,'2022-12');
+const slottedStone=west.getObjectByName('brick canal bridge north slotted stone');
+assert.equal(slottedStone.count,14);
+const slotsRay=new T.Raycaster(undefined,undefined,0,1.8), matrix=new T.Matrix4();
+const panelCentre=new T.Vector3(), panelTangent=new T.Vector3(), panelAcross=new T.Vector3();
+let stoneChecks=0;
+for(let i=0;i<slottedStone.count;i++){
+  slottedStone.getMatrixAt(i,matrix);
+  panelCentre.setFromMatrixPosition(matrix);
+  panelTangent.setFromMatrixColumn(matrix,0);
+  panelAcross.setFromMatrixColumn(matrix,2).normalize();
+  function solid(u,h){
+    slotsRay.ray.origin.copy(panelCentre).addScaledVector(panelTangent,u).addScaledVector(panelAcross,1);
+    slotsRay.ray.origin.y=h;slotsRay.ray.direction.copy(panelAcross).negate();
+    stoneChecks++;
+    return slotsRay.intersectObject(slottedStone,false).length>0;
+  }
+  assert.ok(!solid(-.221,.728)&&!solid(.221,.728),'both openings must be cut');
+  assert.ok(solid(0,.728)&&solid(-.221,.435)&&solid(.221,1.012),'no missing stone webs');
+  assert.ok(!solid(-.221,1.093)&&!solid(.221,1.093)&&solid(0,1.093),'open cap slot needs its middle spacer');
+  assert.ok(!solid(0,.382),'low band above deck is not a third opaque rail');
+}
+
+// Check the full legal width, not just the original route centre. The rail
+// and four whiteboard planters must stay beyond the unchanged hit envelope.
+const railFloor=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,1.2);
+let bridgeClear=0;
+const whole=makeExteriorRoute(new T.Scene(),[]);
+whole.visible=true;whole.userData.update(-121,westRoadY(-121)+19.5);
+whole.updateMatrixWorld(true);
+const nearby=[];
+whole.traverseVisible(o=>{if(o.isMesh)nearby.push(o)});
+for(let x=-143.24;x< -94.57;x+=.31)for(const s of [17.11,18.6,19.5,21.97,22.41]){
+ const y=westRoadY(x)+s;
+ assert.ok(exteriorAllowed(x,y), 'near rail no longer walkable '+[x,y]);
+ railFloor.ray.origin.set(x,1.18,-y);
+ const actual=railFloor.intersectObjects(nearby,false)[0]?.point.y;
+ assert.ok(actual>=.109&&actual<=.124,'plant box narrows path or slab vanishes at '+[x,y,actual]);
+ bridgeClear++;
+}
+// The overlap fix stops the coping at the skew bridge only. Both existing
+// distant banks and the water between them should still render.
+const bankRay=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,2);
+for(const [x,y,h] of [[-125.49,-230,.295],[-111.57,-230,.295],[-128.349,-82,.295],
+ [-112.497,-82,.295],[-118,-230,-.028],[-118,-82,-.028]]){
+ bankRay.ray.origin.set(x,1.8,-y);
+ const actual=bankRay.intersectObject(west,true)[0]?.point.y;
+ assert.ok(Math.abs(actual-h)<.005,'far coping or water accidentally removed: '+[x,y,actual]);
+}
+console.log('Historic north bridge: '+stoneChecks+' aperture and spacer checks, '+bridgeClear+' width / paving rays, 6 distant bank / water checks. No collision changes.');
 let length=0,samples=0;
 const ray=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,2);
 for(let i=1;i<westRoute.length;i++) {

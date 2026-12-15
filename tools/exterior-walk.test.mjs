@@ -146,6 +146,7 @@ console.log('One wall: 452 in-place pickets; six panels; twelve posts. Forecourt
 // same endpoints must not affect opaque features or change collision input.
 for(const [blockIndex,strips,n] of [
  [2,[118114,118118,118126,118130,118138,118142,118150,118154],23],
+ [37,[84768,84770,84774,84778,84780,84782,84786,84790],101],
  [39,[4974,4978,4986,4990],19]
 ]){
  const [count]=meta.blocks[blockIndex],byteOffset=meta.blocks.slice(0,blockIndex).reduce((sum,[sz])=>sum+sz*40,0);
@@ -164,7 +165,7 @@ for(const [blockIndex,strips,n] of [
  geo.setAttribute('position',new T.BufferAttribute(p,3));
  geo.setAttribute('color',new T.BufferAttribute(c,3,true));
  geo.setAttribute('kind',new T.BufferAttribute(k,1));
- const edited=faces.slice();edited[strips[0]*10+9]=109;
+ const edited=faces.slice();edited[strips.at(-1)*10+9]=109;
  assert.equal(tilePaintEdges(geo,blockIndex,edited),false,'different input mesh is not changed');
  assert.strictEqual(geo.getAttribute('position').array,p);
  assert.equal(tilePaintEdges(geo,blockIndex,faces),true);
@@ -178,18 +179,24 @@ for(const [blockIndex,strips,n] of [
  for(const tri of strips){
   const i=tri*9;
   for(let j=0;j<18;j++)untouched.add(i+j);
-  const x=p[i],start=p[i+2],end=p[i+5],low=p[i+1],high=p[i+7];
+  const start=p[i+2],end=p[i+8],leftOffsets=[],rightOffsets=[];
+  for(let j=2;j<18;j+=3){
+   assert.ok(p[i+j]===start||p[i+j]===end,'original corners belong to either end');
+   (p[i+j]===start?leftOffsets:rightOffsets).push(j);
+  }
+  assert.ok(Math.abs(end-start)>.1);
   for(let t=0;t<n;t++){
    const edge=t===0?i:tail,left=start+(end-start)*t/n,right=start+(end-start)*(t+1)/n;
    if(t>0)tail+=18;
-   assert.deepEqual([...q.subarray(edge,edge+18)],Array.from(new Float32Array([
-    x,low,left,x,low,right,x,high,right,x,low,left,x,high,right,x,high,left
-   ])),'exact shared endpoints, same plane and winding');
-   assert.ok(Math.abs(q[edge+2]-q[edge+5])<=6.001);
+   const expected=p.slice(i,i+18);
+   for(const j of leftOffsets)expected[j]=left;
+   for(const j of rightOffsets)expected[j]=right;
+   assert.deepEqual(q.subarray(edge,edge+18),expected,'exact shared endpoints, same plane and winding');
+   assert.ok(Math.abs(q[edge+2]-q[edge+8])<=6.001);
    assert.deepEqual(c1.array.subarray(edge,edge+18),c.subarray(i,i+18));
    assert.deepEqual(k1.array.subarray(edge/3,edge/3+6),k.subarray(i/3,i/3+6));
   }
  }
  for(let i=0;i<p.length;i++)if(!untouched.has(i))assert.equal(q[i],p[i]);
 }
-console.log('Paint edges: twelve guarded strips subdivided, no surface, material, winding or unrelated triangles changed.');
+console.log('Paint edges: pavement inlays and east-side double yellow guarded and subdivided, no surface, material, winding or unrelated triangles changed.');

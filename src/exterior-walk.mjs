@@ -125,35 +125,60 @@ export function detailCampusFrontage(scene,pos,col,faces){
  return true;
 }
 
-// Two exported runs of 6/13 mm paint edges form triangles >100 m long.
-// On some WebGL rasterizers the subpixel faces leak white dots through
-// the gatehouse. Tile only the twelve matching side faces, after collision
-// extraction. Preserve the surface, material, winding, and other triangles.
+// A few millimetre-thick painted edges exported as triangles >100 m long
+// can rasterize as bright lines through the gatehouse and bus shelter. Tile
+// only verified quads from the original binary, after extracting collision.
+// Keep the original surface, material, winding and all other triangles.
 export function tilePaintEdges(geo,blockIndex,data){
- const strips=blockIndex===2?[118114,118118,118126,118130,118138,118142,118150,118154]:
-              blockIndex===39?[4974,4978,4986,4990]:null;
- if(!strips||data.length!==(blockIndex===2?1451940:49920))return false;
- const len=blockIndex===2?132240:112000,thickness=blockIndex===2?6:13;
- for(const tri of strips){
-  const i=10*tri,[x,a,lo,,b]=data.subarray(i,i+5),hi=lo+thickness;
-  const expected=[x,a,lo,x,b,lo,x,b,hi,110, x,a,lo,x,b,hi,x,a,hi,110];
-  if(Math.abs(a-b)!==len||expected.some((v,j)=>data[i+j]!==v))return false;
+ const strips=[];
+ function quad(tri,a,b,c,d,material,alongAB){
+  const raw=[...a,...b,...c,material,...a,...c,...d,material];
+  if(raw.some((x,i)=>x!==data[tri*10+i]))return false;
+  // Ensure the records really describe a rectangle along the world Y axis.
+  const len=Math.abs(a[1]-(alongAB?b:c)[1]);
+  strips.push([tri,Math.ceil(len/6000),alongAB]);
+  return true;
  }
- const n=Math.ceil(len/6000);
+ if(blockIndex===37&&data.length===2495160){
+  // East-side double yellow, x≈98 m. Two 606 m strips, each 8 mm
+  // tall; top/bottom plus two long sides, with the small end caps intact.
+  for(const [base,x] of [[84768,97740],[84780,98140]]){
+   const a=-225000,b=381000,z=26,h=34,r=x+120;
+   if(!quad(base,[x,b,z],[r,b,z],[r,a,z],[x,a,z],6,false)||
+      !quad(base+2,[x,a,h],[r,a,h],[r,b,h],[x,b,h],6,false)||
+      !quad(base+6,[r,a,z],[r,b,z],[r,b,h],[r,a,h],6,true)||
+      !quad(base+10,[x,b,z],[x,a,z],[x,a,h],[x,b,h],6,true))return false;
+  }
+ }else{
+  const rows=blockIndex===2?[118114,118118,118126,118130,118138,118142,118150,118154]:
+               blockIndex===39?[4974,4978,4986,4990]:null;
+  if(!rows||data.length!==(blockIndex===2?1451940:49920))return false;
+  const len=blockIndex===2?132240:112000,thickness=blockIndex===2?6:13;
+  for(const tri of rows){
+   const i=10*tri,[x,a,lo,,b]=data.subarray(i,i+5),hi=lo+thickness;
+   if(Math.abs(a-b)!==len||!quad(tri,[x,a,lo],[x,b,lo],[x,b,hi],[x,a,hi],110,true))return false;
+  }
+ }
+ const extra=strips.reduce((sum,[,n])=>sum+6*(n-1),0);
  for(const key of ['position','color','kind']){
   const attr=geo.getAttribute(key),src=attr.array,size=attr.itemSize;
-  const dst=new src.constructor(src.length+strips.length*6*size*(n-1));
+  const dst=new src.constructor(src.length+extra*size);
   dst.set(src);
   let tail=src.length;
-  for(const tri of strips){
-   const start=3*tri*size,a=src[start+2],b=src[start+5];
+  for(const [tri,n,alongAB] of strips){
+   const start=3*tri*size,a=src[start+2],b=src[start+(alongAB?5:8)];
    for(let j=0;j<n;j++){
     const offset=j?tail:start;
     if(j){dst.set(src.subarray(start,start+6*size),offset);tail+=6*size}
     if(key!=='position')continue;
     const left=a+(b-a)*j/n,right=a+(b-a)*(j+1)/n;
-    dst[offset+2]=dst[offset+11]=dst[offset+17]=left;
-    dst[offset+5]=dst[offset+8]=dst[offset+14]=right;
+    if(alongAB){
+     dst[offset+2]=dst[offset+11]=dst[offset+17]=left;
+     dst[offset+5]=dst[offset+8]=dst[offset+14]=right;
+    }else{
+     dst[offset+2]=dst[offset+5]=dst[offset+11]=left;
+     dst[offset+8]=dst[offset+14]=dst[offset+17]=right;
+    }
    }
   }
   geo.setAttribute(key,new T.BufferAttribute(dst,size,attr.normalized));

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
 import { QINGLONG_ROUTE,QINGLONG_CLEAR,QINGLONG_EVIDENCE,makeQinglong } from './exterior-qinglong.mjs';
 import { JIEFANG_EVIDENCE,jiefangAllowed,jiefangLocation,makeJiefang } from './exterior-jiefang.mjs';
+import { KANGJI_STREETVIEW,JUEWEI_STREETVIEW,kangjiStone,kangjiPaving,historicTurn } from './exterior-historic-d.mjs';
 
 /*
  * 施家南路·嘉善塘 → 解放东路 → 施家北路.
@@ -19,13 +20,14 @@ export const ENDPOINT_EVIDENCE={
  rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
  park:{name:'康济滨河公园',ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
-  completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154'},
- bridge:{way:209268016,edited:'2025-05-04',riverWay:396728392,shoreWay:209268014,shoreVersion:20,shoreEdited:'2025-05-28',confidence:'map-axis'},
+  completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154',
+  routeEvidence:'两岸园区界线不代表桥口或园内连续路径；没有可据以测线的足量资料。原估建路径保留，2017 年园内廊架不移植。'},
+ bridge:{name:KANGJI_STREETVIEW.name,streetview:KANGJI_STREETVIEW,way:209268016,edited:'2025-05-04',riverWay:396728392,shoreWay:209268014,shoreVersion:20,shoreEdited:'2025-05-28',confidence:'map-axis'},
  junction:{name:'解放东路 × 施家南路 / 施家北路',ways:[1269578311,1354411812,1280828533,31215336,1280828534,1354411810,1354411811],
   center:[-416.35,1318.05],northRoadEdited:'2026-02-02',confidence:'map-intersection'},
  shop:{name:'绝味鸭脖',node:12495843251,way:shopLot,edited:'2025-01-12',xy:[-431.9,1341],
-  changeset:161272794,confidence:'map-poi-inside-retail-footprint',branchName:null},
- estimates:'桥栏、铺装、绿道、树木、过街线、路宽、楼高、招牌样式和立面均为估建。门店名来自地图，不代表 2025 年初夏营业或外观已核实。'
+  changeset:161272794,confidence:'map-poi-inside-retail-footprint + 2022 street-view',branchName:null,streetview:JUEWEI_STREETVIEW},
+ estimates:'康济桥石栏参考 2019 年街景；绝味招牌与街角参考 2022 年街景。其他绿道、街景、铺装尺寸、桥栏浮雕纹样和立面均为估建；均不代表 2025 年初夏外观或营业。'
 };
 // OSM footprints, not rectangular approximations. Dated after June 2025 only where noted above.
 const plans={
@@ -143,8 +145,8 @@ export function endpointLocation(x,y){
   return '嘉善塘北岸 · 日晖桥西侧（铺装估建）';
  }
  if(y<bridgeStart||(y<912&&Math.abs(x-cx(y))>17))return '康济滨河公园 · 滨水步道（估建）';
- if(y<=966.2)return '施家南路 · 嘉善塘桥段';
- if(y>=1333&&x<cx(y))return '施家北路 · 绝味鸭脖（地图定位，立面估建）';
+ if(y<=966.2)return '康济桥 · 嘉善塘（石栏参考 2019 街景）';
+ if(y>=1333&&x<cx(y))return '施家北路 · 绝味鸭脖（门面参考 2022 街景）';
  if(y>=1333)return '施家北路 · 解放东路北侧';
  if(y>=1301)return '解放东路 × 施家路';
  return y<1090?'施家南路 · 净云路口一带':'施家南路 · 乐安里街段';
@@ -161,10 +163,10 @@ function batch(group,name){
   box((a+x)/2,(b+y)/2,h,Math.hypot(a-x,b-y),d,t,c,Math.atan2(b-y,a-x));
  }
  const line=(points,...s)=>points.slice(1).forEach((p,i)=>span(points[i],p,...s));
- function tree(x,y,s,i){
-  box(x,y,1.45*s,.32*s,.34*s,3.45*s,0x675341,i);
+ function tree(x,y,s,i,lift=0){
+  box(x,y,1.45*s+lift/2,.32*s,.34*s,3.45*s+lift,0x675341,i);
   for(let j=0;j<3;j++)crowns.push([x+Math.cos(i+j*2)*s,y+Math.sin(i+j*2)*s,
-   (3.8+j*.63)*s,(2.5-j*.36)*s,(2.25-j*.22)*s,(1.74+j*.1)*s,palette[(j+i)%5],i+j]);
+   (3.8+j*.63)*s+lift,(2.5-j*.36)*s,(2.25-j*.22)*s,(1.74+j*.1)*s,palette[(j+i)%5],i+j]);
  }
  function face(vertices,c){
   const color=new T.Color(c);
@@ -184,9 +186,9 @@ function batch(group,name){
    face([u,v,n,m],c);
   }
  }
- function sign(x,y,h,yaw,w,t,title,color){
+ function sign(x,y,h,yaw,w,t,title,color,style=null){
   box(x,y,h,w,.13,t,color,yaw);
-  labels.push({x,y,h,yaw,w,t,title,color});
+  labels.push({x,y,h,yaw,w,t,title,color,style});
  }
  function finish(){
   function instances(geo,list,part){
@@ -214,10 +216,19 @@ function batch(group,name){
   const ctx=canvas.getContext('2d');if(!ctx)return;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 74px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   const positions=[],uv=[];
-  labels.forEach(({x,y,h,yaw,w,t,title,color},i)=>{
+  labels.forEach(({x,y,h,yaw,w,t,title,color,style},i)=>{
    const l=(i%2)*512,top=Math.floor(i/2)*128;
    ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(l,top,512,128);
-   ctx.fillStyle='#fff6dc';ctx.fillText(title,l+256,top+65,468);
+   if(style?.mark){
+    // A plain pale emblem block denotes the old sign's left detail.
+    // Do not trace the original logo or infer small-print wording.
+    ctx.fillStyle='#edddad';ctx.fillRect(l+34,top+45,46,38);
+    ctx.fillStyle='#a8271d';ctx.fillRect(l+43,top+52,28,24);
+    ctx.fillStyle='#edddad';ctx.fillRect(l+52,top+55,9,18);
+   }
+   ctx.font=(style?.mark?'900':'bold')+' 74px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+   ctx.fillStyle=style?.ink??'#fff6dc';
+   ctx.fillText(title,l+(style?.mark?288:256),top+65,style?.mark?389:468);
    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
     positions.push(x+.5*w*a*Math.cos(yaw)+.071*Math.sin(yaw),h+.5*b*t,
                    -y-.5*w*a*Math.sin(yaw)+.071*Math.cos(yaw));
@@ -294,17 +305,7 @@ function parkAndBridge(b){
   const x=-565+k*4.35,y=890+(x+560)*.21+Math.sin(k*2.36)*6;
   box(x,y,-1.167,1.2+Math.sin(k)*.9,.081,.012,0x90afaa,.18);
  }
- for(const s of [-1,1]){
-  const side=y=>[cx(y)+s*13.65,y];
-  const a=side(897.6),z=side(966.2);
-  span(a,z,.25,.39,.39,stone);
-  span(a,z,1.35,.22,.16,0xcac7b8);
-  for(const h of [.58,.82,1.08])span(a,z,h,.066,.079,rail);
-  for(let k=0;k<=28;k++){
-   const [x,y]=side(897.6+68.6*k/28);
-   box(x,y,.88,.25,.26,1.18,0xb9b6aa,.075);box(x,y,1.5,.35,.34,.11,0xd0cebe,.075);
-  }
- }
+ kangjiStone(b,cx,bridgeStart,966.2);
 }
 
 // At bridge approach and at the retail lot the available pavement narrows.
@@ -326,6 +327,8 @@ function avenue(b){
    strip(a,z,y=>ix(y)-s*.39,y=>ix(y)-s*.28,.018,white);
   }
  }
+ kangjiPaving(b,cx,inner,outer,bridgeStart,966.2);
+ historicTurn(b,cx,inner);
  const stop=y=>Math.abs(y-990)<4 || Math.abs(y-jY)<16;
  for(let y=899;y<1388;y+=2.65){
   if(stop(y))continue;
@@ -407,7 +410,7 @@ function building(b,id,p){
  if(id===1360853750)p=p.slice().reverse(); // only clockwise shop outline
  const levels=commercial.includes(id)?2:3+id%3;
  const roof=levels*3.14+.42;
- const faceColor=[0xc9bfa9,0xb9b6ab,0xc6b4a2,0xd4ccbc,0xc1b69e][id%5];
+ const faceColor=id===shopLot?0xcec2a5:[0xc9bfa9,0xb9b6ab,0xc6b4a2,0xd4ccbc,0xc1b69e][id%5];
  polygon(p,roof,faceColor,-.16);
  polygon(p,roof+.18,0x666968,roof);
  for(let i=0;i<p.length;i++){
@@ -424,7 +427,7 @@ function building(b,id,p){
   if(L<3)continue;
   const close=Math.abs(x-cx(y))<30||Math.abs(y-jY)<21;
   const towardStreet=(cx(y)-x)*v>0 || Math.abs(v)<.5;
-  if(towardStreet && (close||Math.abs(x-cx(y))<77)){
+  if(id!==shopLot&&towardStreet && (close||Math.abs(x-cx(y))<77)){
    for(let floor=1;floor<levels;floor++){
     const hh=3.39+3.14*floor-1.55;
     for(let k=0;k<n;k++){
@@ -438,9 +441,30 @@ function building(b,id,p){
     }
    }
   }
+  if(id===shopLot&&[2,3,4].includes(i)){
+   // Street view supports a pale upper box window with deep shadow, not
+   // its glazed sub-division, total building height, or precise width.
+   const bay=Math.min(L*.84,5.70);
+   local(L*.49,.148,5.05,bay,.27,2.01,0xc6bca8);
+   local(L*.49,.305,5.17,bay-.24,.067,1.53,0x465153);
+   local(L*.49,.41,5.85,bay+.18,.31,.128,0xcac3af);
+   local(L*.49,.42,4.41,bay+.15,.27,.111,0xa7a291);
+   const sub=Math.max(2,Math.round(bay/1.18));
+   for(let k=1;k<sub;k++)local(L*.49+bay*(k/sub-.5),.366,5.16,.046,.08,1.53,0xa7aaa1);
+   if(i===2){
+    // The immediate neighbouring blue fascia is visible, but its name is
+    // not authenticated. Rectangular light marks stand in for unread text.
+    const w=Math.min(5.9,L*.85),a=L*.57;
+    local(a,.145,1.54,w,.24,2.78,0x414e50);
+    local(a,.234,2.94,w,.35,.77,0x315f7f);
+    for(const k of [-1,0,1])local(a+k*.47,.418,2.972,.32,.022,.27,0xc9d2d0);
+    local(a+w*.36,.418,2.96,w*.17,.023,.09,0xb9c8cf);
+    local(a,.258,3.36,w+.15,.56,.083,0x978a76);
+   }
+  }
   if(!facing)continue;
   const [title,node]=facing,special=node===12495843251;
-  const color=special?0xb32918:[0x376565,0x945031,0x82423a,0x324859,0x51683c,0x604837][node%6];
+  const color=special?0x9d261d:[0x376565,0x945031,0x82423a,0x324859,0x51683c,0x604837][node%6];
   const coverage=Math.min(12,L-.26);
   // Keep sign panels close to their documented shop points on long façades.
   let center=L*.50;
@@ -462,10 +486,10 @@ function building(b,id,p){
   local(center,.193,3.34,coverage,.45,.22,0x4d4640);
   const sw=Math.min(coverage,6.34);
   local(center,.24,2.96,coverage,.27,.86,color);
-  sign(x+u*center+v*.398,y+v*center-u*.398,2.96,yaw,sw,.88,title,color);
+  sign(x+u*center+v*.398,y+v*center-u*.398,2.96,yaw,sw,.88,title,color,special?{ink:'#ffda54',mark:true}:null);
   if(special){
-   local(center,.42,3.5,coverage+.14,.92,.12,0x803123);
-   local(center,.882,3.46,coverage+.17,.09,.135,0xf1be6b);
+   local(center,.36,3.43,coverage+.14,.74,.123,0x7d3026);
+   local(center,.724,3.41,coverage+.17,.063,.132,0xbcaa84);
    local(center,.395,2.47,coverage,.17,.049,0xffdfa2);
   }
  }

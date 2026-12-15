@@ -123,10 +123,10 @@ g.userData.update(x,y);assert.ok(g.children[3].visible);
 // Use a mock drawing context only for the sign-atlas geometry test. This is not
 // a test of system fonts or browser rendering. At both inspection spots the
 // first visible quad must resolve to the correct atlas cell, not its neighbour.
-const original=globalThis.document;
+const original=globalThis.document,textPaint=[];
 let labelled;
 try {
- globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(txt){textPaint.push([txt,this.fillStyle,this.font]);}})})};
  labelled=makeEndpoint(new T.Scene());
  labelled.userData.update(-668,920.13);
 } finally {
@@ -254,3 +254,72 @@ for(const [a,b,c,d,h,name] of [
 }
 console.log('North-bank spur: '+detourLength.toFixed(1)+'m, '+moves+' moves out and back; '+sideRays+' deck/edge rays, ' + clearRays + ' clearance rays, 4 canal rays, 4 roofs, 3 sightlines.');
 console.log('D: '+length.toFixed(1)+'m per side, '+parkLength.toFixed(1)+'m greenway; '+steps+' positions, '+checks+' deck rays, '+instances+' instances in '+draws+' opaque draws. OSM outline, route and store access OK.');
+
+// Historic-scene verification: the source records capture years and the
+// geometry has an actual solid panel, see-through slot, and rounded cap.
+assert.equal(evidence.bridge.name,'康济桥');
+assert.equal(evidence.bridge.streetview.capture,'2019-06');
+assert.equal(evidence.bridge.streetview.sameIn2025,null);
+assert.match(evidence.bridge.streetview.east,/heading=85\.73/);
+assert.equal(shop.streetview.capture,'2022-12');
+assert.equal(shop.streetview.sameIn2025,null);
+assert.match(shop.streetview.sign,/heading=311\.12/);
+assert.match(evidence.park.routeEvidence,/原估建路径保留/);
+assert.ok(textPaint.some(([txt,ink,font])=>txt===shop.name&&ink==='#ffda54'&&font.startsWith('900 ')));
+const deckCenter=y=>-381.3+(y-897.6)*(-386.4+381.3)/(966.2-897.6);
+let bridgeRays=0,cornerRays=0;
+for(const side of [-1,1]){
+ for(const panel of [2,6,14,22,27]){
+  const y=897.6+(panel+.28)*(966.2-897.6)/30,c=deckCenter(y);
+  const sample=(h)=>new T.Raycaster(new T.Vector3(c+side*10.9,h,-y),new T.Vector3(side,0,0),0,4.1)
+    .intersectObject(g.children[0],true)[0];
+  const solid=sample(.558);
+  assert.ok(solid&&solid.distance>2.60&&solid.distance<3.09,'missing stone relief panel '+y);
+  assert.equal(sample(.949),undefined,'upper stone slot occluded '+y);
+  assert.ok(sample(1.147),'upper rail absent');
+  const landAt=(x)=>new T.Raycaster(new T.Vector3(x,1.70,-y),new T.Vector3(0,-1,0),0,2)
+   .intersectObject(g.children[1],true)[0]?.point.y;
+  assert.ok(landAt(c+side*10.9)>.102,'missing bridge paving');
+  assert.ok(landAt(c+side*8.08)>.121,'missing yellow curb band');
+  const y2=897.6+panel*(966.2-897.6)/30,x2=deckCenter(y2)+side*13.77;
+  const capAt=(dx)=>new T.Raycaster(new T.Vector3(x2+dx,1.70,-y2),new T.Vector3(0,-1,0),0,1)
+   .intersectObject(g.children[0],true)[0]?.point.y;
+  assert.ok(capAt(0)>1.49&&!(capAt(side*.27)>1.38),'flat pillar cap or missing geometry');
+  const walked=moveExteriorRoute(c+side*10.9,y,side*7.5,0);
+  assert.ok(ok(...walked)&&Math.abs(walked[0]-c)<13.52,'walk outside bridge');
+  bridgeRays+=7;
+ }
+}
+// The curved curb, shallow bollards and white-painted tree bases are
+// decoration separate from the original crosswalk and collision polygon.
+const turnSamples=[[-424.85,1332],[-425.44,1336.1],[-425.94,1340],[-426.43,1343.4],[-427.08,1347.5]];
+for(const [a,b] of turnSamples){
+ assert.ok(ok(a,b),'narrow sidewalk disconnected');
+ const foot=new T.Raycaster(new T.Vector3(a,1,-b),new T.Vector3(0,-1,0),0,1.6).intersectObject(g,true)[0]?.point.y;
+ assert.ok(foot>.09&&foot<.20,'unexpected obstacle on corner pavement: '+[a,b,foot]);cornerRays++;
+}
+// Keep the words readable at both old camera positions. A centre-only ray
+// missed trunk occlusion of the first and last characters in a visual pass.
+const shopLabels=labelled.children[3].children.find(o=>o.name.includes('招牌'));
+const signIdx=shopLabels.parent.userData.signs.indexOf(shop.name);
+const plate=shopLabels.geometry.attributes.position;
+const signMin=new T.Vector3().fromBufferAttribute(plate,6*signIdx);
+const signMax=new T.Vector3().fromBufferAttribute(plate,6*signIdx+2);
+let letters=0;
+for(const [x,y] of [[-424.85,1332],[-412.25,1337]]){
+ const eye=new T.Vector3(x,1.72,-y);
+ for(const t of [.125,.225,.325,.425,.525,.625,.725,.825,.925]){
+  const at=signMin.clone().lerp(signMax,t);at.y=(signMax.y+signMin.y)*.5;
+  const hit=new T.Raycaster(eye,at.sub(eye).normalize(),0,20).intersectObject(labelled,true)[0];
+  assert.equal(hit?.object,shopLabels,'shop word span obscured at '+[x,y,t]);
+  letters++;
+ }
+}
+const tint=new T.Color();
+const colours=new Set();
+g.traverse(o=>{
+ if(!o.isInstancedMesh)return;
+ for(let i=0;i<o.count;i++){o.getColorAt(i,tint);colours.add(tint.getHex());}
+});
+assert.ok(colours.has(0x315f7f)&&colours.has(0x9d261d),'missing blue neighbouring fascia or deep red sign');
+console.log('Historic D: '+bridgeRays+' stone panel/opening/curb/cap/constraint probes, '+cornerRays+' corner surfaces, '+letters+' clear shop lettering rays, yellow-ink and location checks. 2019 bridge and 2022 storefront not claimed as 2025 capture.');

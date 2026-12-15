@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {readFileSync} from 'node:fs';
-import {JIEFANG_ROUTES as paths,jiefangY,JIEFANG_EVIDENCE as evidence} from '../src/exterior-jiefang.mjs';
+import {JIEFANG_ROUTES as paths,jiefangY,jiefangAllowed,JIEFANG_EVIDENCE as evidence} from '../src/exterior-jiefang.mjs';
 import {moveExteriorRoute,exteriorAllowed,exteriorRouteLocation,makeExteriorRoute} from '../src/exterior-route.mjs';
 import {ENDPOINT_ROUTE as oldRoute,makeEndpoint} from '../src/exterior-endpoint.mjs';
 
@@ -26,6 +26,13 @@ assert.equal(evidence.water.bridgeName,null);
 assert.equal(evidence.southHomes.blockMatch,null);
 assert.deepEqual(evidence.bus.platforms,[11888735756,11888735757]);
 assert.equal(evidence.bus.edited,'2025-05-19');
+assert.equal(evidence.bus.southShelter.platform,11888735757);
+assert.equal(evidence.bus.southShelter.capture,'2020-03');
+assert.match(evidence.bus.southShelter.source,/0902450012200326141452759HC/);
+assert.match(evidence.bus.southShelter.confidence,/2025 外观未核/);
+assert.equal(evidence.bus.northShelter.capture,null);
+assert.match(exteriorRouteLocation(-508.8,jiefangY(-508.8)-8.12),/南棚参考 2020 街景/);
+assert.match(exteriorRouteLocation(-556.4,jiefangY(-556.4)+8.12),/北棚估建/);
 assert.match(exteriorRouteLocation(-508.8,jiefangY(-508.8)-8.12),/永安里公交站/);
 assert.match(exteriorRouteLocation(-556.4,jiefangY(-556.4)+8.12),/永安里公交站/);
 assert.match(exteriorRouteLocation(-725,jiefangY(-725)-8.12),/日晖桥港桥段/);
@@ -52,6 +59,31 @@ function ray(x,y,objects){
  ground.ray.origin.set(x,.44,-y);
  return ground.intersectObjects(objects)[0]?.point.y;
 }
+// Preserve the original movement envelope at the south stop while upgrading
+// only the existing object. Check the actual roof slope, not just metadata.
+const stopX=-508.8,stopAxis=jiefangY(stopX);
+const roofRay=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,4);
+const topAt=(x,y)=>{
+ roofRay.ray.origin.set(x,3.81,-y);
+ return roofRay.intersectObject(mesh)[0]?.point.y;
+};
+const heights=[10.01,10.59,11.06,11.62,12.13].map(d=>topAt(stopX,stopAxis-d));
+assert.ok(heights[2]>3.08 && heights[2]<3.13 && heights[2]-heights[0]>.32);
+assert.ok(heights[0]<heights[1]&&heights[1]<heights[2]&&heights[2]>heights[3]&&heights[3]>heights[4]);
+assert.ok(topAt(stopX-3.3,jiefangY(stopX-3.3)-11.06)<.20,'both eaves belong to one shelter');
+assert.ok(topAt(stopX+3.3,jiefangY(stopX+3.3)-11.06)<.20,'old shelter has not been duplicated');
+for(let n=0;n<81;n++){
+ const x=stopX-8+n*.20,y=jiefangY(x);
+ for(const d of [6.723,7.13,8.12,9.155,9.512]){
+  assert.ok(jiefangAllowed(x,y-d),'south-side passage narrowed at '+[x,d]);
+  const h=ray(x,y-d,[mesh]);
+  assert.ok(h>.15&&h<.178,'detail crosses original usable surface at '+[x,d,h]);
+ }
+ for(const d of [6.71,9.53])assert.ok(!jiefangAllowed(x,y-d));
+}
+const nRoofY=jiefangY(-556.4)+11.14;
+roofRay.ray.origin.set(-556.4,3.81,-nRoofY);
+assert.ok(Math.abs(roofRay.intersectObject(seg,true)[0]?.point.y-2.7315)<1e-5,'north shelter was changed');
 let samples=0,deck=0,clear=0,length=0;
 for(const route of paths){
  const y=route[0][1];
