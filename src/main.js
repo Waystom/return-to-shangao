@@ -1,6 +1,8 @@
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
+import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute } from "./exterior-route.mjs";
+let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
  let c=document.createElement('canvas');c.width=c.height=256;
@@ -340,8 +342,10 @@ async function load(){
  const bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
  let len=new Uint32Array(bytes,0,1)[0],meta=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,len)))
  let data=new Int32Array(bytes,4+Math.ceil(len/4)*4),off=0,geos={}
+ let blockIndex=-1;
  const mats=meta.mats.map(m=>[...m.slice(0,3).map(c=>Math.floor(c*255)),m[3]])
  for(let [count,plant,skip] of meta.blocks){
+  ++blockIndex;
   const pos=new Float32Array(count*9),col=new Uint8Array(count*9),kind=new Uint8Array(count*3)
   for(let j=0;j<count;j++,off+=10){
    const mid=data[off+9];
@@ -384,6 +388,8 @@ async function load(){
   geo.setAttribute("normal",new T.BufferAttribute(compact,3,true))
   if(plant){geos[plant]=geo;continue}
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
+  // The supplied v06 world groups the old road, cars and median in one non-colliding mesh.
+  if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
  }
  for(const [name,rows] of Object.entries(meta.plants)){
   let list=rows.map(vals=>new T.Matrix4().set(vals[0],vals[2],-vals[1],vals[3], vals[8],vals[10],-vals[9],vals[11], -vals[4],-vals[6],vals[5],-vals[7],0,0,0,1))
@@ -395,7 +401,7 @@ async function load(){
    let o=new T.InstancedMesh(geos[name+'|'+i],worldmat,rows.length)
    o.frustumCulled=false;o.castShadow=!i;o.receiveShadow=true;scene.add(o);return o
   })
-  veget.push({list,meshes})
+  veget.push({name,list,meshes})
  }
 }
 function tiles(){
@@ -404,7 +410,9 @@ function tiles(){
  for(let {list,meshes} of veget){
   let cnt=[0,0];
   for(let m of list){
-   let d=(px-m.elements[12])**2+(py+m.elements[14])**2
+   const tx=m.elements[12], ty=-m.elements[14];
+   if(exteriorActive&&tx>=-175&&tx<=60&&ty-roadY(tx)>-25&&ty-roadY(tx)<23)continue;
+   let d=(px-tx)**2+(py-ty)**2
    if(d>51529)continue
    let k=d>49*49?1:0;
    meshes[k].setMatrixAt(cnt[k]++,m)
@@ -459,9 +467,10 @@ function locationName(){
 
 function draw(){
  if(showDistrict&&districtView){districtView.render(renderer);dirty=false;return}
- if(hypot(px-lastX,py-lastY)>5.6)tiles()
+ if(hypot(px-lastX,py-lastY)>(exteriorActive?28:5.6))tiles()
+ if(exteriorActive)exteriorMesh?.userData.update(px,py)
  cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ');sky.position.copy(cam.position);paint()
- $('hand').style.transform='rotate('+(yaw+.20159)+'rad)';$('loc').textContent=locationName();dirty=false
+ $('hand').style.transform='rotate('+(yaw+.20159)+'rad)';$('loc').textContent=exteriorActive?exteriorRouteLocation(px,py):locationName();dirty=false
  if(!$('sheet').hidden&&!$('guide').hidden)plan()
 }
 let timer,prev=0,bob=0
@@ -533,17 +542,31 @@ function frame(now){
  if(!opened)return
  if(showDistrict){if(dirty)draw();return}
  const down=k=>key.has(k)?1:0;
- if(walkIndex)advanceWalk(dt)
+ if(exteriorActive&&exteriorGuide){
+  const [x,y]=exteriorRoute[exteriorGuide];const dx=x-px,dy=y-py,d=hypot(dx,dy);
+  if(d<.055){
+   if(++exteriorGuide>=exteriorRoute.length){endExteriorGuide();tell('已到绝味鸭脖 · 店面估建');}
+  }else{
+   const span=Math.min(d,dt*15);
+   const [nx,ny]=moveExteriorRoute(px,py,dx/d*span,dy/d*span);
+   if(hypot(nx-px,ny-py)<1e-6){endExteriorGuide();tell('路线有阻挡，请切换手动行走');}
+   [px,py]=[nx,ny];const angle=Math.atan2(dx,dy);
+   yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*Math.min(1,dt*8);pitch=-.045;
+  }
+  dirty=true;
+ }
+ else if(walkIndex)advanceWalk(dt)
  else if(key.size&&$('sheet').hidden){
   let f=down('KeyW')-down('KeyS'),r=down('KeyD')-down('KeyA')
   let speed=(down('ShiftLeft')||down('ShiftRight')?6.4:2.65)*dt/Math.max(1,hypot(f,r));
   yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*1.59;pitch=clamp(pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.14,-1.46,1.46)
-  let a=px,b=py;move((sin(yaw)*f+cos(yaw)*r)*speed,(cos(yaw)*f-sin(yaw)*r)*speed)
+  let a=px,b=py, dx=(sin(yaw)*f+cos(yaw)*r)*speed, dy=(cos(yaw)*f-sin(yaw)*r)*speed;
+  if(exteriorActive)[px,py]=moveExteriorRoute(px,py,dx,dy);else move(dx,dy)
   let ds=hypot(px-a,py-b)
   if(ds>0){elapsed+=ds;bob=.022*sin(elapsed*6.1)}
   dirty=true
  }else bob=0
- let goal=height(px,py)+1.64+bob;
+ let goal=(exteriorActive?.11:height(px,py))+1.64+bob;
  if(Math.abs(eye-goal)>.001){eye+=(goal-eye)*Math.min(1,dt*15);dirty=true}
  if(dirty)draw()
 }
@@ -611,7 +634,7 @@ function release(){if(document.pointerLockElement)document.exitPointerLock()}
 function toggleFull(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('可按 F11 切换浏览器全屏'))}
 $('full').onclick=toggleFull;$('map').onclick=()=>toggle('guide');$('help').onclick=()=>toggle('info');$('close').onclick=()=>sheet();
 $('time').onclick=()=>setTime((day+1)%3)
-$('home').onclick=()=>{sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续漫游'}
+$('home').onclick=()=>{if(exteriorActive)toggleExterior();sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续漫游'}
 function enter(){if(!ready)return;opened=true;$('cover').hidden=true;$('ui').hidden=false;dirty=true;cv.focus()}
 $('start').onclick=()=>{if(ready)enter();else void boot(true)}
 const album=JSON.parse($('photoList').textContent)
@@ -646,7 +669,7 @@ $('photos').onclick=$('prefoto').onclick=()=>showPhoto(0)
 $('nextpic').onclick=$('photo').onclick=()=>showPhoto(photoNum+1)
 $('backpic').onclick=()=>showPhoto(photoNum-1)
 async function toggleDistrict(){
- if(!ready||!opened||districtPending)return;
+ if(!ready||!opened||districtPending||exteriorActive)return;
  if(!districtView){
   districtPending=true;
   $('districtOpen').disabled=true;$('districtOpen').textContent='载入周边…';
@@ -667,6 +690,45 @@ async function toggleDistrict(){
  for(const o of campusMeshes)o.visible=!showDistrict;
  districtView.overview(showDistrict);lastX=1e6;dirty=true;
 }
+function endExteriorGuide(){exteriorGuide=0;$('exteriorGuide').textContent='沿路导览';}
+function beginExteriorGuide(){
+ if(!exteriorActive)return;
+ if(exteriorGuide){endExteriorGuide();return}
+ key.clear();[px,py]=northGate;yaw=-Math.PI/2-.23;pitch=-.045;exteriorGuide=1;dirty=true;
+ $('exteriorGuide').textContent='停止导览';
+}
+function toggleExterior(){
+ if(!ready||!opened||showDistrict)return;
+ endWalk();endExteriorGuide();release();sheet();key.clear();
+ if(!exteriorMesh)exteriorMesh=makeExteriorRoute(scene,veget);
+ if(!exteriorActive){
+  campusReturn=[px,py,yaw,pitch,up,flight,eye];exteriorDay=day;
+  [px,py]=northGate; yaw=-Math.PI/2-.23;pitch=-.06;up=0;flight=-1;eye=1.75;
+ }else if(campusReturn){[px,py,yaw,pitch,up,flight,eye]=campusReturn;}
+ exteriorMesh.visible=exteriorActive=!exteriorActive;
+ if(legacyStreet)legacyStreet.visible=!exteriorActive;
+ $('exteriorWalk').textContent=exteriorActive?'返回校园':'校外步行';
+ $('exteriorGuide').hidden=$('exteriorStops').hidden=$('exteriorCredit').hidden=!exteriorActive;$('tips').hidden=exteriorActive;
+ for(const name of ['walk','districtOpen','photos','map','help'])$(name).hidden=exteriorActive;
+ setTime(exteriorActive?0:exteriorDay);tiles();
+ tell(exteriorActive?'北校门 → 公交站 → 施家南路 → 绝味鸭脖 · 部分估建':'已返回校园');
+ cv.focus();dirty=true;
+}
+$('exteriorWalk').onclick=toggleExterior;$('exteriorGuide').onclick=beginExteriorGuide;
+const walkCheckpoints=[
+ ['北校门',...northGate,-1.80],['高级中学公交站',-54.4,roadY(-54.4)+19.15,1.15],
+ ['施家南路',-284.5,-150,-.08],['大润发',-370,694,-1.24],
+ ['绝味鸭脖',-424.85,1332,-.492]];
+for(const [label,x,y,heading] of walkCheckpoints){
+ const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
+}
+$('exteriorStops').onchange=()=>{
+ const p=walkCheckpoints[$('exteriorStops').selectedIndex-1];
+ if(!p||!exteriorActive||!exteriorAllowed(p[1],p[2]))return;
+ endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:.02;
+ lastX=1e6;dirty=true;cv.focus();$('exteriorStops').selectedIndex=0;
+};
+
 $('districtOpen').onclick=toggleDistrict;$('districtClose').onclick=toggleDistrict;
 $('districtTurn').onclick=()=>districtView.rotate(Math.PI/3);
 $('districtFacade').onclick=()=>districtView.facade();
@@ -682,11 +744,19 @@ addEventListener('keydown',e=>{
   if(e.code==='ArrowLeft')$('backpic').click()
   return
  }
- if(e.code==='KeyP'){showPhoto(0);return}
+ if(e.code==='KeyP'&&!exteriorActive){showPhoto(0);return}
  if(!opened){if(e.code==='Enter')$('start').click();return}
  if(e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
+ if(e.code==='KeyE'){toggleExterior();return;}
+ if(exteriorActive){
+  if(e.code==='KeyG'){beginExteriorGuide();return;}
+  if(e.code==='Escape'){toggleExterior();return;}
+  if(e.code==='KeyF'){toggleFull();return;}
+  if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){if(exteriorGuide)endExteriorGuide();key.add(e.code);}
+  return
+ }
  if(walkIndex&&e.code!=='KeyG'&&e.code!=='KeyT'&&e.code!=='KeyF'&&e.code!=='KeyH')endWalk('已切换自由行走')
  if(/^Digit[1-5]$/.test(e.code)){toLevel(+e.code.slice(-1)-1);return}
  switch(e.code){
@@ -709,7 +779,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>key.delete(e.code));addEventListener('blur',()=>key.clear())
 let drag=null,delta=0
-cv.onpointerdown=e=>{if(showDistrict){districtView.pick(e);return;}endWalk('已切换自由行走');if(!$('sheet').hidden){sheet();return}if(document.pointerLockElement)return;drag=[e.clientX,e.clientY];delta=0;cv.setPointerCapture(e.pointerId)}
+cv.onpointerdown=e=>{if(exteriorGuide)endExteriorGuide();if(showDistrict){districtView.pick(e);return;}endWalk('已切换自由行走');if(!$('sheet').hidden){sheet();return}if(document.pointerLockElement)return;drag=[e.clientX,e.clientY];delta=0;cv.setPointerCapture(e.pointerId)}
 cv.onpointerup=e=>{if(drag&&delta<4&&e.pointerType==='mouse'&&cv.requestPointerLock)try{cv.requestPointerLock()?.catch(()=>tell('按住鼠标拖动即可环顾'))}catch{}drag=null}
 cv.onpointercancel=()=>drag=null
 document.addEventListener('mousemove',e=>{

@@ -1,0 +1,372 @@
+import * as T from 'three';
+
+// © OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright
+// Project XY from tools/district08.py, +Y = -Three.Z.  Dimensions of street furniture,
+// railings, lamps, lane marks, masonry and vegetation are illustrative, not a survey.
+// The 2022-12 gate approach is only a palette / road-section reference; no street
+// imagery or third-party textures are distributed.  OSM edit dates are NOT photo dates.
+export const westEvidence = {
+  road: [1271632194,1271632196,1349173915,1349173921,207616494,207625282],
+  junction: [1280828532,1349173920],
+  river: [1271632184,209268013],
+  pitch: 1301943861,
+  facades: [1301943860,1301941124],
+  uncertainty: '道路走向、跨河段、球场与楼体轮廓依据 OSM；桥栏、铺装、转角、绿化与立面为估建。蓝色指路牌仅作游戏导航。'
+};
+const seam=-124, exitY=-150, bridgeW=-143.3, bridgeE=-94.55;
+const seamY=-117+.23*seam;
+const northAxis=y=>-295.1-(y+165.7)*15.6/220.5;
+const lerp=(a,b,u)=>a+(b-a)*u;
+const smooth=t=>t*t*(3-2*t);
+export function westRoadY(x) {
+  // The existing campus is a local reconstruction, not a georeferenced survey. Retain
+  // its gate offset across the bridge. Ease it out before the two T-junction nodes.
+  if(x>=bridgeW) return seamY+.23*(x-seam);
+  if(x<=-295.1) return -175.51+.227*(x+295.1);
+  const f=(bridgeW-x)/(bridgeW+295.1);
+  const alignment=seamY+.23*(bridgeW-seam)+140.75;
+  return lerp(-140.75,-175.51,f)+alignment*(1-smooth(f));
+}
+const at=(x,s)=>[x,westRoadY(x)+s];
+export const westRoute=[-124,-143.3,-166,-193,-222,-250,-271,-279,-282].map(x=>at(x,19.5));
+westRoute.push([-283.7,-152.7],[-284.5,-151.65],[-284.5,exitY]);
+export const westWaypoints=westRoute;
+export function westPositionAllowed(x,y) {
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x>seam+.2||x< -296) return false;
+  const s=y-westRoadY(x);
+  if(s< -16.9 && s> -22.45) return true;
+  const e=x-northAxis(y);
+  if(e<8.35) return false;
+  if(y>=-154.75 && y<=exitY+.25 && e<13.5) return true;
+  return s>16.9 && s<22.45;
+}
+export function westLocation(x,y) {
+  if(x>=bridgeW && x<=bridgeE) return '人民大道 · 砖桥港桥面';
+  if(x< -271) return '人民大道 · 施家南路口';
+  if(y<westRoadY(x)) return '人民大道 · 南侧步道';
+  if(x< -219) return '人民大道 · 篮球场旁';
+  return '人民大道 · 体育中心南侧';
+}
+
+const palette={
+  asphalt:0x414548, flag:0xbab1a0, curb:0xa29e90, joint:0xa39d91, white:0xe3dfd0,
+  leaf:0x506a39, shade:0x40592e, silver:0xa2aba6, bark:0x655148, iron:0x485958,
+  coping:0xc8c4b7, parapet:0xa5a69d, steel:0x667677, dark:0x31403f
+};
+const mix2=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)];
+const along=(x)=>Math.atan2(westRoadY(x+.25)-westRoadY(x-.25),.5);
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const angle=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+
+// Use two instance batches and one opaque triangle mesh, not one draw call per paver.
+export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
+  const group=new T.Group();
+  group.name='人民大道 · 砖桥港至施家南路';
+  const C=palette;
+  const vertices=[], colors=[], boxes=[], crowns=[], paving=[], asphalt=[], nativeTrees=[];
+  const canopy=veget.find(v=>v.name==='香樟')?.meshes?.[1];
+  let seed=137;
+  const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+  function box(p,h,w,d,height,color,rotation=0) {
+    boxes.push([p,h,w,d,height,color,rotation]);
+  }
+  function beam(a,b,h,d,height,c) {
+    box(mix2(a,b,.5),h,dist(a,b),d,height,c,angle(a,b));
+  }
+  function surface(points,h,color) {
+    const target=color===C.flag?paving:color===C.asphalt?asphalt:vertices;
+    const {r,g,b}=new T.Color(color);
+    for(let i=1;i+1<points.length;i++) {
+      const a=points[0],q=points[i],k=points[i+1];
+      const wind=(q[0]-a[0])*(k[1]-a[1])-(k[0]-a[0])*(q[1]-a[1]);
+      if(Math.abs(wind)<1e-8)continue;
+      for(const p of wind>0?[a,q,k]:[a,k,q]) {
+        target.push(p[0],h,-p[1]); if(target===vertices) colors.push(r,g,b);
+      }
+    }
+  }
+  function ribbon(l,r,s0,s1,h,c) {
+    for(let x=l;x<r;x+=3) {
+      const u=Math.min(x+3,r);
+      surface([at(x,s0),at(u,s0),at(u,s1),at(x,s1)],h,c);
+    }
+  }
+  function section(l,r,s,d,h,height,c) {
+    for(let x=l;x<r;x+=4) beam(at(x,s),at(Math.min(x+4,r),s),h,d,height,c);
+  }
+  function polyline(points,h,d,height,c) {
+    for(let i=1;i<points.length;i++)beam(points[i-1],points[i],h,d,height,c);
+  }
+  function tree(p,scale=1) {
+    if(canopy) {
+      // Advance the same sequence, whether the campus asset has loaded or not.
+      for(let i=0;i<12;i++)rand();
+      nativeTrees.push([p,0,1.04*scale,1.04*scale,1.22*scale,0xffffff,p[0]*1.87]);
+      return;
+    }
+    const [x,y]=p, height=(3.7+rand()*.95)*scale;
+    box(p,height/2,.34*scale,.36*scale,height,C.bark,rand()*2);
+    for(let j=0;j<4;j++) {
+      const t=2.0944*j+rand()*.33,rad=(j===3?.1:1.44)*scale;
+      const u=(1.78+rand()*.68)*scale;
+      crowns.push([[x+Math.cos(t)*rad,y+Math.sin(t)*rad],
+        height+scale*(j===3?1.94:.28+rand()*.63),
+        u,u*.93,u*(j===3?1.08:.95),[0x486331,0x627f46,0x577239,0x749147][j],t]);
+    }
+  }
+  function lamp(x,side) {
+    const base=at(x,side*23.84);
+    const top=[x+.71*side,base[1]-3*side];
+    box(base,.34,.38,.38,.68,C.steel);
+    box(base,4.2,.15,.15,8.4,C.silver);
+    beam(base,top,8.25,.13,.13,C.silver);
+    box(top,8.19,.57,1.05,.19,C.steel,along(x));
+    box(top,8.09,.48,.97,.055,0xe8dfba,along(x));
+  }
+
+  // Flat verge only. Keep this below the adjacent commerce tile, the river and
+  // paved ribbons. No overdraw on the campus side or geometry above the walkway.
+  surface([[-530,-422],[-94.5,-422],[-94.5,-48],[-530,-48]],-.073,0x83936a);
+  // The two mapped bridge ways end at x=-143.3 and x=-94.55. The deck on the
+  // eastern half belongs to the adjoining gate module; these rails cross the seam.
+  const bankX=(y,k)=>k===0
+    ?(y> -156.1?-126.2-.029*(y+156.1):-126.2-.0096*(y+156.1))
+    :-112.7-.00629*(y+49.8);
+  const riverside=(y,k)=>[bankX(y,k),y];
+  for(const [l,r] of [[-331,-156.1],[-156.1,-53]]) {
+    surface([riverside(l,0),riverside(l,1),riverside(r,1),riverside(r,0)],-.028,0x628886);
+    for(const k of [0,1]) {
+      for(const [a,b] of [[l,Math.min(-169,r)],[Math.max(-122,l),r]]) {
+        if(b<=a)continue;
+        beam(riverside(a,k),riverside(b,k),.045,.54,.37,C.parapet);
+        beam(riverside(a,k),riverside(b,k),.25,.74,.09,C.coping);
+      }
+    }
+  }
+  for(let i=0;i<132;i++) {
+    const y=-310+rand()*253,x=bankX(y,0)+1.6+rand()*9;
+    if(y< -169||y> -120) box([x,y],-.024,1.1+rand()*1.9,.05,.005,i%3?0x779792:0x537b78,-.1+rand()*.18);
+  }
+  for(const side of [-1,1]) {
+    const rail=x=>at(x,23*side);
+    const piers=15;
+    const point=i=>rail(lerp(bridgeW,bridgeE,i/piers));
+    beam(rail(bridgeW),rail(bridgeE),.08,.49,.48,C.parapet);
+    beam(rail(bridgeW),rail(bridgeE),1.21,.23,.15,C.coping);
+    for(let i=0;i<=piers;i++) {
+      const p=point(i),w=(i===0||i===piers)?.62:.38;
+      box(p,.735,w,.4,1.17,C.parapet,along(p[0]));
+      box(p,1.344,w+.076,.48,.102,C.coping,along(p[0]));
+      if(i===piers)continue;
+      beam(p,point(i+1),.49,.074,.067,C.iron);
+      for(let j=1;j<=9;j++)box(point(i+j/10),.8,.05,.06,.70,C.iron,along(p[0]));
+    }
+  }
+
+  // Through road and sidewalks; the branch road only extends to the north.
+  const westEnd=-409, nearCurb=-287.73, farCurb=-303.08;
+  for(const side of [-1,1])ribbon(westEnd,seam,0,16.4*side,.01,C.asphalt);
+  for(const [l,r] of [[westEnd,-308],[-282,seam]]) {
+    section(l,r,0,2.93,.067,.146,C.curb);
+    section(l,r,0,2.48,.39,.50,C.shade);
+    for(let x=l+.8;x<r-.6;x+=1.45) {
+      crowns.push([at(x,0),.60,.93,1.23,.27+rand()*.09,rand()>.5?0x61753a:0x4f692f,along(x)]);
+    }
+  }
+  for(const side of [-1,1]) {
+    for(let x=-127.325;x>=westEnd;x-=5.7) {
+      if(x< -281&&x> -308)continue;
+      for(const s of [5.18,8.78,12.38])box(at(x,side*s),.0165,2.82,.108,.011,C.white,along(x));
+    }
+    const runs=side===1?[[westEnd,farCurb],[nearCurb,seam]]:[[westEnd,seam]];
+    for(const [l,r] of runs) {
+      ribbon(l,r,16.4*side,23.2*side,.11,C.flag);
+      section(l,r,16.53*side,.25,.062,.136,C.curb);
+      section(l,r,15.93*side,.115,.016,.014,C.white);
+      if(r<=farCurb||side===-1) section(l,r,23.10*side,.18,.055,.14,C.curb);
+      for(let x=l+6;x<r-2;x+=19) {
+        box(at(x,16.18*side),.019,.80,.31,.017,C.dark,along(x));
+        for(let q=-3;q<=3;q++)box(at(x+q*.1,16.18*side),.031,.045,.30,.01,C.steel,along(x));
+      }
+    }
+  }
+
+  // At the side-road seam match the adjoining 16 m apron and two 5.8 m walks.
+  const northEdge=(offset,y)=>[northAxis(y)+offset,y];
+  const turnInner=at(nearCurb,16.4),turnOuter=at(-284.56,23.2);
+  const farInner=at(farCurb,16.4),farOuter=at(northAxis(exitY)-13.8,23.2);
+  surface([farInner,turnInner,northEdge(8,exitY),northEdge(-8,exitY)],.009,C.asphalt);
+  surface([turnInner,turnOuter,northEdge(13.8,exitY),northEdge(8,exitY)],.103,C.flag);
+  surface([farOuter,farInner,northEdge(-8,exitY),northEdge(-13.8,exitY)],.103,C.flag);
+  for(const [p,k] of [[farInner,-1],[turnInner,1]]) {
+    beam(p,northEdge(8*k,exitY),.063,.22,.134,C.curb);
+  }
+  // Guide stripe at the turning bay; no undocumented crossing across Renmin Avenue.
+  beam(northEdge(0,-159),northEdge(0,exitY),.02,.13,.018,0xd1b46a);
+  for(let x=-152;x> -273;x-=29.3)lamp(x,1);
+  for(let x=-148;x> -399;x-=34)lamp(x,-1);
+
+  // Tactile paving and a wayfinding plate are navigation aids, not recovered
+  // 2025 street furniture. Continue the scuffed ochre strip on the eastern walk.
+  const ochre=0xcaa65f;
+  const stripe=[at(-144,19.55)];
+  for(let x=-148;x>=-280;x-=4)stripe.push(at(x,19.55));
+  stripe.push(at(-282,19.55),[-283.6,-153.10],[-284.47,-152.47],[-284.65,-151.60],northEdge(11.555,exitY));
+  polyline(stripe,.114,.35,.006,ochre);
+  for(const p of [stripe[0],stripe.at(-3)])box(p,.119,.57,.56,.009,ochre,.21);
+  const post=[-280.4,-147.4],signAngle=1.49;
+  box(post,1.25,.119,.119,2.51,C.steel);
+  box(post,.21,.29,.29,.42,C.steel);
+  box(post,2.92,2.98,.095,.85,0x305867,signAngle);
+  if(typeof document!=='undefined') {
+    const c=document.createElement('canvas');c.width=768;c.height=216;
+    const g=c.getContext('2d');g.fillStyle='#1c5a77';g.fillRect(0,0,768,216);
+    g.strokeStyle='#f2f0e5';g.lineWidth=7;g.strokeRect(7,7,754,202);g.fillStyle='#f8f8ed';
+    g.textAlign='left';g.font='bold 112px "Noto Sans CJK SC",sans-serif';g.fillText('施家南路',45,132);
+    g.font='bold 36px sans-serif';g.fillText('SHIJIA NANLU',54,183);
+    g.beginPath();g.lineWidth=18;g.moveTo(553,108);g.lineTo(707,108);g.moveTo(647,48);g.lineTo(707,108);g.lineTo(647,168);g.stroke();
+    const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+    const plate=new T.Mesh(new T.PlaneGeometry(2.94,.827),new T.MeshBasicMaterial({map:texture}));
+    plate.position.set(post[0]+.055,2.92,-post[1]+.005);plate.rotation.y=signAngle;
+    group.add(plate);
+  }
+  // Mapped outdoor court, OSM 1301943861 (2024-07 edit). The surface, backboards,
+  // fence and paint are inferred, not a claim about the exact 2025 court markings.
+  const court=[[-264,-86.8],[-227.9,-82.9],[-224.6,-113.3],[-260.7,-117.3]];
+  surface(court,.025,0x54756a);
+  const uv=(u,v)=>mix2(mix2(court[3],court[2],u),mix2(court[0],court[1],u),v);
+  for(let k=0;k<2;k++) {
+    const x=.25+k*.5;
+    const q=(u,v)=>uv(x+u/36.3,.5+v/30.6);
+    surface([q(-7.5,-14),q(7.5,-14),q(7.5,14),q(-7.5,14)],.04,0x956451);
+    polyline([q(-7.5,-14),q(7.5,-14),q(7.5,14),q(-7.5,14),q(-7.5,-14)],.049,.08,.013,C.white);
+    beam(q(-7.5,0),q(7.5,0),.049,.08,.013,C.white);
+    for(const side of [-1,1]) {
+      const p=q(0,14.65*side),b=q(0,12.9*side);
+      box(p,1.71,.22,.22,3.42,C.iron);
+      beam(p,b,3.27,.15,.16,C.iron);
+      box(b,3.49,1.86,.085,1.08,0xdee1d6,.11);
+      const loop=Array.from({length:13},(_,i)=>q(Math.sin(i*Math.PI/6)*.23,12.57*side+Math.cos(i*Math.PI/6)*.23));
+      polyline(loop,3.09,.05,.05,0xc76437);
+      polyline([q(-2.45,14*side),q(-2.45,8.2*side),q(2.45,8.2*side),q(2.45,14*side)],.049,.08,.013,C.white);
+    }
+  }
+  for(let i=0;i<=14;i++)box(uv(i/14,0),1.87,.082,.082,3.74,C.iron);
+  for(const h of [.13,1.88,3.73])beam(court[3],court[2],h,.076,.078,C.iron);
+
+  // Lower planting beside the court to keep views into the sports grounds.
+  for(const [l,r] of [[-275,-219],[-209,-182],[-175,-145]]) {
+    section(l,r,24.1,1.7,.21,.40,C.curb);
+    for(let x=l+1;x<r-.6;x+=1.6) {
+      box(at(x,24.1),.58,1.66,1.52,.47+rand()*.34,rand()>.5?C.leaf:C.shade,along(x));
+    }
+  }
+  for(let x=-149;x> -277;x-=9.4+rand()*4) {
+    if(x< -208&&x> -218)continue;
+    tree(at(x,26+rand()*1.5),.85+rand()*.3);
+  }
+  for(let x=-142;x> -405;x-=8+rand()*3) {
+    tree(at(x,-25.9-rand()*1.9),.86+rand()*.3);
+    if(x> -301||x< -316)tree(at(x+3,-34-rand()*7),.9+rand()*.43);
+  }
+  for(let x=-327;x> -398;x-=10) tree(at(x,24.8),.93);
+  for(const side of [-1,1]) {
+    for(let y=-184;y> -259;y-=10.5)tree([bankX(y,side===-1?0:1)+side*3.5,y],.92);
+  }
+  for(let y=-105;y< -57;y+=11)tree([bankX(y,1)+4.5,y],.86);
+
+  // These two precise footprints are also in district/-1_-1.json. Omit their shells
+  // where a streaming district already supplies the massing. No store identity inferred.
+  const club=[[-180.9,-67.6],[-152.4,-65.2],[-153.8,-48],[-144.4,-47.2],[-143,-63.2],
+    [-134.5,-62.4],[-130.5,-109.3],[-177,-113.2]];
+  const retail=[[-349.2,-132.9],[-311.1,-126.7],[-308.8,-138.5],[-308.9,-143.3],
+    [-310.9,-147.2],[-313,-149.9],[-317.4,-153.5],[-325.4,-157.8],[-342.3,-162]];
+  function shell(points,height,c) {
+    const outline=new T.Shape(points.map(p=>new T.Vector2(...p)));
+    const mesh=new T.Mesh(new T.ExtrudeGeometry(outline,{depth:height,bevelEnabled:false}).rotateX(-Math.PI/2),
+      new T.MeshStandardMaterial({color:c,roughness:.9}));
+    mesh.castShadow=mesh.receiveShadow=true;
+    group.add(mesh);
+  }
+  if(includeBuildings){
+    shell(club,10,0x9da7a0);shell(retail,13,0xb19a82);
+  }
+  // Clockwise mapped edges: outwards is on the left. Signs and bay spacing unverified.
+  function frontage(a,b,h,isClub) {
+    const yaw=angle(a,b),len=dist(a,b);
+    const offset=(u,v)=>{const [x,y]=mix2(a,b,u);return [x-v*Math.sin(yaw),y+v*Math.cos(yaw)]};
+    const bays=Math.max(1,Math.round(len/(isClub?4.1:3.75)));
+    for(let i=0;i<bays;i++) {
+      const t=(i+.5)/bays;
+      box(offset(t,.17),1.74,len/bays-.24,.16,3.06,0x39545c,yaw);
+      box(offset(t,.27),1.74,.064,.11,3.06,C.silver,yaw);
+      box(offset(t,.30),2.75,len/bays-.19,.10,.085,C.silver,yaw);
+      box(offset(t,.35),3.86,len/bays-.09,.54,.73,isClub?0x697d81:[0x755850,0x7d8b81,0xb49c74][i%3],yaw);
+      if(isClub) {
+        box(offset(t,.10),6.72,len/bays-.5,.24,1.48,0x648690,yaw);
+        box(offset(i/bays,.16),5,.22,.33,10,C.silver,yaw);
+      } else for(const center of [6.4,10.15]){
+        box(offset(t,.18),center,len/bays-.73,.25,1.82,0x59757b,yaw);
+        box(offset(t,.35),center-1,len/bays-.5,.58,.16,C.coping,yaw);
+      }
+    }
+    beam(offset(0,.31),offset(1,.31),4.32,.88,.18,C.coping);
+    beam(offset(0,.08),offset(1,.08),h,.44,.36,C.steel);
+  }
+  frontage(club[6],club[7],10,true);
+  // Clerestories face the water rather than a second row of fictitious shops.
+  const a=club[5],b=club[6],riverYaw=angle(a,b);
+  for(let i=0;i<10;i++) {
+    const p=mix2(a,b,(i+.5)/10);
+    box([p[0]+.14,p[1]],6.72,4.08,.21,1.48,0x648690,riverYaw);
+    for(const h of [3.1,8.87])box([p[0]+.15,p[1]],h,4.72,.21,.13,C.coping,riverYaw);
+    box([p[0]+.16,p[1]],5,.15,.26,10,C.silver,riverYaw);
+  }
+  for(let i=1;i<=7;i++)frontage(retail[i],retail[i+1],13,false);
+
+  // Adapt the gate's pavement/asphalt textures to curving ribbons without copying them.
+  function layer(points,kind) {
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    const defaultColor=kind==='road'?C.asphalt:C.flag;
+    let material;
+    if(kind && finish) {
+      material=finish(kind,Math.hypot(1,.23));
+      const uv=[],sz=kind==='road'?14.9:6.8;
+      for(let i=0;i<points.length;i+=3) {
+        const x=points[i],s=-points[i+2]-westRoadY(x);
+        const shift=kind==='road'?0:Math.sign(s)*19.8;
+        uv.push(x-seam,(s+sz/2-shift)/sz);
+      }
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      if(!material.map)material.color.set(defaultColor);
+    } else if(kind)material=new T.MeshStandardMaterial({color:defaultColor,roughness:.9});
+    else {
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      material=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
+    }
+    geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,material);
+    mesh.name=kind||'courts and river';mesh.receiveShadow=true;
+    group.add(mesh);
+  }
+  layer(asphalt,'road');layer(paving,'paving');layer(vertices);
+  function batch(parts,geo,name,material=new T.MeshStandardMaterial({roughness:.87})) {
+    const mesh=new T.InstancedMesh(geo,material,parts.length);
+    const matrix=new T.Matrix4(),scale=new T.Vector3(),tint=new T.Color();
+    parts.forEach(([[x,y],h,w,d,height,c,rotation],i)=>{
+      matrix.makeRotationY(rotation).scale(scale.set(w,height,d)).setPosition(x,h,-y);
+      mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint.set(c));
+    });
+    mesh.name=name;
+    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
+  batch(boxes,new T.BoxGeometry(),'railings, lamps and street details');
+  batch(crowns,new T.IcosahedronGeometry(1,1),'avenue trees and hedges');
+  if(canopy)batch(nativeTrees,canopy.geometry,'campus camphor',canopy.material);
+  group.userData.reference=westEvidence.uncertainty;
+  scene.add(group);
+  return group;
+}
