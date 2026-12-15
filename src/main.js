@@ -2,7 +2,7 @@ import {addCourtyardLamps,courtyardLampMask} from './courtyard-lamps.mjs';
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
-import { detailCampusFrontage, tilePaintEdges, prepareExteriorScreenPlanter } from "./exterior-walk.mjs";
+import { detailCampusFrontage, tilePaintEdges, prepareExteriorScreenPlanter, trimCampusPlinthSeam } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
 import {academyHeading,academyView,southStopView} from './exterior-south-academy.mjs';
@@ -15,6 +15,7 @@ import {prepareExteriorFitnessLegacy} from './exterior-legacy-fitness.mjs';
 import {westRoadY,westSuppressLegacyVegetation} from './exterior-west.mjs';
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
 const exteriorLegacyOverlays=[];
+let campusPlinthSurfaces;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
  let c=document.createElement('canvas');c.width=c.height=256;
@@ -443,12 +444,24 @@ async function load(){
    const mask=courtyardLampMask(blockIndex,data.subarray(off-count*10,off));
    if(mask)addCourtyardLamps(T,scene,geo,mask);
   }
-  geo.computeVertexNormals()
-  const norm=geo.getAttribute("normal").array,compact=new Int8Array(norm.length)
-  for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127)
-  geo.setAttribute("normal",new T.BufferAttribute(compact,3,true))
+  let oldPlinthPaving;
+  if(blockIndex===44&&!plant&&!skip){
+   const original=geo.clone();
+   if(trimCampusPlinthSeam(geo,blockIndex,data.subarray(off-count*10,off),mats[0]))oldPlinthPaving=original;
+   else original.dispose();
+  }
+  for(const g of oldPlinthPaving?[geo,oldPlinthPaving]:[geo]){
+   g.computeVertexNormals();
+   const norm=g.getAttribute("normal").array,compact=new Int8Array(norm.length);
+   for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127);
+   g.setAttribute("normal",new T.BufferAttribute(compact,3,true));
+  }
   if(plant){geos[plant]=geo;continue}
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
+  if(oldPlinthPaving){
+   oldPlinthPaving.computeBoundingSphere();
+   campusPlinthSurfaces={mesh:o,inside:geo,outside:oldPlinthPaving};
+  }
   // The supplied v06 world groups the old road, cars and median in one non-colliding mesh.
   if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
   if(!plant&&!skip&&(blockIndex===5||blockIndex===37||blockIndex===45)){
@@ -777,6 +790,11 @@ function toggleExterior(){
  }else if(campusReturn){[px,py,yaw,pitch,up,flight,eye]=campusReturn;}
  exteriorMesh.visible=exteriorActive=!exteriorActive;
  if(legacyStreet)legacyStreet.visible=!exteriorActive;
+ if(campusPlinthSurfaces){
+  const {mesh,inside,outside}=campusPlinthSurfaces;
+  mesh.geometry=exteriorActive?outside:inside;
+ }
+
  for(const {mesh,full,filtered} of exteriorLegacyOverlays)mesh.material=exteriorActive?filtered:full;
  $('exteriorWalk').textContent=exteriorActive?'返回校园':'校外步行';
  $('exteriorGuide').hidden=$('exteriorStops').hidden=$('exteriorCredit').hidden=!exteriorActive;$('tips').hidden=exteriorActive;
@@ -811,7 +829,8 @@ const walkCheckpoints=[
  ['施家南路中段东步道',-333.50178001,517,-.075],
  ['晋阳东路东南角立面',-341.4,334,1.63],['晋阳路口以南西步道',-339.7,314,3.08],
  ['康济东园临路石栏',-368.83745819397996,883,0.92],
- ['罗星路东南廊柱',-343.296,635,1.2812],['罗星路口对街',-365.301,637.5,1.5586]];
+ ['罗星路东南廊柱',-343.296,635,1.2812],['罗星路口对街',-365.301,637.5,1.5586],
+ ['嘉善塘北岸东步道',-381.1,1006,-.071]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

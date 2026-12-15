@@ -1,3 +1,4 @@
+import {NORTHBANK_EAST_VERGE,paintNorthbankEastVerge} from './exterior-northbank-east-verge.mjs';
 import {KANGJI_EAST_RAIL,paintKangjiEastRail} from './exterior-kangji-east-rail.mjs';
 import {commerceCenterX} from './exterior-commerce.mjs';
 import {KANGJI_WEST_ENTRANCE,paintKangjiWestEntrance} from './exterior-kangji-west-entrance.mjs';
@@ -26,6 +27,7 @@ const axis=[[-365.3,748.1],[-381.3,897.6],[-386.4,966.2],[-387.8,983.5],
  [-406.2,1210],[-416.1,1315],[-416.6,1321.1],[-418.3,1333.2],[-426.5,1393]];
 const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
+ northBankEastVerge:NORTHBANK_EAST_VERGE,
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
  northGap:LEANAN_NORTH_GAP,luoxingEast:LUOXING_EAST_EVIDENCE,luoxingWest:LUOXING_WEST_EVIDENCE,middle:MIDDLE_SHOPFRONT,rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
  park:{name:'康济滨河公园',westEntrance:KANGJI_WEST_ENTRANCE,eastRail:KANGJI_EAST_RAIL,ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
@@ -418,6 +420,7 @@ function avenue(b){
    box(x,y+i*.80+(x-x0)*slope,.031,inner(y)*2,.40,.024,white,Math.atan(slope));
   }
  }
+ paintNorthbankEastVerge(b,cx,inner,outer);
 }
 // ID → face index, shop name and node ID in the Jan–Feb 2025 OSM exports.
 // Empty names are deliberately left unsigned; these are not a storefront photo survey.

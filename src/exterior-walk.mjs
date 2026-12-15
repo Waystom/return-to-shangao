@@ -167,6 +167,53 @@ export function prepareExteriorScreenPlanter(geo,block,faces){
  return true;
 }
 
+// The old pavement quad crosses under the east brick wall and shows as a
+// blue-grey band on its inner side. Trim only the confirmed strip between
+// the two masonry piers. Source world vertices, floor and wall collision
+// are untouched; other pavement endpoints and the street side stay put.
+export function trimCampusPlinthSeam(geo,block,raw,brick){
+ if(block!==44||raw.length!==1580||geo.index!==null||geo.groups.length)return false;
+ const signature=[
+  -115000,-119000,81,84000,-77900,81,84000,-68130,81,3,
+  -115000,-119000,81,84000,-68130,81,-115000,-97800,81,3,
+ ];
+ if(signature.some((q,i)=>raw[i]!==q))return false;
+ const pos=geo.getAttribute('position'),col=geo.getAttribute('color'),kind=geo.getAttribute('kind');
+ if(pos?.itemSize!==3||col?.itemSize!==3||kind?.itemSize!==1||
+    pos.count!==474||col.count!==474||kind.count!==474||
+    Object.keys(geo.attributes).length!==3||brick?.length!==4||brick[3]!==2)return false;
+ const cuts=[[-115,false],[23.82,false],[24.18,true],[82.57,true],[83.08,false],[84,false]];
+ const walkEdge=(x,left,right)=>left+(right-left)*(x+115)/199;
+ const point=(i,inner)=>{
+  const [x,trim]=cuts[i];
+  const y=inner?(trim?wallY(x)+.187:walkEdge(x,-97.8,-68.13)):walkEdge(x,-119,-77.9);
+  return [x,.081,-y];
+ };
+ const vertices=[];
+ for(let i=1;i<cuts.length;i++){
+  const a=point(i-1,false),b=point(i,false),c=point(i,true),d=point(i-1,true);
+  vertices.push(a,b,c,a,c,d);
+ }
+ const paveCount=vertices.length;
+ // A few centimetres of render-only closure below the original inner
+ // brick face. Its existing bottom is .020; the old grass can be -.021.
+ const facePoint=(x,z)=>[x,z,77.147-(x-23.970)*(77.147-68.533)/(82.971-23.970)];
+ const a=facePoint(34.50,-.028),b=facePoint(82.626,-.028);
+ const c=facePoint(82.626,.020),d=facePoint(34.50,.020);
+ vertices.push(b,a,d,b,d,c);
+ for(const [name,source] of [['position',pos],['color',col],['kind',kind]]){
+  const stride=source.itemSize,start=6*stride;
+  const data=new source.array.constructor(source.array.length+(vertices.length-6)*stride);
+  for(const [i,q] of vertices.entries()){
+   const skin=i<paveCount?source.array.subarray(0,stride):(name==='color'?brick.slice(0,3):[brick[3]]);
+   data.set(name==='position'?q:skin,i*stride);
+  }
+  data.set(source.array.subarray(start),vertices.length*stride);
+  geo.setAttribute(name,new T.BufferAttribute(data,stride,source.normalized));
+ }
+ return true;
+}
+
 // A few millimetre-thick painted edges exported as triangles >100 m long
 // can rasterize as bright lines through the gatehouse and bus shelter. Tile
 // only verified quads from the original binary, after extracting collision.
