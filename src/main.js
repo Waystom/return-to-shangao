@@ -2,7 +2,7 @@ import {addCourtyardLamps,courtyardLampMask} from './courtyard-lamps.mjs';
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
-import { detailCampusFrontage, tilePaintEdges } from "./exterior-walk.mjs";
+import { detailCampusFrontage, tilePaintEdges, prepareExteriorScreenPlanter } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
 import {academyHeading,academyView,southStopView} from './exterior-south-academy.mjs';
@@ -451,9 +451,10 @@ async function load(){
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
   // The supplied v06 world groups the old road, cars and median in one non-colliding mesh.
   if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
-  if(!plant&&!skip&&(blockIndex===37||blockIndex===45)){
+  if(!plant&&!skip&&(blockIndex===5||blockIndex===37||blockIndex===45)){
    const raw=data.subarray(off-count*10,off);
-   if(prepareExteriorParkLegacy(geo,blockIndex,raw)||prepareExteriorFitnessLegacy(geo,blockIndex,raw))
+   if(prepareExteriorParkLegacy(geo,blockIndex,raw)||prepareExteriorFitnessLegacy(geo,blockIndex,raw)||
+      prepareExteriorScreenPlanter(geo,blockIndex,raw))
     exteriorLegacyOverlays.push({mesh:o,full:worldmat,filtered:[worldmat]});
   }
  }
@@ -807,7 +808,8 @@ const walkCheckpoints=[
  ['农贸市场北侧步道',-448.2839,1497,-.147],
  ['康济滨河公园西入口',-396.6,873,-1.60],
  ['全民健身中心沿街',-331.6377203,197,1.61],
- ['施家南路中段东步道',-333.50178001,517,-.075]];
+ ['施家南路中段东步道',-333.50178001,517,-.075],
+ ['晋阳东路东南角立面',-341.4,334,1.63],['晋阳路口以南西步道',-339.7,314,3.08]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

@@ -1,3 +1,5 @@
+import {JINYANG_WEST_VERGE,paintJinyangWestVerge} from './exterior-jinyang-west-verge.mjs';
+import {JINYANG_SE_CORNER,paintJinyangSoutheastCorner,jinyangSoutheastHasFace} from './exterior-jinyang-se-corner.mjs';
 import {COMMERCE_EAST_MID,paintCommerceEastMid} from './exterior-commerce-east-mid.mjs';
 import {FITNESS_VERGE,paintFitnessVerge,clipFitnessLegacyBed} from './exterior-fitness-verge.mjs';
 import {paintFitnessWestFacade} from './exterior-fitness-west-facade.mjs';
@@ -15,7 +17,7 @@ import district from '../docs/assets/exterior-commerce.json' with { type: 'json'
  */
 export const commerceEvidence = {
  eastMid:COMMERCE_EAST_MID,fitnessVerge:FITNESS_VERGE,luoxingGaps:LUOXING_GAPS,
- map: district.source, projection: district.projection,
+ jinyangSoutheast:JINYANG_SE_CORNER, jinyangWestVerge:JINYANG_WEST_VERGE, map: district.source, projection: district.projection,
  centerWays: [1349173920,1347999939,1347999938,1280828529,31215317],
  junctionWays: [831609659,1280828531,833734792,1280828530,362943862],
  oldMarket: {
@@ -223,6 +225,10 @@ function batches(parent,finish){
  const instanceMat=new T.MeshStandardMaterial({roughness:.86});
  const solidMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});
  const temp=new T.Object3D(),ink=new T.Color();
+ // One texture per exact sign face; the meshes and their materials stay
+ // separate so transforms, appearance and renderer order stay unchanged.
+ // These textures live with this street group across in/out scene toggles.
+ const signMaps=new Map();
  function area(y){
   const key=Math.floor((y-start)/150);
   if(!regions.has(key)){
@@ -295,12 +301,16 @@ function batches(parent,finish){
  }
  function sign(x,y,h,label,w,d,yaw,paper='#325464',font='#fff9ea'){
   if(typeof document==='undefined')return;
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-  const g=canvas.getContext('2d');if(!g)return;
-  if(paper){g.fillStyle=paper;g.fillRect(0,0,512,128);}
-  g.fillStyle=font;g.font='bold 81px "Noto Sans CJK SC",sans-serif';
-  g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,65,472);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  const key=JSON.stringify([String(label),paper||'',font]);
+  let map=signMaps.get(key);
+  if(!map){
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+   const g=canvas.getContext('2d');if(!g)return;
+   if(paper){g.fillStyle=paper;g.fillRect(0,0,512,128);}
+   g.fillStyle=font;g.font='bold 81px "Noto Sans CJK SC",sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,65,472);
+   map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;signMaps.set(key,map);
+  }
   const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map,transparent:!paper,alphaTest:paper?0:.12}));
   m.position.set(x,h,-y);m.rotation.y=yaw;area(y).group.add(m);
  }
@@ -619,6 +629,7 @@ function buildBlocks(api){
   const p=T.ShapeUtils.isClockWise(polygon.map(q=>new T.Vector2(...q)))?[...polygon].reverse():polygon;
   face(p,h,color,true);
   face(p,h+.021,small?0x9d6551:0x7c8581);
+  const jinyang=paintJinyangSoutheastCorner(api,id,p,h);
   for(let i=0;i<p.length;i++){
    const [x,y]=p[i],[bx,by]=p[(i+1)%p.length];
    const dx=bx-x,dy=by-y,len=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx);
@@ -649,7 +660,8 @@ function buildBlocks(api){
    }
    if(luoxingGapFaces(id,y,by,strip,len,h))continue;
    if(paintFitnessWestFacade(id,y,by,strip,len,h))continue;
-   if(near||retail)strip(len/2,.02,h-.09,len+.12,.28,.43,mall?edgeStone:retail?cream:0x79645a);
+   const historicUpper=jinyang&&jinyangSoutheastHasFace(id,p[i],p[(i+1)%p.length]);
+   if(!historicUpper&&(near||retail))strip(len/2,.02,h-.09,len+.12,.28,.43,mall?edgeStone:retail?cream:0x79645a);
    if(!facesRoad&&!facesSouth&&!chamfer&&(!small||Math.abs(tx)<.84||!near)&&
     !(retail&&Math.abs(tx)>.6&&len>10))continue;
    if(small||!retail){
@@ -749,6 +761,7 @@ function buildBlocks(api){
     if(facesRoad&&len>45)sign(...loc(len*.44,.84),17.25,'大 润 发',14.9,3.75,yaw,null,'#b53430');
     continue;
    }
+   if(historicUpper)continue;
    const levels=Math.max(1,Math.floor((h-4.9)/3.2));
    for(let j=0;j<levels;j++){
     const z=4.9+(j+.55)*(h-4.9)/levels;
@@ -857,7 +870,7 @@ export function makeCommerce(scene,{finish,group=new T.Group()}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
- buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);paintFitnessVerge(api,at,bearing);paintCommerceEastMid(api,at);gymWalk(api);marketWalk(api);api.flush();
+ buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);paintFitnessVerge(api,at,bearing);paintCommerceEastMid(api,at);gymWalk(api);marketWalk(api);paintJinyangWestVerge(api,at);api.flush();
  if(group.parent!==scene)scene.add(group);
  return group;
 }

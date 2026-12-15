@@ -152,6 +152,21 @@ export function detailCampusFrontage(scene,pos,col,faces){
  return true;
 }
 
+// V06 packed 17 disconnected decorative planters behind the later continuous
+// stone trough. In exterior mode only, omit those 17 exact pot/hedge pairs;
+// the brickwork, sign, soils outside this strip and all campus draws remain.
+export function prepareExteriorScreenPlanter(geo,block,faces){
+ if(block!==5||faces.length!==481100||geo.index!==null||geo.groups.length||
+    geo.getAttribute('position')?.count!==144330)return false;
+ const first=38436,end=38844;
+ let h=2166136261;
+ for(let i=10*first;i<10*end;i++)h=Math.imul(h^faces[i],16777619);
+ if((h>>>0)!==0x77afa1a9)return false;
+ geo.addGroup(0,3*first,0);
+ geo.addGroup(3*end,144330-3*end,0);
+ return true;
+}
+
 // A few millimetre-thick painted edges exported as triangles >100 m long
 // can rasterize as bright lines through the gatehouse and bus shelter. Tile
 // only verified quads from the original binary, after extracting collision.
@@ -506,7 +521,6 @@ export function makeExterior(scene,veget=[],{dressingLimit=dressingEnd}={}){
  // clipped hedge replaces the impression of separate, bright red boxes.
  course(8.8,23.45,1.12,.222,.74,.224,0x92908a);
  course(8.8,23.45,1.42,.24,.16,.257,0x8d8981);
- course(8.87,23.32,1.12,.549,.485,.344,0x4d2e29);
  const fineHedge=plant('黄杨',0)||hedge;
  let redLeaves;
  if(fineHedge){
@@ -517,10 +531,23 @@ export function makeExterior(scene,veget=[],{dressingLimit=dressingEnd}={}){
   for(let i=0;i<color.count;i++)
    color.setXYZ(i,.017+color.getY(i)*.62,.008+color.getX(i)*.39,.009+color.getY(i)*.16);
  }
- for(let x=9.16;x<23.32;x+=.405){
-  const v=Math.sin(81*x);
-  if(redLeaves)piece(x,wallS(x)-1.14,.283,.867,.85,.76+v*.043,0xffffff,0,redLeaves,fineHedge.material,x*.81);
-  else onWall(x,.98,.607,.815,.74,.49+v*.04,v>0?0x633634:0x563633,crown);
+ if(redLeaves){
+  // Let foliage show from the street, not the top of an opaque stand-in hedge.
+  // Soil sits just below the stone cap; no change to that cap or its footprint.
+  course(8.87,23.32,1.12,.340,.485,.025,0x463931);
+  // Jan 2024 side view: a close-trimmed fine-leaf hedge inside the stone trough,
+  // not the wide rotated bush cards that used to project through its front.
+  // Retain the trough, underplanting and all navigation; fit only this render batch.
+  for(let i=0;i<44;i++){
+   const x=9.235+i*.320,v=Math.sin(81*x);
+   piece(x,wallS(x)-1.105,.350,.555,.345,.532+v*.017,0xffffff,0,redLeaves,fineHedge.material,wallAngle+.034*v);
+  }
+ }else{
+  course(8.87,23.32,1.12,.549,.485,.344,0x4d2e29);
+  for(let x=9.16;x<23.32;x+=.405){
+   const v=Math.sin(81*x);
+   onWall(x,.98,.607,.815,.74,.49+v*.04,v>0?0x633634:0x563633,crown);
+  }
  }
  // The silver bollard runs on either side leave the middle of the gate clear.
  for(const [a,b] of [[-10.2,-5.02],[4.04,9.1]]){
@@ -610,7 +637,9 @@ export function makeExterior(scene,veget=[],{dressingLimit=dressingEnd}={}){
  for(const {geometry,material,parts} of batches.values()){
   const mesh=new T.InstancedMesh(geometry,material,parts.length);
   parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))});
-  mesh.receiveShadow=true;mesh.castShadow=material!==glass;world.add(mesh);
+  mesh.receiveShadow=true;mesh.castShadow=material!==glass;
+  if(geometry===redLeaves)mesh.name='照壁暗红矮篱 · 收在石槽内';
+  world.add(mesh);
  }
  makeSouthAcademy(world);
  scene.add(world);return world;
