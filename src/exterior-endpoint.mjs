@@ -1,3 +1,4 @@
+import {KANGJI_WEST_ENTRANCE,paintKangjiWestEntrance} from './exterior-kangji-west-entrance.mjs';
 import {LEANAN_NORTH_GAP,leanAnNorthGapSkin,leanAnNorthGapVerge} from './exterior-leanan-north-gap.mjs';
 import {LUOXING_EAST_EVIDENCE,luoxingEastShelter} from './exterior-luoxing-east.mjs';
 import {LUOXING_WEST_EVIDENCE,luoxingWestShelter,luoxingWestGreenFascia,luoxingWestMuteFront} from './exterior-luoxing-west.mjs';
@@ -25,7 +26,7 @@ const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
  northGap:LEANAN_NORTH_GAP,luoxingEast:LUOXING_EAST_EVIDENCE,luoxingWest:LUOXING_WEST_EVIDENCE,middle:MIDDLE_SHOPFRONT,rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
- park:{name:'康济滨河公园',ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
+ park:{name:'康济滨河公园',westEntrance:KANGJI_WEST_ENTRANCE,ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
   completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154',
   routeEvidence:'两岸园区界线不代表桥口或园内连续路径；没有可据以测线的足量资料。原估建路径保留，2017 年园内廊架不移植。'},
@@ -286,6 +287,7 @@ function parkAndBridge(b){
    box(x,y,.03,2.86,2.86,.084,0xa87558);
   }
  }
+ paintKangjiWestEntrance(b,ENDPOINT_PARK_PATHS[0]);
  let i=0;
  for(const row of [
   [[-646,834],[-552,851],[-405,880]], [[-534,816],[-408,845]],

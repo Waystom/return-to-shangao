@@ -1,3 +1,4 @@
+import {addCourtyardLamps,courtyardLampMask} from './courtyard-lamps.mjs';
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
@@ -412,6 +413,10 @@ async function load(){
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
   if(blockIndex===5&&count===48110&&!plant&&!skip)detailCampusFrontage(scene,pos,col,data.subarray(off-count*10,off));
   if(!plant&&!skip&&(blockIndex===2||blockIndex===12||blockIndex===37||blockIndex===39))tilePaintEdges(geo,blockIndex,data.subarray(off-count*10,off));
+  if(!plant&&!skip&&blockIndex===6){
+   const mask=courtyardLampMask(blockIndex,data.subarray(off-count*10,off));
+   if(mask)addCourtyardLamps(T,scene,geo,mask);
+  }
   geo.computeVertexNormals()
   const norm=geo.getAttribute("normal").array,compact=new Int8Array(norm.length)
   for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127)
@@ -770,7 +775,9 @@ const walkCheckpoints=[
  ['罗星桥公交站（东侧）',-408.18,1127.8,1.575],
  ['大润发对街步道',-352.05654,742,-.12],['施家南路街缘',-417.9,1241.8,1.54],
  ['解放东路东桥头',-686.1,1298.193256,1.47],
- ['人民大道南侧步道',-271,westRoadY(-271)-19.7,1.399]];
+ ['人民大道南侧步道',-271,westRoadY(-271)-19.7,1.399],
+ ['农贸市场北侧步道',-448.2839,1497,-.147],
+ ['康济滨河公园西入口',-396.6,873,-1.60]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

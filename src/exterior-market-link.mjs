@@ -1,7 +1,8 @@
+import {MARKET_NORTH_EVIDENCE,marketNorthStart,marketNorthAllowed,marketNorthLocation,paintMarketNorth} from './exterior-market-north.mjs';
 import { MARKET_FRONT, MARKET_HALL, MARKET_SOURCE, marketPhotoModel } from './district-market.mjs';
 
 export const MARKET_LINK_EVIDENCE={
- bridgeWay:1269578312,waterWay:480247337,buildings:[MARKET_FRONT,MARKET_HALL],mapLicense:'https://www.openstreetmap.org/copyright',
+ north:MARKET_NORTH_EVIDENCE,bridgeWay:1269578312,waterWay:480247337,buildings:[MARKET_FRONT,MARKET_HALL],mapLicense:'https://www.openstreetmap.org/copyright',
  pano:['0902450012221221114754087AI','0902450012221221114752215AI','0902450012221221114750637AI','0902450012221221114747824AI'],
  date:'2022-12',market:MARKET_SOURCE,
  limits:'桥西与市场外灰色人行带和栏杆参考历史全景。2025 地图核实道路与桥位，不核实外观、宽高或坡度。'
@@ -28,12 +29,13 @@ export const MARKET_LINK_ROUTE=[
  ...[1350.7,1351,1357,1374,1393,1403,1413.5,1426,1447,1467].map(y=>[marketLinkAxis(y)-6.8,y]),[-448.7,1467],
 ];
 export function marketLinkAllowed(x,y){
- if(!Number.isFinite(x)||!Number.isFinite(y)||y<1350.7||y>1471.4)return false;
+ if(y>marketNorthStart)return marketNorthAllowed(x,y,marketLinkAxis);
+ if(!Number.isFinite(x)||!Number.isFinite(y)||y<1350.7||y>marketNorthStart)return false;
  const west=marketLinkAxis(y)-x;
  return west>=5.8&&west<=7.22+.58*clamp((y-1353)/4)||front(x,y);
 }
 export const marketLinkFloor=(x,y)=>marketLinkAllowed(x,y)?.11+rise(y):null;
-export const marketLinkLocation=(x,y)=>y>=1457.5&&y<=1468.2?'施家路农贸市场 · 门前':y>=1393&&y<=1413.5?'施家路桥 · 西步道':'施家北路 · 西人行道';
+export const marketLinkLocation=(x,y)=>y>marketNorthStart?marketNorthLocation(y):y>=1457.5&&y<=1468.2?'施家路农贸市场 · 门前':y>=1393&&y<=1413.5?'施家路桥 · 西步道':'施家北路 · 西人行道';
 const channelWest=-450,channelEast=-416,centerY=x=>1394.5+(x+447.9)*(9.7/27.5),halfWidth=3.35;
 const bank=(x,side)=>centerY(x)+side*halfWidth;
 const rect=(b,l,s,r,n,h,c)=>b.polygon([[l,s],[r,s],[r,n],[l,n]],h,c);
@@ -89,6 +91,7 @@ export function makeMarketLinkGeometry(b){
  const l=y=>marketWall(y)+.53,r=y=>S(y,-7.55),a=1465.4,z=1468.6;
  b.polygon([[l(a),a],[r(a),a],[r(z),z],[l(z),z]],.103,0x9a9e95);
  rect(b,-522,1450,-403,1516,-.036,0x958f7f); // background beneath mapped footprints only; not a walking surface
+ paintMarketNorth(b,marketLinkAxis);
  // Street-level frames show a row of trees, not measured individual positions.
  for(const [i,y] of [1426,1438,1454].entries()){
   const x=S(y,-10.25);

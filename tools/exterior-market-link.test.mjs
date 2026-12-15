@@ -1,3 +1,4 @@
+import {marketNorthAxis,marketNorthEnd} from '../src/exterior-market-north.mjs';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {MARKET_LINK_ROUTE as L, MARKET_LINK_EVIDENCE,marketLinkAllowed,marketLinkAxis,marketLinkFloor} from '../src/exterior-market-link.mjs';
@@ -25,7 +26,8 @@ for(let y=1351;y<1471.1;y+=.17){
  for(const offset of [0,-4.91,6.7,...(y<1465.8||y>1468.2?[-12]:[])])assert.ok(!marketLinkAllowed(x+offset,y));
 }
 assert.equal(marketLinkAllowed(-462,1467),false,'market interior is inaccessible');
-assert.equal(marketLinkAllowed(marketLinkAxis(1471.5)-6.8,1471.5),false,'walk ends by market, not next intersection');
+assert.ok(marketLinkAllowed(marketLinkAxis(1471.5)-6.8,1471.5),'old west walk connects');
+assert.ok(!marketLinkAllowed(marketNorthAxis(marketNorthEnd+.001,marketLinkAxis)-6.8,marketNorthEnd+.001),'new segment stops before Zhuhe Road');
 assert.match(exteriorRouteLocation(marketLinkAxis(1467)-6.8,1467),/施家路农贸市场/);
 const s=new T.Scene(),g=makeExteriorRoute(s,[]);
 g.visible=true;g.userData.prepareAt(-434.861,1403);s.updateMatrixWorld(true);
