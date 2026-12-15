@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {RIHUI_ROUTE as spur} from '../src/exterior-rihui.mjs';
+import {moveExteriorRoute,exteriorAllowed,exteriorRouteLocation} from '../src/exterior-route.mjs';
 import {readFileSync} from 'node:fs';
 import {makeEndpoint, endpointPositionAllowed as ok, endpointLocation,
   ENDPOINT_ROUTE as west, ENDPOINT_EAST_ROUTE as east, ENDPOINT_PARK_PATHS as paths,
@@ -41,6 +43,16 @@ for(const q of [[-383,921],[-426,920],[-441,1205],[-380,1107],[-405,1200],[-396.
 
 const scene=new T.Scene(),g=makeEndpoint(scene);
 assert.equal(g.parent,scene);
+const groupCount=g.children.length;
+g.userData.update(0,-97);
+assert.equal(g.children.length,groupCount);
+g.userData.update(-668,920.13);
+assert.equal(g.children.length,groupCount+1);
+const firstSpur=g.children.at(-1);
+g.userData.update(0,-97);assert.equal(firstSpur.visible,false);
+g.userData.update(-668,920.13);
+assert.equal(g.children.at(-1),firstSpur);assert.equal(firstSpur.visible,true);
+assert.equal(g.children.length,groupCount+1);
 let draws=0,instances=0;
 const signals=g.children.flatMap(c=>c.userData.signs);
 assert.equal(signals.filter(s=>s==='绝味鸭脖').length,1);
@@ -116,6 +128,7 @@ let labelled;
 try {
  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
  labelled=makeEndpoint(new T.Scene());
+ labelled.userData.update(-668,920.13);
 } finally {
  if(original===undefined)delete globalThis.document;
  else globalThis.document=original;
@@ -131,4 +144,113 @@ for(const [u,v] of [[-424.85,1332],[-412.25,1337]]){
  const row=Math.floor((1-hit.uv.y)*Math.ceil(labels.length/2));
  assert.equal(labels[row*2+Math.floor(hit.uv.x*2)],shop.name);
 }
+
+// A real departure from the existing west sidewalk, not a teleport or a
+// second crossing through the road. The original G guide keeps its endpoint.
+const {rihui}=evidence;
+assert.equal(rihui.bridge.way,835962398);
+assert.deepEqual(rihui.road.ways,[480247335,835962398,835962399]);
+assert.match(rihui.road.classification,/service/);
+assert.match(rihui.estimates,/估建/);
+assert.deepEqual(spur.slice(6,8),[[-684.1,918.9],[-697.8,916.5]]);
+assert.ok(ok(...rihui.bridge.xy));
+assert.match(exteriorRouteLocation(...rihui.bridge.xy),/日晖桥港/);
+assert.match(exteriorRouteLocation(...spur.at(-1)),/日晖桥西侧/);
+assert.equal(exteriorAllowed(-390,978),false);
+const bank=g.children.find(c=>c.name.includes('日晖桥'));
+const bankMesh=bank.children.find(c=>!c.isInstancedMesh);
+const [x0,y0]=west[1],[x1,y1]=west[2];
+const turn=[x0+(x1-x0)*(spur[0][1]-y0)/(y1-y0),spur[0][1]];
+assert.ok(Math.hypot(turn[0]-spur[0][0],turn[1]-spur[0][1])<1);
+const join=[west[1],turn,...spur];
+const detourLength=walk(spur);
+assert.ok(detourLength>406&&detourLength<407);
+let moves=0,sideRays=0;
+function deckAt(x,y){
+ ray.ray.origin.set(x,1.75,-y);
+ return ray.intersectObjects([mesh,bankMesh])[0]?.point.y;
+}
+for(const path of [join,join.slice().reverse()]){
+ let p=path[0];
+ for(let i=1;i<path.length;i++){
+  const [a,b]=path[i-1],[c,d]=path[i],l=Math.hypot(c-a,d-b),n=Math.ceil(l/.073);
+  for(let k=0;k<=n;k++){
+   const q=a+(c-a)*k/n,r=b+(d-b)*k/n;
+   p=moveExteriorRoute(...p,q-p[0],r-p[1]);moves++;
+   assert.ok(Math.hypot(p[0]-q,p[1]-r)<.0005,'lost spur connection '+[q,r]);
+   if(k%10)continue;
+   g.userData.update(...p);assert.ok(bank.visible);
+   // Probe the edges as well as the centre at every bend and on the span.
+   const branch=Math.max(a,c)<=spur[0][0];
+   for(const side of (branch?[-2.1,0,2.1]:[0])){
+    const u=q+side*(d-b)/l,v=r-side*(c-a)/l;
+    assert.ok(exteriorAllowed(u,v),'narrowed at '+[u,v]);
+    const top=deckAt(u,v);
+    assert.ok(top>.05&&top<.13,'missing surface '+[u,v,top]);sideRays++;
+   }
+  }
+ }
+}
+// Canals must be actually open and lower than the road. Test water both
+// sides of the deck plus the confluence and far bank, not a blue decal.
+ray.far=4;
+for(const [u,v] of [[-691,912],[-692,924],[-720,853],[-687,790]]){
+ assert.ok(!exteriorAllowed(u,v));
+ assert.ok(Math.abs(deckAt(u,v)+1.18)<.02,'water missing at '+[u,v]);
+}
+for(const [a,b] of [[-691,918],[-691,917]]){
+ for(const side of [-1,1]){
+  const stop=moveExteriorRoute(a,b,0,side*18);
+  assert.ok(Math.abs(stop[1]-b)<4&&exteriorAllowed(...stop),'fell off bridge');
+ }
+}
+// Ensure the four photo-informed blocks match the district's independently
+// baked plan. Photos are neighbourhood evidence, not proof of a particular
+// building or of a 2025 capture. Also check that the pitched roof has thickness.
+assert.equal(rihui.ziwei.landuse,1353393333);
+assert.equal(new Set(rihui.ziwei.photos).size,6);
+assert.equal(rihui.ziwei.buildingMatch,null);
+assert.equal(rihui.ziwei.capture,null);
+const rows=JSON.parse(readFileSync(new URL('../docs/assets/district/-2_2.json',import.meta.url)));
+for(const id of rihui.housing.north){
+ const [,,,outline,fromPeriod]=rows.find(([key])=>key===id);
+ assert.equal(fromPeriod,1);
+ assert.equal(outline.length,4);
+ const [a,b]=outline.reduce(([x,y],[u,v])=>[x+u/4,y+v/4],[0,0]);
+ assert.ok(!exteriorAllowed(a,b));
+ const roofs=outline.map(([u,v])=>{
+  // Sample near each eave; at the centre a ridge should be higher.
+  const origin=new T.Vector3(a*.07+.93*u,25,-(b*.07+.93*v));
+  return new T.Raycaster(origin,new T.Vector3(0,-1,0),0,25).intersectObject(bankMesh)[0]?.point.y;
+ });
+ const ridge=new T.Raycaster(new T.Vector3(a,25,-b),new T.Vector3(0,-1,0),0,25).intersectObject(bankMesh)[0]?.point.y;
+ assert.ok(roofs.every(h=>h>3&&ridge-h>1),'missing pitched roof '+id);
+}
+// Catch encroachment by the merged low vegetation, not just instanced solids.
+let clearRays=0;
+for(let i=1;i<spur.length;i++){
+ const [a,b]=spur[i-1],[c,d]=spur[i],l=Math.hypot(c-a,d-b),n=Math.ceil(l/2);
+ for(let j=0;j<=n;j++)for(const side of [-1,1]){
+  const origin=new T.Vector3(a+(c-a)*j/n,.59,-(b+(d-b)*j/n));
+  const normal=new T.Vector3((d-b)*side/l,0,(c-a)*side/l);
+  assert.equal(new T.Raycaster(origin,normal,0,2.12).intersectObject(bank,true).length,0,'encroachment at '+[i,j,side]);
+  clearRays++;
+ }
+}
+// Both directions on the bridge and the approach from the main route have a
+// readable, unobscured face in the intended atlas cell.
+for(const [a,b,c,d,h,name] of [
+ [-397,970,-401.87,979.04,2.13,'← 日晖桥'],
+ [-668,920.13,-683.50,922.35,1.85,'日晖桥'],
+ [-715,910,-698.40,913.05,1.85,'日晖桥']
+]){
+ assert.ok(exteriorAllowed(a,b));
+ const eye=new T.Vector3(a,1.73,-b);
+ const hit=new T.Raycaster(eye,new T.Vector3(c,h,-d).sub(eye).normalize(),0,22).intersectObject(labelled,true)[0];
+ assert.match(hit.object.name,/日晖桥 · 招牌/);
+ const labels=hit.object.parent.userData.signs;
+ const row=Math.floor((1-hit.uv.y)*Math.ceil(labels.length/2));
+ assert.equal(labels[row*2+Math.floor(hit.uv.x*2)],name);
+}
+console.log('North-bank spur: '+detourLength.toFixed(1)+'m, '+moves+' moves out and back; '+sideRays+' deck/edge rays, ' + clearRays + ' clearance rays, 4 canal rays, 4 roofs, 3 sightlines.');
 console.log('D: '+length.toFixed(1)+'m per side, '+parkLength.toFixed(1)+'m greenway; '+steps+' positions, '+checks+' deck rays, '+instances+' instances in '+draws+' opaque draws. OSM outline, route and store access OK.');

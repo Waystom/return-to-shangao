@@ -81,3 +81,8 @@ Blender 中可单独编辑集合 13J 校史馆、13N 四栋北立面、18D 音�
 - [原农工商招商资料](https://fc.js0573.com/community/67/intro.html)只支持晋阳东路与施家南路交口一带，不锁定老铺位、外观或撤店时间。财富广场／大润发：[2024 年县公示](https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3187/site/attach/0/0e749f2725d4488aafbcb84144abc717.pdf#page=6)与[轮廓 634190780](https://www.openstreetmap.org/way/634190780)支持位置与体量；窗框、前庭与店招不代表当年实景。
 - [康济滨河公园](https://www.openstreetmap.org/way/480247331)和另一侧公园 1333418230、嘉善塘桥、解放东路十字口来自地图。内侧步道、栏杆与植栽估建。[绝味鸭脖 12495843251](https://www.openstreetmap.org/node/12495843251)与[临街建筑 1350656528](https://www.openstreetmap.org/way/1350656528)为 2025-01-12 同次地图编辑，不算两份独立实拍。具体门面和分店名未核实。
 - 地图轮廓 © OpenStreetMap contributors，ODbL 1.0；详见 https://www.openstreetmap.org/copyright。校外步行中按街段切换显示，不需联网下载百度素材。
+
+### 12 · 北校门边界、施家南路坡面及日晖桥支路
+- 北校门不再叠加路边第二层围栏。原校门、岗亭和照壁保留，沿原校园边线修整同一层栏杆和地面收边。银底金字牌、砖柱灯、银色门前短柱和矮篱参考[2024 年 1 月浙农林回校合影](https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1)及[2022 年正面照片](https://www.sohu.com/a/521460681_121123672)。后退间距、横向铺装和 2025 年延续情况不是实测。
+- 施家南路西侧南返转角新增步行衔接，修复玻璃窗内树木、碰撞断点和盲道绕行；9 处横道、2 个路口补人行坡面，镜头高度随坡面过渡。路面尺寸和无照片支持的立面为估建。
+- 日晖桥支路从施家路沿嘉善塘北岸接西向步道并通到桥西弯道，单程约 407 米，走近才生成支线场景。步道/跨渠位置参考 [OSM 480247335](https://www.openstreetmap.org/way/480247335)、[835962398](https://www.openstreetmap.org/way/835962398)、[835962399](https://www.openstreetmap.org/way/835962399)，桥名参考 [OSM 12679523157](https://www.openstreetmap.org/node/12679523157)。[紫薇园照片](https://mfang.58.com/jiashanx/xinfang/xq102358516/huxingtu/)只作小区建筑风格参考，无可靠拍摄日或单栋定位。栏杆、桥型和部分河岸估建。不随包附第三方影像。

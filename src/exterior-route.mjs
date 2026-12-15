@@ -1,11 +1,11 @@
 import * as T from 'three';
 import { roadY,northGate,exteriorPositionAllowed,exteriorLocation,exteriorFinish,makeExterior } from './exterior-walk.mjs';
 import { westPositionAllowed,westLocation,westRoute,makeWest } from './exterior-west.mjs';
-import { commercePositionAllowed,commerceLocation,commerceWaypoints,makeCommerce } from './exterior-commerce.mjs';
+import { commercePositionAllowed,commerceLocation,commerceWaypoints,makeCommerce,commerceFloorHeight } from './exterior-commerce.mjs';
 import { endpointPositionAllowed,endpointLocation,endpointWaypoints,makeEndpoint } from './exterior-endpoint.mjs';
 
 const dedupe=points=>points.filter(([x,y],i)=>i===0||Math.hypot(x-points[i-1][0],y-points[i-1][1])>.001);
-export { roadY,northGate };
+export { roadY,northGate,commerceFloorHeight };
 export const exteriorRoute=dedupe([northGate,...[-12,-25,-47,-85,-105,-124].map(x=>[x,roadY(x)+19.5]),...westRoute,...commerceWaypoints,...endpointWaypoints]);
 export const exteriorRouteLength=exteriorRoute.slice(1).reduce((s,[x,y],i)=>s+Math.hypot(x-exteriorRoute[i][0],y-exteriorRoute[i][1]),0);
 export function exteriorAllowed(x,y){

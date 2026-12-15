@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {commerceCenterX as cx, commercePositionAllowed as ok, commerceWaypoints as route,
- commerceLocation, commerceEvidence, commerceExitEast, makeCommerce} from '../src/exterior-commerce.mjs';
+ commerceLocation, commerceEvidence, commerceExitEast, commerceFloorHeight as height, makeCommerce} from '../src/exterior-commerce.mjs';
 import district from '../docs/assets/exterior-commerce.json' with { type:'json' };
 
 // Check source provenance including the chamfer and the C-shaped footprint.
@@ -99,14 +99,63 @@ const finished=makeCommerce(new T.Scene(),{finish:(kind,length)=>{
  materials.set(m,kind);
  return m;
 }});
+const streets=[];let rampVertices=0;
 const lanes=new Map([['road',0],['paving',0]]);
 finished.traverse(obj=>{
  const kind=materials.get(obj.material);if(!kind)return;
  const {position,uv,normal}=obj.geometry.attributes;
  assert.equal(uv.count,position.count);
  assert.ok(uv.array.every(Number.isFinite));
- for(let i=0;i<normal.count;i++)assert.ok(normal.getY(i)>.999,'pavement winding');
+ streets.push(obj);
+ for(let i=0;i<normal.count;i++){
+  const up=normal.getY(i);
+  if(up>.999)continue;
+  // Dropped kerbs may slope at most 1:14.9 in local coordinates. Roads and
+  // the rest of the pavement are still required to be level and front-facing.
+  assert.ok(kind==='paving'&&up>.9977,'pavement winding or excessive slope');
+  rampVertices++;
+ }
  lanes.set(kind,lanes.get(kind)+1);
 });
 assert.deepEqual([...lanes.values()],[7,7]);
+// Two ends with two side flares per crossing, plus two approaches on both sides of
+// both junctions. Each planar ramp is two triangles in an existing batch.
+assert.equal(rampVertices,(9*2*3+2*2*2)*6);
+let gradeChecks=0;
+function profile(y,d,expected){
+ const x=cx(y)+d;
+ assert.ok(ok(x,y),'grade outside route '+[x,y]);
+ ray.ray.origin.set(x,1.5,-y);
+ const z=ray.intersectObjects(streets,false)[0]?.point.y;
+ assert.ok(Math.abs(z-expected)<.002,'missing or misgraded strip '+[x,y,z,expected]);
+ assert.ok(Math.abs(height(x,y)-z)<.002,'eye height diverges from mesh '+[x,y,z]);
+ gradeChecks++;
+}
+for(const y of [-88,77,229,338,385,558,660,688,798]){
+ for(const s of [-1,1])for(const shift of [-2.3,0,2.3]){
+  for(let j=0;j<=24;j++){
+   const d=7.75+j*.10;
+   profile(y+shift,d*s,.003+.1*Math.max(0,Math.min(1,(d-8)/1.5)));
+  }
+  profile(y+shift,10.9*s,.103);
+ }
+ for(const s of [-1,1])for(const side of [-1,1])for(const d of [8.36,8.8,9.4]){
+  for(let j=0;j<=16;j++){
+   const along=.1*j;
+   profile(y+side*(2.32+along),s*d,.003+.1*Math.min(1,Math.max(d-8,along)/1.5));
+  }
+ }
+}
+for(const [mid,half] of [[361.2,14.6],[674,5.7]]){
+ for(const s of [-1,1])for(const side of [-1,1])for(const offset of [8.91,10.9,12.88]){
+  for(let j=0;j<=22;j++){
+   const u=-.35+j*.10;
+   profile(mid+s*(half+u),side*offset,.010+.093*Math.max(0,Math.min(1,u/1.5)));
+  }
+ }
+}
+for(const y of [-150,897.6])for(const d of [-10.9,10.9])assert.equal(height(cx(y)+d,y),.11);
+assert.equal(height(-42,-109),.11);
+assert.equal(height(-392.2,901),.11);
+console.log('Shijia dropped kerbs: '+gradeChecks+' rendered slope / eye-height checks.');
 console.log('Shijia corridor: '+samples+' samples, '+district.footprints.length+' matching footprints, '+triangles+' triangles. Both lanes, mall approach, junctions, park seams and culling pass.');

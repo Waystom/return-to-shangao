@@ -5,6 +5,126 @@ import * as T from 'three';
 // positions, sizes, materials and 2025 continuity have NOT been surveyed.
 const slope=.23,yaw=Math.atan(slope),run=Math.hypot(1,slope),skew=Math.sin(yaw);
 export const roadY=x=>-117+slope*x;
+// The district route and the original Blender campus use different slopes:
+// the pavement follows the avenue while the two brick wings sit on this line.
+// In particular, s=23 is the *edge of the sidewalk*, not the campus wall.
+const wallSlope=.146,wallAngle=Math.atan(wallSlope),wallRun=Math.hypot(1,wallSlope);
+const wallY=x=>-80.854+wallSlope*x;
+const wallS=x=>wallY(x)-roadY(x);
+const bridgeEnd=-94.55;
+const dressingEnd=116; // Only a backdrop beyond east. Don't claim a new walkable route.
+
+// Retain the actual boundary inside and outside, including brick plinth, piers,
+// gatehouse, six-panel screen and collision. Rake the existing pickets into Xs
+// in place instead of making another fence between the bus shelter and school.
+// Dec 2022 west street view + Jan 2024 east wall; spacing is illustrative.
+// Validate the full v06 geometry signature before changing the render buffer;
+// a re-export with different rails should keep the artist's original mesh.
+function rakeCampusPickets(pos){
+ const panels=[[-115,-35,260],[24,83,192]],slots=[];
+ for(const [a,b,count] of panels){
+  const step=(b-a)/(count+1),pickets=Array.from({length:count},()=>[]);
+  for(let i=0;i<pos.length;i+=3){
+   const x=pos[i],z=pos[i+1],y=-pos[i+2];
+   if(x<=a||x>=b||Math.abs(y-wallY(x))>.016)continue;
+   if(Math.min(Math.abs(z-.19),Math.abs(z-2.06))>.0001)continue;
+   const j=Math.round((x-a)/step);
+   if(j>0&&j<=count&&Math.abs(x-a-j*step)<.012)pickets[j-1].push(i);
+  }
+  if(pickets.some(p=>p.length!==36))return 0;
+  slots.push({pickets,a,step});
+ }
+ let total=0;
+ for(const {pickets,a,step} of slots)for(let j=0;j<pickets.length;j++){
+  const center=a+(j+1)*step;
+  for(const i of pickets[j]){
+   const high=pos[i+1]>1;
+   const lean=(j%2?-1:1)*(high?1.5:-.5)*step;
+   pos[i]=center+(pos[i]-center)*1.56+lean;
+   pos[i+1]=high?2.08:1.18;
+   pos[i+2]=-wallY(center)+(pos[i+2]+wallY(center))*1.56-wallSlope*lean;
+  }
+  total++;
+ }
+ return total;
+}
+
+// Six letters on the existing wall, no downloaded photo or font. One atlas
+// for all plates; shade the shallow gold lettering instead of six text meshes.
+const panelX=i=>11.26+2.114*i,panelWidth=1.555;
+function schoolName(scene){
+ if(typeof document==='undefined')return;
+ const canvas=document.createElement('canvas');
+ canvas.width=1536;canvas.height=256;
+ const g=canvas.getContext('2d'),v=[],uv=[];
+ g.textAlign='center';g.textBaseline='middle';
+ g.font='bold 183px KaiTi,STKaiti,"Noto Serif CJK SC",serif';
+ for(let i=0;i<6;i++){
+  const u=256*i,x=panelX(i);
+  const plate=g.createLinearGradient(u,0,u+225,255);
+  for(const [at,col] of [[0,'#89929a'],[.13,'#bdc6cb'],[.62,'#dee1de'],[1,'#a5a9ab']])plate.addColorStop(at,col);
+  g.fillStyle=plate;g.fillRect(u,0,256,256);
+  for(const px of [u+12,u+244])for(const py of [12,128,244]){
+   g.beginPath();g.arc(px,py,3.3,0,2*Math.PI);g.fillStyle='#515254';g.fill();
+  }
+  const glyph='嘉善高级中学'[i];
+  for(const [offset,color] of [[4,'#756037'],[0,'#efc35c']]){
+   g.fillStyle=color;g.fillText(glyph,u+128-offset,129+offset,201);
+  }
+  for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   const xx=x+(a-.5)*panelWidth;
+   v.push(xx,.842+b*1.38,-wallY(xx)+.382);
+   uv.push((i+.005+a*.99)/6,b);
+  }
+ }
+ const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.computeVertexNormals();
+ const sign=new T.Mesh(geo,new T.MeshStandardMaterial({map:t,roughness:.68}));
+ sign.receiveShadow=true;sign.name='北校门 · 六块校名铭牌';scene.add(sign);
+}
+
+// https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1
+// Jan 2024 alumni photo: silver plaques, clipped red hedge and short silver
+// bollards with two reflective bands. Adapt only the original gate primitives,
+// after collision extraction. The unmodified binary remains the source of truth.
+export function detailCampusFrontage(scene,pos,col,faces){
+ if(!rakeCampusPickets(pos))return false;
+ for(let i=0;i<pos.length;i+=3){
+  const x=pos[i],h=pos[i+1],d=pos[i+2]+wallY(x);
+  if(x< -10||x>24)continue;
+  const mat=faces[Math.floor(i/9)*10+9];
+  if(d>.66&&d<.84&&x>8.13&&x<9.28&&h>4.5&&h<5.52&&mat===5){
+   col.set([11,15,18],i);
+  }else if(d>.25&&d<.38&&x>8.8&&h>=.92&&h<2.14&&mat===33){
+   const j=Math.round((x-9.808)/2.394),center=9.808+2.394*j;
+   pos[i]=panelX(j)+(x-center)*panelWidth/1.907;
+   pos[i+2]+=wallSlope*(x-pos[i]);pos[i+1]=h<1.5?.842:2.222;
+   col.set([109,122,129],i);
+  }else if(d>.66&&d<1.16&&x>8.75&&x<23.5&&h<.78){
+   if(mat===32)col.set([30,9,7],i);
+   if(mat===16)col.set([68,70,69],i);
+  }else if(Math.abs(d-3.477)<.081&&h<1.04&&(mat===32||mat===82)){
+   const sign=Math.sign(x),first=x<0?-5.478:4.472;
+   const center=first+sign*.8322*Math.round(Math.abs(x-first)/.8322);
+   if(Math.abs(x-center)>.081)continue;
+   pos[i]+=(x-center)*.89;
+   pos[i+2]+=(pos[i+2]+wallY(center)-3.477)*.89;
+   if(mat===32){pos[i+1]=h<.5?.08:.80;col.set([113,115,111],i)}
+   else if(h<.5){pos[i+1]=h<.3?.58:.635;col.set([245,148,4],i)}
+   else pos[i+1]=h<.9?.69:.745;
+  }
+ }
+ // A warm globe behind the lower pane of the dark frame on the brick pier.
+ const lamp=new T.Mesh(new T.SphereGeometry(.179,12,8),new T.MeshStandardMaterial({
+  color:0xffe8b5,emissive:0xffce80,emissiveIntensity:.36}));
+ lamp.position.set(8.693,4.79,-wallY(8.693)+.565);scene.add(lamp);
+ schoolName(scene);
+ return true;
+}
+
 export const northGate=[.3,-97];
 export const schoolStopX=-47;
 const west=-124,east=38,crossX=1;
@@ -21,13 +141,25 @@ function hitsRow(row,x,s,offset,padding){
 export function exteriorPositionAllowed(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<west||x>east)return false;
  const s=y-roadY(x);
- if(s>16.9&&s<22.45){
+ // The real gate square is behind the travelling lane. Walk across it, up to
+ // the actual wall and its low beds rather than stopping at an invisible line.
+ if(s>16.9){
+  if(x<=bridgeEnd+.4&&s>=22.45)return false;
+  const setback=wallY(x)-y;
+  // Walled wings, guardhouse, two short bollard runs, open central axis.
+  let limit=3.45;
+  if(x>=-18.1&&x<=23.5){
+   if(x< -10.25)limit=4.26;
+   else if(x>=-5.07&&x<4.08)limit=.64;
+   else limit=x<9.1?3.9:1.91;
+  }
+  if(setback<=limit||Math.hypot(x-20,y+88.6)<.45)return false;
   if(hitsRow(trees,x,s,21.65,.52)||hitsRow(lamps,x,s,17.53,.46))return false;
   if(Math.abs(x-schoolStopX)<8){
    const u=stopU(x,s);
-   if(Math.abs(u)<4.08&&s>21.83)return false; // glazed back wall
-   if(Math.abs(Math.abs(u)-3.73)<.38&&s>20.28)return false; // ends
-   if(Math.abs(u)<2.01&&s>20.79)return false; // bench
+   if(Math.abs(u)<4.08&&s>21.83&&s<22.73)return false; // glazed back wall
+   if(Math.abs(Math.abs(u)-3.73)<.38&&s>20.28&&s<22.73)return false; // ends
+   if(Math.abs(u)<2.01&&s>20.79&&s<=21.83)return false; // bench
    if(Math.abs(u-5.18)<.84&&Math.abs(s-21.32)<.48)return false; // separate panel
    if(Math.abs(u+4.91)<.57&&Math.abs(s-21.14)<.58)return false; // bin
   }
@@ -54,15 +186,16 @@ export function moveExterior(x,y,dx,dy){
 }
 export function exteriorLocation(x,y){
  const s=y-roadY(x);
- if(Math.abs(x-schoolStopX)<8&&s>16.9)return '人民大道 · 高级中学公交站';
+ if(Math.abs(x-schoolStopX)<8&&s>16.9&&s<24)return '人民大道 · 高级中学公交站';
  if(Math.abs(s)<=16.9)return '人民大道 · 斑马线';
+ if(x>-18.1&&x<23.5&&s>22.45)return '北校门 · 门前广场';
  if(Math.abs(x)<10&&s>16.9)return '北校门 · 校外';
  return s<0?'人民大道 · 校门对面':'人民大道 · 校侧人行道';
 }
 
 // Deterministic, locally drawn finishes. No street-view photographs, advertising,
 // personal data or synthetic route numbers are embedded in the preview.
-export function exteriorFinish(kind,length=(east-west)*run){
+export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  const m=new T.MeshStandardMaterial({roughness:.9});
  if(typeof document==='undefined')return m;
  const c=document.createElement('canvas');c.width=c.height=512;
@@ -113,9 +246,9 @@ function nameplate(world,x,s,h,angle,w,side=false){
 }
 export function makeExterior(scene,veget=[]){
  const world=new T.Group();world.visible=false;world.name='人民大道 · 北校门至高级中学站';
- world.userData.reference='2022-12 · 站棚、围墙及过街形式有影像参考，位置尺寸与 2025 延续性为估建';
+ world.userData.reference='2022-12 站棚、围墙与过街形式，2024-01 东侧校名照壁、柱灯与路桩；位置尺寸与 2025 延续性为估建';
  const metal=0x29383c,steel=0x9aa5a5,white=0xece8db,stone=0xa49c8f,leaf=0x455e32;
- const pavement=exteriorFinish('paving'),asphalt=exteriorFinish('road'),brick=exteriorFinish('brick');
+ const pavement=exteriorFinish('paving'),asphalt=exteriorFinish('road');
  const solid=new T.MeshStandardMaterial({roughness:.86});
  const glass=new T.MeshStandardMaterial({transparent:true,opacity:.41,depthWrite:false,roughness:.21});
  const box=new T.BoxGeometry(),rod=new T.CylinderGeometry(.5,.5,1,10),crown=new T.IcosahedronGeometry(.5,1);
@@ -155,13 +288,13 @@ export function makeExterior(scene,veget=[]){
    w,0,0,x, 0,height,0,top-height/2, -w*slope,0,d,-roadY(x)-s, 0,0,0,1));
  }
  for(const dir of [-1,1]){
-  strip(west,east,dir*8.95,14.9,.01,.18,0xffffff,asphalt);
-  strip(west,east,dir*19.8,6.8,.11,.28,0xffffff,pavement);
-  for(const [a,b] of [[west,-2.5],[4.5,east]]){
+  strip(west,dressingEnd,dir*8.95,14.9,.01,.18,0xffffff,asphalt);
+  strip(west,dressingEnd,dir*19.8,6.8,.11,.28,0xffffff,pavement);
+  for(const [a,b] of [[west,-2.5],[4.5,dressingEnd]]){
    strip(a,b,dir*16.525,.25,.13,.15,stone);
    strip(a,b,dir*15.93,.12,.021,.01,white);
   }
-  for(let x=west+1;x<east-3;x+=5.7)if(x+2.75< -3||x>5)
+  for(let x=west+1;x<dressingEnd-3;x+=5.7)if(x+2.75< -3||x>5)
    for(const s of [5.18,8.78,12.38])strip(x,x+2.75,dir*s,.11,.022,.011,white);
   // Shallow transverse speed markings on the approach to each crossing.
   for(let group=0;group<3;group++)for(let i=0;i<3;i++){
@@ -169,10 +302,10 @@ export function makeExterior(scene,veget=[]){
    strip(x-.095,x+.095,dir*8.6,13.05,.027,.016,0xe5bc53);
   }
  }
- for(const [a,b] of [[west,-2.65],[4.65,east]]){
+ for(const [a,b] of [[west,-2.65],[4.65,dressingEnd]]){
   strip(a,b,0,3,.14,.3,stone);strip(a,b,0,2.54,.64,.5,leaf);
   for(let x=a+1.14;x<b-.86;x+=1.45){
-   if(hedge)piece(x,0,.28,1.91,2.07,.87,0xffffff,0,hedge.geometry,hedge.material);
+   if(hedge&&x<east+20)piece(x,0,.28,1.91,2.07,.87,0xffffff,0,hedge.geometry,hedge.material);
    else piece(x,0,.6,1.85,2.48,.55+.18*Math.sin(x*3),Math.sin(x)>0?0x61753a:0x4f692f,0,crown);
   }
  }
@@ -199,25 +332,75 @@ export function makeExterior(scene,veget=[]){
  for(let x=schoolStopX-9;x<schoolStopX+9;x+=1.56)strip(x,x+1.02,13.3,.14,.032,.018,white);
  for(const dir of [-1,1])for(let i=0;i<3;i++)
   piece(schoolStopX+dir*(9.7+i*1.38),13.72+i*.9,.032,1.08,.12,.018,white,0,box,solid,Math.atan(slope+dir*.9/1.38));
- // Fence aligned with the road. No piers or tree pits on the bridge to the west.
- for(const [a,b,bays] of [[-94.14,-7.2,16],[8,37.6,6]]){
-  const span=(b-a)/bays;
-  strip(a,b,23,.43,.62,.51,stone);strip(a,b,23,.51,.71,.09,0xc3b6a1);
-  for(const h of [.79,1.88,2.04])strip(a,b,23,.09,h,.063,metal);
-  for(let i=0;i<=bays;i++){
-   const x=a+i*span;
-   piece(x,23,1.21,.55,.55,2.2,0xffffff,0,box,brick);
-   piece(x,23,.27,.65,.65,.32,stone);piece(x,23,2.355,.63,.63,.09,0xb29577);
-   for(const j of [-1,1])for(const k of [-1,1])
-    piece(x+.066+j*.081,22.714,1.88+k*.081,.12,.015,.12,0x4e3730);
-   if(i===bays)continue;
-   const spanX=span*run-.52;
-   for(let j=0;j<8;j++){
-    const u=spanX/8,centre=x+(.26+(j+.5)*u)/run;
-    for(const sign of [-1,1])
-     piece(centre,23,1.302,.029,.04,Math.hypot(1.06,u),metal,sign*Math.atan(u/1.06));
-   }
+ // Reconnect the original gate square to the sidewalk; the two lines do
+ // not run parallel. Keep the distant eastern road visible beyond the
+ // manually walkable eastern edge, so it doesn't end in grass by the gate.
+ const plaza=(a,b,setback,color)=>{
+  const coords=[],uv=[];
+  for(const [x,s] of [[a,23.2],[b,23.2],[b,wallS(b)-setback],[a,wallS(a)-setback]]){
+   coords.push(x,.11,-roadY(x)-s);
+   uv.push(x/2.4,(s-23.2)/2.4);
   }
+  const surface=new T.BufferGeometry();
+  surface.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+  surface.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  surface.setIndex([0,1,2,2,3,0]);surface.computeVertexNormals();
+  const mat=exteriorFinish('paving',2.4);mat.map?.repeat.set(1,1);mat.color.setHex(color);
+  const apron=new T.Mesh(surface,mat);apron.receiveShadow=true;world.add(apron);
+ };
+ plaza(-112.4,83,0,0xe1e2e4);
+ // Coping, joint lines, low planting and mulch, not another perimeter.
+ const onWall=(x,d,h,w,depth,height,color,geom=box,mat=solid)=>
+  piece(x,wallS(x)-d,h,w,depth,height,color,0,geom,mat,wallAngle);
+ const course=(a,b,d,h,depth,height,color)=>
+  onWall((a+b)/2,d,h,(b-a)*wallRun,depth,height,color);
+ for(const [a,b] of [[-111.8,-18.4],[24,82.5]]){
+  course(a,b,1.74,.155,2.24,.088,0x514539);
+  for(const d of [.65,2.85])course(a,b,d,.218,.123,.216,0x888980);
+  for(const x of [a,b])onWall(x,1.75,.218,.152,2.33,.216,0xa2a092);
+  for(let x=a+.51;x<b-.46;x+=1.07){
+   const v=Math.sin(7.1*x);
+   if(hedge)piece(x,wallS(x)-1.69,.19,1.09,1.4,.74+v*.139,0xffffff,0,hedge.geometry,hedge.material,x*4.42);
+   else onWall(x,1.69,.4,1.48,1.55,.49+v*.13,v>0?0x5f713b:0x495a30,crown);
+  }
+ }
+ // The existing right screen has a low stone trough. A single continuous
+ // clipped hedge replaces the impression of separate, bright red boxes.
+ course(8.8,23.45,1.12,.222,.74,.224,0x92908a);
+ course(8.8,23.45,1.42,.24,.16,.257,0x8d8981);
+ course(8.87,23.32,1.12,.549,.485,.344,0x4d2e29);
+ const fineHedge=plant('黄杨',0)||hedge;
+ let redLeaves;
+ if(fineHedge){
+  redLeaves=new T.BufferGeometry();
+  for(const [key,attr] of Object.entries(fineHedge.geometry.attributes))
+   redLeaves.setAttribute(key,key==='color'?attr.clone():attr);
+  const {color}=redLeaves.attributes;
+  for(let i=0;i<color.count;i++)
+   color.setXYZ(i,.017+color.getY(i)*.62,.008+color.getX(i)*.39,.009+color.getY(i)*.16);
+ }
+ for(let x=9.16;x<23.32;x+=.405){
+  const v=Math.sin(81*x);
+  if(redLeaves)piece(x,wallS(x)-1.14,.283,.867,.85,.76+v*.043,0xffffff,0,redLeaves,fineHedge.material,x*.81);
+  else onWall(x,.98,.607,.815,.74,.49+v*.04,v>0?0x633634:0x563633,crown);
+ }
+ // The silver bollard runs on either side leave the middle of the gate clear.
+ for(const [a,b] of [[-10.2,-5.02],[4.04,9.1]]){
+  course(a,b,3.48,.121,1.09,.017,0x676867);
+  for(let x=a+.29;x<b-.29;x+=.53)
+   piece(x,wallS(x)-3.48,.137,.246,1.17,.013,0xe9bb50,0,box,solid,wallAngle+.39);
+  course(a,b,4.38,.126,.29,.02,0x4b4a45);
+  for(let x=a;x<=b;x+=.079)onWall(x,4.38,.14,.034,.268,.009,0x858481);
+ }
+ // Base rings on tree pits and visible paving joints at the rear of the walk.
+ for(const [a,b] of [[bridgeEnd,-10.6],[9.6,82]]){
+  strip(a,b,23.24,.24,.123,.019,0x918d81);
+  strip(a,b,23.55,.076,.12,.014,0xd4c9b6);
+ }
+ for(const x of trees)for(const dir of [-1,1]){
+  piece(x+dir*.76/run,21.65,.137,.076,1.47,.05,stone);
+  const s=21.65+dir*.697*run;
+  piece(x-dir*.697*skew,s,.137,1.46,.076,.05,stone);
  }
  // Single cantilever waiting bay. The screen nearest the school gate stands
  // separately from the shelter; diagrams are schematic, not real bus schedules.
@@ -275,6 +458,10 @@ export function makeExterior(scene,veget=[]){
      4.52*size,3.87*size,3.76*size,[0x3b552f,0x536c39,0x698244][i%3],.25*Math.sin(a),crown);
   }
  }
+ // Continue the far-side vegetation beyond the playable boundary.
+ const distant=canopies[1];
+ if(distant)for(let x=east+7;x<dressingEnd;x+=10)
+  piece(x,-21.73,.13,1,1,1.22,0xffffff,0,distant.geometry,distant.material,x*1.91);
  for(const x of lamps){
   piece(x,17.53,3.48,.137,.137,6.74,0xbac5c8,0,rod);
   piece(x,17.53,.37,.265,.265,.52,0x5d757a,0,rod);

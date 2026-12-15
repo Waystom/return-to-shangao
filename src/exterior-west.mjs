@@ -14,9 +14,24 @@ export const westEvidence = {
   uncertainty: '道路走向、跨河段、球场与楼体轮廓依据 OSM；桥栏、铺装、转角、绿化与立面为估建。蓝色指路牌仅作游戏导航。'
 };
 const seam=-124, exitY=-150, bridgeW=-143.3, bridgeE=-94.55;
+// The last mapped, modelled frontage ends at the southwest corner of
+// 1301941124. Farther west the street is just a backdrop, not a verified path.
+const frontageEnd=-342.3;
 const seamY=-117+.23*seam;
 const northAxis=y=>-295.1-(y+165.7)*15.6/220.5;
 const lerp=(a,b,u)=>a+(b-a)*u;
+const retail=[[-349.2,-132.9],[-311.1,-126.7],[-308.8,-138.5],[-308.9,-143.3],
+    [-310.9,-147.2],[-313,-149.9],[-317.4,-153.5],[-325.4,-157.8],[frontageEnd,-162]];
+// This corner belongs to B, but its east-facing return projects onto C's
+// west sidewalk. Share the actual edge instead of a second guessed footprint.
+export function westFrontageX(y) {
+  if(y< -150||y>retail[1][1])return -Infinity;
+  for(let i=1;i<retail.length-1;i++){
+    const [x0,y0]=retail[i],[x1,y1]=retail[i+1];
+    if(y>=y1)return lerp(x0,x1,(y-y0)/(y1-y0));
+  }
+  return -Infinity;
+}
 const smooth=t=>t*t*(3-2*t);
 export function westRoadY(x) {
   // The existing campus is a local reconstruction, not a georeferenced survey. Retain
@@ -32,18 +47,22 @@ export const westRoute=[-124,-143.3,-166,-193,-222,-250,-271,-279,-282].map(x=>a
 westRoute.push([-283.7,-152.7],[-284.5,-151.65],[-284.5,exitY]);
 export const westWaypoints=westRoute;
 export function westPositionAllowed(x,y) {
-  if(!Number.isFinite(x)||!Number.isFinite(y)||x>seam+.2||x< -296) return false;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x>seam+.2||x<frontageEnd) return false;
   const s=y-westRoadY(x);
   if(s< -16.9 && s> -22.45) return true;
   const e=x-northAxis(y);
+  // West sidewalk: continue south from the first crossing in section C,
+  // round the corner and reach the mapped frontage. No shortcut across traffic.
+  if(e<=-8.35) return s>16.9&&(s<22.45||(e> -13.5&&y<=exitY+.25));
   if(e<8.35) return false;
   if(y>=-154.75 && y<=exitY+.25 && e<13.5) return true;
   return s>16.9 && s<22.45;
 }
 export function westLocation(x,y) {
   if(x>=bridgeW && x<=bridgeE) return '人民大道 · 砖桥港桥面';
-  if(x< -271) return '人民大道 · 施家南路口';
   if(y<westRoadY(x)) return '人民大道 · 南侧步道';
+  if(x< -311) return '人民大道 · 施家南路口西侧';
+  if(x< -271) return '人民大道 · 施家南路口';
   if(x< -219) return '人民大道 · 篮球场旁';
   return '人民大道 · 体育中心南侧';
 }
@@ -165,6 +184,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
 
   // Through road and sidewalks; the branch road only extends to the north.
   const westEnd=-409, nearCurb=-287.73, farCurb=-303.08;
+  const outerCorner=northAxis(exitY)-13.8;
   for(const side of [-1,1])ribbon(westEnd,seam,0,16.4*side,.01,C.asphalt);
   for(const [l,r] of [[westEnd,-308],[-282,seam]]) {
     section(l,r,0,2.93,.067,.146,C.curb);
@@ -183,7 +203,8 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       ribbon(l,r,16.4*side,23.2*side,.11,C.flag);
       section(l,r,16.53*side,.25,.062,.136,C.curb);
       section(l,r,15.93*side,.115,.016,.014,C.white);
-      if(r<=farCurb||side===-1) section(l,r,23.10*side,.18,.055,.14,C.curb);
+      // Do not leave the old outer kerb across the west-side corner opening.
+      if(r<=farCurb||side===-1) section(l,side===1?outerCorner:r,23.10*side,.18,.055,.14,C.curb);
       for(let x=l+6;x<r-2;x+=19) {
         box(at(x,16.18*side),.019,.80,.31,.017,C.dark,along(x));
         for(let q=-3;q<=3;q++)box(at(x+q*.1,16.18*side),.031,.045,.30,.01,C.steel,along(x));
@@ -194,7 +215,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   // At the side-road seam match the adjoining 16 m apron and two 5.8 m walks.
   const northEdge=(offset,y)=>[northAxis(y)+offset,y];
   const turnInner=at(nearCurb,16.4),turnOuter=at(-284.56,23.2);
-  const farInner=at(farCurb,16.4),farOuter=at(northAxis(exitY)-13.8,23.2);
+  const farInner=at(farCurb,16.4),farOuter=at(outerCorner,23.2);
   surface([farInner,turnInner,northEdge(8,exitY),northEdge(-8,exitY)],.009,C.asphalt);
   surface([turnInner,turnOuter,northEdge(13.8,exitY),northEdge(8,exitY)],.103,C.flag);
   surface([farOuter,farInner,northEdge(-8,exitY),northEdge(-13.8,exitY)],.103,C.flag);
@@ -209,11 +230,36 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   // Tactile paving and a wayfinding plate are navigation aids, not recovered
   // 2025 street furniture. Continue the scuffed ochre strip on the eastern walk.
   const ochre=0xcaa65f;
+  // Mitered edges share the same points at turns, unlike a chain of boxes
+  // that leaves triangular openings between successive strips.
+  function guidance(points) {
+    const normals=points.slice(1).map((p,i)=>{
+      const a=angle(points[i],p);return [-Math.sin(a),Math.cos(a)];
+    });
+    const offsets=points.map(([x,y],i)=>{
+      const a=normals[i-1]||normals[0],b=normals[i]||normals.at(-1);
+      const d=1+a[0]*b[0]+a[1]*b[1];
+      return t=>[x+t*(a[0]+b[0])/d,y+t*(a[1]+b[1])/d];
+    });
+    for(let i=1;i<offsets.length;i++){
+      const a=offsets[i-1],b=offsets[i];
+      surface([a(-.175),b(-.175),b(.175),a(.175)],.116,ochre);
+      for(const t of [-.102,0,.102]){
+        surface([a(t-.019),b(t-.019),b(t+.019),a(t+.019)],.12,0xe2bf73);
+      }
+    }
+  }
   const stripe=[at(-144,19.55)];
   for(let x=-148;x>=-280;x-=4)stripe.push(at(x,19.55));
   stripe.push(at(-282,19.55),[-283.6,-153.10],[-284.47,-152.47],[-284.65,-151.60],northEdge(11.555,exitY));
-  polyline(stripe,.114,.35,.006,ochre);
+  guidance(stripe);
   for(const p of [stripe[0],stripe.at(-3)])box(p,.119,.57,.56,.009,ochre,.21);
+  // Continue C's ochre strip onto the far walk. Its bend corresponds to the
+  // actual passable apron, not an invented diagonal crossing of the junction.
+  const farStripe=[northEdge(-11.555,exitY),northEdge(-11.555,-156.5),
+    [-307.5,-157.9],at(-309,19.55),at(frontageEnd,19.55)];
+  guidance(farStripe);
+  for(const p of [farStripe[2],farStripe.at(-1)])box(p,.119,.57,.56,.009,ochre,.21);
   const post=[-280.4,-147.4],signAngle=1.49;
   box(post,1.25,.119,.119,2.51,C.steel);
   box(post,.21,.29,.29,.42,C.steel);
@@ -269,7 +315,14 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     tree(at(x,-25.9-rand()*1.9),.86+rand()*.3);
     if(x> -301||x< -316)tree(at(x+3,-34-rand()*7),.9+rand()*.43);
   }
-  for(let x=-327;x> -398;x-=10) tree(at(x,24.8),.93);
+  // Stop the estimated tree row before the mapped shop wall. The first two
+  // trees used to grow through the window bays on the inside of the corner.
+  for(let x=-347;x> -398;x-=10)tree(at(x,24.8),.93);
+  for(let i=4;i<retail.length-1;i++){
+    const a=retail[i],b=retail[i+1];
+    surface([a,b,at(b[0],23.2),at(a[0],23.2)],.076,C.flag);
+  }
+  surface([retail[4],at(retail[4][0],23.2),farOuter,northEdge(-13.8,exitY)],.076,C.flag);
   for(const side of [-1,1]) {
     for(let y=-184;y> -259;y-=10.5)tree([bankX(y,side===-1?0:1)+side*3.5,y],.92);
   }
@@ -279,8 +332,6 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
   // where a streaming district already supplies the massing. No store identity inferred.
   const club=[[-180.9,-67.6],[-152.4,-65.2],[-153.8,-48],[-144.4,-47.2],[-143,-63.2],
     [-134.5,-62.4],[-130.5,-109.3],[-177,-113.2]];
-  const retail=[[-349.2,-132.9],[-311.1,-126.7],[-308.8,-138.5],[-308.9,-143.3],
-    [-310.9,-147.2],[-313,-149.9],[-317.4,-153.5],[-325.4,-157.8],[-342.3,-162]];
   function shell(points,height,c) {
     const outline=new T.Shape(points.map(p=>new T.Vector2(...p)));
     const mesh=new T.Mesh(new T.ExtrudeGeometry(outline,{depth:height,bevelEnabled:false}).rotateX(-Math.PI/2),

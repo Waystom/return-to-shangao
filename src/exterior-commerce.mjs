@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { westFrontageX } from './exterior-west.mjs';
 import { photoModel } from './district-evidence.mjs';
 import district from '../docs/assets/exterior-commerce.json' with { type: 'json' };
 
@@ -47,6 +48,18 @@ const stops=[
 ];
 const junctions=[[361.2,14.6,.13,'晋阳东路'],[674,5.7,.095,'罗星路']];
 const crosses=[-88,77,229,338,385,558,660,688,798];
+// Rendering/eye-height contract, in metres, not a survey of actual kerb cuts.
+// Stop the paint before the toe of each ramp; avoid 10 cm steps at crossings.
+const walkTop=.103, roadTop=.003, junctionTop=.010, rampRun=1.5, crossingFlat=2.32;
+const crossingHalf=crossingFlat+rampRun;
+const ramp=(low,u)=>low+(walkTop-low)*Math.max(0,Math.min(1,u/rampRun));
+function junctionHeight(y){
+ for(const [mid,half] of junctions){
+  const u=Math.abs(y-mid)-half;
+  if(u<rampRun)return ramp(junctionTop,u);
+ }
+ return walkTop;
+}
 const byCross=(y,margin)=>crosses.some(v=>Math.abs(v-y)<=margin);
 const atJunction=(y,margin)=>junctions.some(([v,w])=>Math.abs(v-y)<w+margin);
 const hasStop=(y,s,margin)=>stops.some(([v,t])=>s===t&&Math.abs(v-y)<margin);
@@ -60,15 +73,31 @@ for(const s of [-1,1])for(let i=0;i<90;i++){
 // At the chamfered mall corner one can leave the pavement and walk up to the doors.
 const plazaIslands=[[701,25,7],[731.5,20,8],[750,20,6],[775,20,9]];
 function plazaLimit(y){return 29.5+Math.max(0,725-y)*.86}
+// Can be called for the entire exterior: retain the outside camera datum on
+// adjoining sections and the two park spurs. Ease out the 7 mm seam tolerance.
+export function commerceFloorHeight(x,y){
+ if(!Number.isFinite(x)||!(y>=start&&y<=end))return .11;
+ const d=x-commerceCenterX(y),a=Math.abs(d);
+ if(d< -13.8&&y>=693&&y<=789&&-d<plazaLimit(y))return .080;
+ if(a>13.8)return .11;
+ for(const line of crosses){
+  const along=Math.abs(y-line)-crossingFlat;
+  if(along<rampRun)return ramp(roadTop,Math.max(a-8,along));
+ }
+ const edge=Math.min(y-start,end-y);
+ if(edge<1)return .11+(walkTop-.11)*edge;
+ return junctionHeight(y);
+}
 export function commercePositionAllowed(x,y){
  if(!(y>=start-.6&&y<=end+.6&&Number.isFinite(x)))return false;
  const d=x-commerceCenterX(y),a=Math.abs(d),s=Math.sign(d);
- if(a<8.35)return byCross(y,2.32);
+ if(a<8.35)return byCross(y,crossingFlat);
  if(d<0&&y>=693&&y<=789&&a>=13.5){
   if(a>=plazaLimit(y))return false;
   return !plazaIslands.some(([py,off,len])=>Math.abs(a-off)<1.55&&Math.abs(y-py)<len/2+.52);
  }
  if(a>13.5||atJunction(y,1.8)&&(a<8.88||a>12.94))return false;
+ if(s<0&&x<westFrontageX(y)+.68)return false; // B's projecting shop glazing.
  if(s<0&&y>-128&&y<335&&a>12.18)return false; // Close residential gables.
  if(a<10.4&&hasStop(y,s,4.4))return false;
  if(a<10.12&&trees.some(([v,t])=>s===t&&Math.abs(y-v)<1.18))return false;
@@ -121,13 +150,16 @@ function batches(parent,finish){
   ink.set(c);
   const target=materials&&(c===paving||c===0xb2aa9a||c===0xb8ae99?b.paving:
    c===0x484e50||c===0x444949?b.road:null);
+  // A sloped panel needs the same four heights in the textured and fallback
+  // paths, including its side faces. A scalar still describes a flat polygon.
+  const height=i=>Array.isArray(z)?z[i]:z;
   for(const tri of triangles)for(const i of tri){
-   if(target)target.push(p[i][0],z,-p[i][1]);else add(i,z);
+   if(target)target.push(p[i][0],height(i),-p[i][1]);else add(i,height(i));
   }
   if(!floor)return;
   for(let i=0;i<p.length;i++){
    const j=(i+1)%p.length;
-   add(i,-.025);add(j,-.025);add(j,z);add(j,z);add(i,z);add(i,-.025);
+   add(i,-.025);add(j,-.025);add(j,height(j));add(j,height(j));add(i,height(i));add(i,-.025);
   }
  }
  function flush(){
@@ -185,22 +217,49 @@ const cream=0xe1d7bc,paving=0xb6ad9d,frame=0x395355,
 function buildStreet({box,face,sign}){
  // Ribbon endpoints have vertical (x constant at a given y) cross sections,
  // so B and D can meet the road exactly even though its bearing changes.
- const bounds=[start,end,...axis.slice(1,-1).map(v=>v[1]),
-  ...junctions.flatMap(([y,w])=>[y-w,y+w]),...crosses.flatMap(y=>[y-2.8,y+2.8]),
+ // Move the western guide strip away from the projecting shop windows.
+ const guide=y=>Math.min(11.555,commerceCenterX(y)-westFrontageX(y)-1.12);
+ const bounds=[start,end,-146,-143.3,-138.5,-132,-126.7,...axis.slice(1,-1).map(v=>v[1]),
+  ...junctions.flatMap(([y,w])=>[y-w-rampRun,y-w,y+w,y+w+rampRun]),
+  ...crosses.flatMap(y=>[y-crossingHalf,y-crossingFlat,y+crossingFlat,y+crossingHalf]),
   ...Array.from({length:6},(_,i)=>i*150)].sort((a,b)=>a-b);
  for(let i=1;i<bounds.length;i++){
   const a=bounds[i-1],b=bounds[i],y=(a+b)/2;
   if(b-a<.01)continue;
   const band=(l,r,h,c,solid=false)=>face([at(a,l),at(a,r),at(b,r),at(b,l)],h,c,solid);
-  const turning=atJunction(y,0), crossing=byCross(y,2.8);
-  band(-8,8,.003,0x484e50);
+  const turning=atJunction(y,0), approach=atJunction(y,rampRun),crossing=byCross(y,crossingHalf);
+  band(-8,8,roadTop,0x484e50);
   if(y<813)band(-190,158,-.053,0x83936a);
   for(const s of [-1,1]){
    if(turning)continue;
-   band(8*s,13.8*s,.103,paving,true);
-   if(!crossing){
+   if(crossing){
+    // Cross-street ramps descend towards the road, but retain a level lane
+    // behind them for people walking straight along Shijia Road.
+    if(byCross(y,crossingFlat)){
+     band(8*s,(8+rampRun)*s,[roadTop,walkTop,walkTop,roadTop],paving,true);
+    }else{
+     // Two triangular flares meet on the diagonal from the toe to the top.
+     // Without them the inner edge of the through sidewalk ends in a step.
+     const [toe,top]=byCross(a,crossingFlat+.001)?[a,b]:[b,a];
+     const p=at(toe,8*s),q=at(top,(8+rampRun)*s);
+     for(const side of [at(toe,(8+rampRun)*s),at(top,8*s)])
+      face([p,side,q],[roadTop,walkTop,walkTop],paving,true);
+    }
+    band((8+rampRun)*s,13.8*s,walkTop,paving,true);
+   }else if(approach){
+    const h0=junctionHeight(a),h1=junctionHeight(b);
+    band(8*s,13.8*s,[h0,h0,h1,h1],paving,true);
+   }else{
+    band(8*s,13.8*s,walkTop,paving,true);
     band(7.93*s,8.15*s,.144,0xafa999,true);
-    band(11.38*s,11.73*s,.11,0xcaa65f);
+   }
+   if(!approach){
+    if(s<0&&a< -126.7){
+     const l=guide(a),r=guide(b);
+     face([at(a,-l-.175),at(a,-l+.175),at(b,-r+.175),at(b,-r-.175)],.11,0xcaa65f);
+    }else band(11.38*s,11.73*s,.11,0xcaa65f);
+   }
+   if(!crossing){
     band(7.45*s,7.57*s,.013,cream);
     band(.035*s,.14*s,.014,0xe7c269);
    }
@@ -213,10 +272,25 @@ function buildStreet({box,face,sign}){
   }
  }
  for(let y=start+1.7;y<end-.5;y+=2.4){
-  if(atJunction(y,2)||byCross(y,3))continue;
+  if(atJunction(y,2)||byCross(y,crossingHalf+.3))continue;
   for(const s of [-1,1])box(...at(y,10.91*s),.105,5.53,.005,.024,0x857f76,bearing(y)-Math.PI/2);
  }
+ // A ribbed warning pad and a short contrasting turn mark are illustrative
+ // navigation cues. Keep them in the existing street instance batch.
+ function warning(y,offset,across){
+  const a=bearing(y)+(across?Math.PI/2:0);
+  const [x,v]=at(y,offset);
+  box(x,v,.110,.6,.012,.62,0xcaa65f,a);
+  for(let j=-2;j<=2;j++){
+   box(x+j*.108*Math.cos(a),v+j*.108*Math.sin(a),.119,.052,.008,.52,0xe2bf73,a);
+  }
+ }
  for(const y of crosses){
+  for(const s of [-1,1]){
+   warning(y,s*9.92,true);
+   box(...at(y,10.80*s),.11,1.25,.008,.34,0xcaa65f,bearing(y)-Math.PI/2);
+   warning(y,11.555*s,true);
+  }
   for(let j=-7.5;j<8;j+=.9)box(...at(y,j),.025,4.86,.016,.44,cream,bearing(y));
   for(const s of [-1,1])box(...at(y-s*3.8,4*s),.021,6.94,.013,.33,cream,bearing(y)-Math.PI/2);
  }
@@ -228,13 +302,14 @@ function buildStreet({box,face,sign}){
   for(const [l,r] of [[-155,-14],[-14,14],[14,170]]){
    const strip=(a,b,h,c)=>face([[x+l,axisH(l)+a],[x+r,axisH(r)+a],
     [x+r,axisH(r)+b],[x+l,axisH(l)+b]],h,c);
-   strip(-w,w,.010,0x444949);
+   strip(-w,w,junctionTop,0x444949);
    if(l!==-14){
     strip(-.125,.125,.016,0xd4ba74);
     for(const s of [-1,1])strip(w*s,(w+3.5)*s,.092,paving);
    }
   }
   for(const s of [-1,1]){
+   for(const dir of [-1,1])warning(y+dir*(w+rampRun+.42),11.555*s,false);
    for(let j=-w+.4;j<w;j+=.89)box(...at(y+j,10.9*s),.024,4.76,.012,.43,cream,bearing(y+j)-Math.PI/2);
    const y0=y+s*(w+2.1),x0=commerceCenterX(y0)+s*14.36;
    box(x0,y0,2.36,.16,4.68,.16,frame);

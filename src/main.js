@@ -1,7 +1,8 @@
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
-import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute } from "./exterior-route.mjs";
+import { detailCampusFrontage } from "./exterior-walk.mjs";
+import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, commerceFloorHeight } from "./exterior-route.mjs";
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
@@ -382,6 +383,7 @@ async function load(){
    }
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
+  if(blockIndex===5&&count===48110&&!plant&&!skip)detailCampusFrontage(scene,pos,col,data.subarray(off-count*10,off));
   geo.computeVertexNormals()
   const norm=geo.getAttribute("normal").array,compact=new Int8Array(norm.length)
   for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127)
@@ -411,7 +413,7 @@ function tiles(){
   let cnt=[0,0];
   for(let m of list){
    const tx=m.elements[12], ty=-m.elements[14];
-   if(exteriorActive&&tx>=-175&&tx<=60&&ty-roadY(tx)>-25&&ty-roadY(tx)<23)continue;
+   if(exteriorActive&&tx>=-175&&tx<=116&&ty-roadY(tx)>-25&&ty-roadY(tx)<(tx>=-135&&tx<=38?28.5:23))continue;
    let d=(px-tx)**2+(py-ty)**2
    if(d>51529)continue
    let k=d>49*49?1:0;
@@ -566,7 +568,7 @@ function frame(now){
   if(ds>0){elapsed+=ds;bob=.022*sin(elapsed*6.1)}
   dirty=true
  }else bob=0
- let goal=(exteriorActive?.11:height(px,py))+1.64+bob;
+ let goal=(exteriorActive?commerceFloorHeight(px,py):height(px,py))+1.64+bob;
  if(Math.abs(eye-goal)>.001){eye+=(goal-eye)*Math.min(1,dt*15);dirty=true}
  if(dirty)draw()
 }
@@ -718,7 +720,7 @@ $('exteriorWalk').onclick=toggleExterior;$('exteriorGuide').onclick=beginExterio
 const walkCheckpoints=[
  ['北校门',...northGate,-1.80],['高级中学公交站',-54.4,roadY(-54.4)+19.15,1.15],
  ['施家南路',-284.5,-150,-.08],['大润发',-370,694,-1.24],
- ['绝味鸭脖',-424.85,1332,-.492]];
+ ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
