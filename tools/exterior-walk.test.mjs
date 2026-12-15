@@ -63,6 +63,8 @@ function floor(x,s){
 for(const s of [19,-19])assert.ok(Math.abs(floor(-123.99,s)-.11)<.001);
 for(const s of [-13,-8,-3,3,8,13]){
  assert.ok(Math.abs(floor(1,s)-.032)<.001,'actual zebra marking at '+s);
+ const stripe=new T.Raycaster(new T.Vector3(1,.35,-at(1,s)[1]),new T.Vector3(0,-1,0)).intersectObject(world)[0];
+ assert.equal(stripe.object.material.name,'北校门过街 · 磨耗白漆');
  assert.ok(Math.abs(floor(1.45,s)-.01)<.001,'road between markings at '+s);
 }
 console.log('Gate → school-side stop → bridge seam and back; crossing both ways; obstacle, physical road and batch checks passed.');
@@ -123,6 +125,27 @@ for(let i=0;i<pos.length;i+=3){
  }else if(mat===32||mat===82)assert.ok(pos[i+1]<=.81,'detached bollard cap');
 }
 assert.deepEqual(changed,{36:452*36,33:6*36,32:12*108,82:12*216});
+// The school photo supports a finish correction, not changes to any shapes.
+const finishes=[
+ [33488,188,[93,99,102]],
+ [33676,188,[15,17,16]],
+ [33864,1356,[148,155,159]],
+ [35220,188,[10,8,26]],
+ [35408,188,[133,136,131]],
+ [35596,188,[82,88,83]],
+ [35784,324,[154,158,153]],
+ [36600,12,[76,79,76]]
+];
+const editedFrontage=data.slice();editedFrontage[36600*10]++;
+const noPaint=new Uint8Array(col.length).fill(129);
+assert.ok(detailCampusFrontage(new T.Scene(),before.slice(),noPaint,editedFrontage));
+for(const [tri,sz,rgb] of finishes){
+ for(let i=tri*9;i<(tri+sz)*9;i+=3){
+  assert.deepEqual([...col.subarray(i,i+3)],rgb);
+  assert.deepEqual(pos.subarray(i,i+3),before.subarray(i,i+3),'finish-only vertex unchanged');
+  assert.deepEqual([...noPaint.subarray(i,i+3)],[129,129,129],'skip mismatched re-export');
+ }
+}
 const unexpected=before.slice();unexpected[39264*9]=0;
 const preserved=unexpected.slice();
 assert.equal(detailCampusFrontage(scene,unexpected,col,data),false);

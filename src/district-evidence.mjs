@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { MARKET_FRONT, MARKET_HALL, MARKET_SOURCE, marketPhotoModel } from './district-market.mjs';
+import { makeLiuzhouFront, LIUZHOU_FRONT_EVIDENCE } from './exterior-liuzhou-front.mjs';
 
 const material=(color,metalness=0)=>new T.MeshStandardMaterial({color,metalness,roughness:.68});
 const silver=material(0xb7bfc1,.23), grey=material(0x9b9c96), steel=material(0x72817f,.25);
@@ -7,9 +9,12 @@ const blueGrey=material(0x8eacb4), lightGlass=material(0x719498,.12), tile=mater
 const greyWall=material(0x454e4e), gold=material(0xb7984d,.14), green=material(0x5d744c);
 const ground=material(0xb5b5a5);
 const GYM=1271623043, COLLEGE=1301943858;
+export const PARK_FRONT=1388707735;
 export const verifiedPins={
  [GYM]:{title:'嘉善体育馆',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1831526.html',sub:'实拍确认：弧形挑檐、青绿玻璃带、入口宽阶；2018 年报道附图另确认白色题名墙，2025 年是否仍在原处未核。'},
  [439866471]:{title:'柳洲公园',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1832236.html',sub:'实拍确认：树荫下的暖色步道、矮绿篱和临水景观；步道与水系取地图，植被位置是估建。'},
+ [PARK_FRONT]:{title:'柳洲公园西前场',source:LIUZHOU_FRONT_EVIDENCE.sources[0].url,sub:'灰色弧铺、铭石和南支斑马线参考 2022，2025 只核实地图轮廓；仅检视，不开放新增步行。'},
+ [MARKET_FRONT]:{title:'施家路农贸市场',source:MARKET_SOURCE,sub:'2022 年外景核实绿底市场横招、浅灰板缝和凹进门面，2025 门面未核；不新增步行入口。'},
  [COLLEGE]:{title:'柳洲书院',source:'https://www.sohu.com/a/872219132_121124007',sub:'2025 年 3 月启用照：灰瓦主楼、层间白线、上层格窗、斜挑门廊。具体开间与尺度估算。'},
 };
 const box=(w,h,d,m)=>new T.Mesh(new T.BoxGeometry(w,h,d),m);
@@ -162,6 +167,8 @@ function academy(g,p){
  return g;
 }
 export function photoModel(id,p,h){
+ if(id===PARK_FRONT)return makeLiuzhouFront(null);
+ if(id===MARKET_FRONT||id===MARKET_HALL)return marketPhotoModel(id,p,h);
  const g=new T.Group();
  if(id===GYM)return stadium(g,p,h);
  if(id===COLLEGE)return academy(g,p);

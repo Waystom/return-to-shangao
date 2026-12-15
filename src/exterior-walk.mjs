@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeSouthAcademy,southShelterBlocks} from './exterior-south-academy.mjs';
 
 // Approximate Dec 2022 gate/stop scene. The shelter, separate information panel,
 // brick piers, diagonal railings and divided crossing are visual references;
@@ -86,12 +87,38 @@ function schoolName(scene){
  sign.receiveShadow=true;sign.name='北校门 · 六块校名铭牌';scene.add(sign);
 }
 
+// School-supplied north-gate exterior published by Jiaxing Daily July 2024:
+// https://finance.sina.com.cn/jjxw/2024-07-08/doc-inccknzv8519745.shtml (photo 4)
+// The round booth reads as grey metal/stone, not beige, and the screen
+// coping is dark grey in the Jan 2024 close-up. Leave lettering, geometry
+// and window/lamp behavior alone. Verify the legacy faces before recolouring.
+function finishNorthGate(col,faces){
+ if(faces.length!==481100)return;
+ const regions=[
+  [33488,188,33,[-11598,-80286,0],[93,99,102]], // booth skirt
+  [33676,188,89,[-11678,-80384,1170],[15,17,16]], // glass tint only
+  [33864,1356,5,[-10334,-82315,1170],[148,155,159]], // silver frames
+  [35220,188,50,[-11552,-80230,4150],[10,8,26]], // muted indigo fascia
+  [35408,188,94,[-11363,-80000,5088],[133,136,131]], // eaves
+  [35596,188,33,[-11294,-79916,5735],[82,88,83]], // roof edge
+  [35784,324,115,[-10292,-82304,5212],[154,158,153]], // roof
+  [36600,12,74,[7687,-79375,2573],[76,79,76]] // low screen stone coping
+ ];
+ for(const [start,count,mat,xyz] of regions){
+  if(xyz.some((v,j)=>faces[start*10+j]!==v))return;
+  for(let i=start;i<start+count;i++)if(faces[10*i+9]!==mat)return;
+ }
+ for(const [start,count,,,rgb] of regions)
+  for(let i=start*9;i<(start+count)*9;i+=3)col.set(rgb,i);
+}
+
 // https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1
 // Jan 2024 alumni photo: silver plaques, clipped red hedge and short silver
 // bollards with two reflective bands. Adapt only the original gate primitives,
 // after collision extraction. The unmodified binary remains the source of truth.
 export function detailCampusFrontage(scene,pos,col,faces){
  if(!rakeCampusPickets(pos))return false;
+ finishNorthGate(col,faces);
  for(let i=0;i<pos.length;i+=3){
   const x=pos[i],h=pos[i+1],d=pos[i+2]+wallY(x);
   if(x< -10||x>24)continue;
@@ -226,7 +253,7 @@ export function exteriorPositionAllowed(x,y){
   }
   return true;
  }
- if(s< -16.9&&s> -22.45)return !hitsRow(oppositeTrees,x,s,-21.73,.52);
+ if(s< -16.9&&s> -22.45)return !hitsRow(oppositeTrees,x,s,-21.73,.52)&&!southShelterBlocks(x,y);
  // Zebra stripes run due north/south, not perpendicular to the oblique road.
  // Leave a continuous channel at x=1 through the two offset median rails.
  const dx=x-crossX;
@@ -249,6 +276,8 @@ export function exteriorLocation(x,y){
  const s=y-roadY(x);
  if(Math.abs(x-schoolStopX)<8&&s>16.9&&s<24)return '人民大道 · 高级中学公交站';
  if(Math.abs(s)<=16.9)return '人民大道 · 斑马线';
+ if(s< -16.9&&x>=-32.5&&x<=-22)return '人民大道 · 对向高级中学站（南侧）';
+ if(s< -16.9&&x>=-56&&x< -32.5)return '人民大道 · 柳洲书院临街步道';
  if(x>-18.1&&x<23.5&&s>22.45)return '北校门 · 门前广场';
  if(Math.abs(x)<10&&s>16.9)return '北校门 · 校外';
  return s<0?'人民大道 · 校门对面':'人民大道 · 校侧人行道';
@@ -257,10 +286,12 @@ export function exteriorLocation(x,y){
 // Deterministic, locally drawn finishes. No street-view photographs, advertising,
 // personal data or synthetic route numbers are embedded in the preview.
 export function exteriorFinish(kind,length=(dressingEnd-west)*run){
- const m=new T.MeshStandardMaterial({roughness:.9});
+ const crossing=kind==='crossing';
+ const m=new T.MeshStandardMaterial({roughness:crossing?.97:.9});
+ if(crossing)m.name='北校门过街 · 磨耗白漆';
  if(typeof document==='undefined')return m;
- const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),paving=kind==='paving',brick=kind==='brick',gate=kind==='gate';
+ const c=document.createElement('canvas');c.width=c.height=crossing?256:512;
+ const g=c.getContext('2d'),paving=kind==='paving',brick=kind==='brick',gate=kind==='gate',size=c.width;
  const tile=(w,h)=>{
   g.fillStyle=brick?'#b2a798':'#898986';g.fillRect(0,0,512,512);
   for(let j=0;j<512/h;j++)for(let i=-1;i<512/w;i++){
@@ -274,7 +305,17 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  };
  if(brick)tile(256,32);
  else if(paving)tile(128,64);
- else {g.fillStyle=gate?'#8f8b82':'#46494c';g.fillRect(0,0,512,512)}
+ else {g.fillStyle=gate?'#8f8b82':crossing?'#e3dfd7':'#46494c';g.fillRect(0,0,size,size)}
+ if(crossing){
+  // A low-contrast approximation of worn paint, not a sampled photograph.
+  // Don't change the stripe widths, endpoints or the walkable crossing.
+  let salt=195;const rand=()=>((salt=salt*16807%2147483647)/2147483647);
+  for(let i=0;i<2800;i++){
+   const px=rand()*size,py=rand()*size;
+   g.fillStyle=px<10||px>size-10?'rgba(78,76,70,.55)':'rgba(82,78,71,.27)';
+   g.fillRect(px,py,.8+2.4*rand(),.65+2*rand());
+  }
+ }
  if(gate){
   // Fine, exposed aggregate rather than repeated rectangular paver joints.
   let salt=814;const rand=()=>((salt=salt*16807%2147483647)/2147483647);
@@ -284,7 +325,7 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
    g.fillRect(rand()*512,rand()*512,w,w*.78);
   }
  }
- const pixels=g.getImageData(0,0,512,512);let seed=17;
+ const pixels=g.getImageData(0,0,size,size);let seed=17;
  for(let i=0;i<pixels.data.length;i+=4){
   seed=(seed*16807)%2147483647;
   const n=(seed/2147483647-.5)*(brick||paving?20:31);
@@ -293,7 +334,8 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  g.putImageData(pixels,0,0);
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;
  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
- if(!brick)t.repeat.set(length/(paving?2.4:5),paving?2.8:2.94);
+ if(crossing)t.repeat.set(1,7);
+ else if(!brick)t.repeat.set(length/(paving?2.4:5),paving?2.8:2.94);
  m.map=t;return m;
 }
 function nameplate(world,x,s,h,angle,w,side=false){
@@ -316,7 +358,7 @@ function nameplate(world,x,s,h,angle,w,side=false){
 }
 export function makeExterior(scene,veget=[]){
  const world=new T.Group();world.visible=false;world.name='人民大道 · 北校门至高级中学站';
- world.userData.reference='2022-12 站棚、围墙与过街形式，2024-01 东侧校名照壁、柱灯与路桩；位置尺寸与 2025 延续性为估建';
+ world.userData.reference='2022-12 站棚、围墙与过街形式，2024-01 东侧照壁、柱灯和路桩，2024-07 报道校方供图补充岗亭与斑马线外观；位置尺寸与 2025 延续性为估建';
  const metal=0x29383c,steel=0x9aa5a5,white=0xece8db,stone=0xa49c8f,leaf=0x455e32;
  const pavement=exteriorFinish('paving'),asphalt=exteriorFinish('road');
  const solid=new T.MeshStandardMaterial({roughness:.86});
@@ -380,9 +422,10 @@ export function makeExterior(scene,veget=[]){
   }
  }
  strip(-2.65,4.65,0,3,.01,.18,0x8c8b82);
+ const crossingPaint=exteriorFinish('crossing');
  for(let i=-3;i<=3;i++){
   const x=crossX+i*.91;
-  for(const dir of [-1,1])strip(x-.25,x+.25,dir*8.94,14.25,.032,.021,white);
+  for(const dir of [-1,1])strip(x-.25,x+.25,dir*8.94,14.25,.032,.021,0xffffff,crossingPaint);
  }
  for(const dir of [-1,1]){
   const a=crossX+dir*.94,b=crossX+dir*3.56,s=-dir*.94;
@@ -558,5 +601,6 @@ export function makeExterior(scene,veget=[]){
   parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))});
   mesh.receiveShadow=true;mesh.castShadow=material!==glass;world.add(mesh);
  }
+ makeSouthAcademy(world);
  scene.add(world);return world;
 }

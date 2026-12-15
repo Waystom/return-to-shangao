@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { photoModel,verifiedPins,parkPlanting } from './district-evidence.mjs';
+import { photoModel,verifiedPins,parkPlanting,PARK_FRONT } from './district-evidence.mjs';
+import { MARKET_FRONT } from './district-market.mjs';
+import { LIUZHOU_FRONT_VIEWS } from './exterior-liuzhou-front.mjs';
 
 const palette=[0xa5a9ad,0xa19788,0xb59a85,0xb2b9b6,0xc5ab91];
 const mat=palette.map(color=>new T.MeshStandardMaterial({color,roughness:.84}));
@@ -184,7 +186,7 @@ export function district(scene,data,base,baked){
   if(myEpoch===epoch&&current.some(k=>pending.has(k)))setTimeout(()=>{if(myEpoch===epoch)void fetchWanted(myEpoch);},80);
  }
  function select(m,pin,p){
-  mode=m;facade=false;document.querySelector('#districtFacade').hidden=m!=='point';document.querySelector('#districtFacade').setAttribute('aria-pressed','false');selected=pin?.id??m;target=p??pin?.center??data.center;angle=pin?.id===1271623043 ? 3.16 : pin?.id===1301943858 ? .14 : .25;
+  mode=m;facade=false;document.querySelector('#districtFacade').hidden=m!=='point';document.querySelector('#districtFacade').setAttribute('aria-pressed','false');selected=pin?.id??m;target=p??pin?.center??data.center;angle=pin?.id===1271623043 ? 3.16 : pin?.id===1301943858 ? .14 : pin?.id===MARKET_FRONT ? 1.717 : pin?.id===PARK_FRONT ? -Math.PI/2 : .25;
   current=mode==='point'&&Math.hypot(target[0]-cx,target[1]-cy)<=data.detailRadius?wanted(target):[];
   const mine=++epoch;
   const observation=pin&&verifiedPins[pin.id];ref.hidden=!observation;if(observation)ref.href=observation.source;
@@ -198,6 +200,8 @@ export function district(scene,data,base,baked){
   b.onclick=()=>select(m,p);labels.append(b);
  }
  button('3 公里全景','wide');button('1.5 公里内圈','near');for(const pin of data.pins)button(pin.name,'point',pin);
+ if(!data.pins.some(p=>p.id===MARKET_FRONT))button('施家路农贸市场','point',{id:MARKET_FRONT,name:'施家路农贸市场',center:[-450.15,1465.94],kind:2});
+ if(!data.pins.some(p=>p.id===PARK_FRONT))button('柳洲公园西前场','point',{id:PARK_FRONT,name:'柳洲公园西前场',center:[124,-81],kind:5});
  select('wide');
  return {
   onChange(fn){refresh=fn},
@@ -215,15 +219,22 @@ export function district(scene,data,base,baked){
   render(renderer){
    viewer.aspect=renderer.domElement.width/renderer.domElement.height;
    const d=(mode==='point'?440:mode==='near'?3850:7400)*Math.max(1,.79/viewer.aspect);
-   viewer.near=mode==='point'?32:240;viewer.far=d*2.5;
+   const inspectPark=facade&&selected===PARK_FRONT;
+   viewer.near=inspectPark?.36:mode==='point'?32:240;viewer.far=d*2.5;
    const ww=renderer.domElement.width,hh=renderer.domElement.height;
    if(ww/hh>=1.39&&mode!=='point')viewer.setViewOffset(ww,hh,-ww*.12,hh*.075,ww,hh);
    else viewer.clearViewOffset();
    viewer.updateProjectionMatrix();
-   const photoReach=selected===1271623043?172:selected===1301943858?85:185;
+   const photoReach=selected===1271623043?172:selected===1301943858?85:selected===MARKET_FRONT?65:185;
    const reach=facade?Math.min(photoReach,d*.42):d*.47;
-   viewer.position.set(target[0]+Math.sin(angle)*reach,facade?(selected===1271623043?15:selected===1301943858?20:28):d*.87,-target[1]+Math.cos(angle)*reach);
+   viewer.position.set(target[0]+Math.sin(angle)*reach,facade?(selected===1271623043?15:selected===1301943858?20:selected===MARKET_FRONT?13:28):d*.87,-target[1]+Math.cos(angle)*reach);
    viewer.lookAt(target[0],facade?8:0,-target[1]);
+   if(inspectPark){
+    const {eye,target:look}=LIUZHOU_FRONT_VIEWS[2];
+    const delta=angle+Math.PI/2,dx=eye[0]-look[0],dy=eye[1]-look[1];
+    viewer.position.set(look[0]+dx*Math.cos(delta)+dy*Math.sin(delta),eye[2],-(look[1]+dy*Math.cos(delta)-dx*Math.sin(delta)));
+    viewer.lookAt(look[0],look[2],-look[1]);
+   }
    const fog=scene.fog,bg=scene.background;
    scene.fog=null;scene.background=new T.Color(0xe4e9de);
    try{renderer.setRenderTarget(null);renderer.render(scene,viewer)}finally{scene.fog=fog;scene.background=bg;}
