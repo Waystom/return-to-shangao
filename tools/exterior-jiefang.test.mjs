@@ -36,6 +36,10 @@ assert.match(exteriorRouteLocation(-556.4,jiefangY(-556.4)+8.12),/北棚估建/)
 assert.match(exteriorRouteLocation(-508.8,jiefangY(-508.8)-8.12),/永安里公交站/);
 assert.match(exteriorRouteLocation(-556.4,jiefangY(-556.4)+8.12),/永安里公交站/);
 assert.match(exteriorRouteLocation(-725,jiefangY(-725)-8.12),/日晖桥港桥段/);
+assert.equal(evidence.roadBridge.capture,'2022-12');
+assert.deepEqual(evidence.roadBridge.span,[-746.6,-692.2]);
+assert.notEqual(evidence.roadBridge.north.pano,evidence.roadBridge.south.pano);
+
 assert.ok(paths.flat().every(([x,y])=>Math.hypot(x+17,y-111)<1500));
 assert.equal(evidence.shops.length,4);
 assert.ok(evidence.shops.every(s=>s.edited<='2025-06-30'));
@@ -122,6 +126,33 @@ for(const [x,y] of [[-721,1306],[-724,1267],[-722,1320]]){
  assert.ok(!exteriorAllowed(x,y));
  assert.ok(Math.abs(ray(x,y,[mesh])+1.18)<.003);
 }
+let publicBridgeRays=0;
+const railRay=new T.Raycaster(undefined,undefined,0,.86);
+for(const side of [-1,1]){
+ let holes=0,bars=0;
+ for(let x=-746.21;x<-692.55;x+=.063){
+  const y=jiefangY(x);
+  for(const d of [6.812,7.21,8.15,9.415]){
+   assert.ok(jiefangAllowed(x,y+side*d),'historic bridge path lost '+[x,y,d]);
+   const h=ray(x,y+side*d,[mesh]);
+   assert.ok(h>.1549&&h<.1642,'historic bridge pavement fragmented '+[x,y,d,h]);
+   publicBridgeRays++;
+  }
+  assert.ok(!jiefangAllowed(x,y+side*6.51),'yellow kerb opened unexpected movement');
+  assert.ok(Math.abs(ray(x,y+side*6.55,[mesh])-.1715)<.0002,
+    'yellow edge is not a continuous curb skin '+x);
+  const yy=y+side*9.12;
+  railRay.set(new T.Vector3(x,.645,-yy),new T.Vector3(0,0,-side));
+  const hit=railRay.intersectObject(seg,true)[0];
+  if(!hit)holes++;
+  else {assert.ok(hit.distance>.47,'bar extends into footway');bars++;}
+  railRay.set(new T.Vector3(x,1.058,-yy),new T.Vector3(0,0,-side));
+  const handrail=railRay.intersectObject(seg,true)[0];
+  assert.ok(handrail&&handrail.distance>.47,'missing cap at '+[x,y,side]);
+ }
+ assert.ok(holes>410&&bars>120,'both true gaps and upright frames render: '+[side,holes,bars]);
+}
+console.log(publicBridgeRays+' historic road bridge paving rays, paired rail through-slots and continuous yellow edge; no access change.');
 assert.ok(!exteriorAllowed(-740,jiefangY(-740))); // no advertised pedestrian access to traffic
 assert.ok(!exteriorAllowed(-774,jiefangY(-774)-8.12)); // estimated continuation is visual only
 assert.ok(!exteriorAllowed(-617,1318)); // building, no playable interior
@@ -141,7 +172,7 @@ seg.traverse(o=>{
   assert.ok(!b||b.array.every(Number.isFinite));
  }
 });
-assert.ok(instances<700&&draws<=3&&tri<12500,'west wing exceeds mesh budget: '+[instances,draws,tri]);
+assert.ok(instances<700&&draws<=3&&tri<14050,'west wing exceeds mesh budget (including dated bridge pavers): '+[instances,draws,tri]);
 
 const document0=globalThis.document;
 let lg;

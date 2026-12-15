@@ -158,15 +158,26 @@ export function detailCampusFrontage(scene,pos,col,faces){
 // Keep the original surface, material, winding and all other triangles.
 export function tilePaintEdges(geo,blockIndex,data){
  const strips=[];
- function quad(tri,a,b,c,d,material,alongAB){
+ function quad(tri,a,b,c,d,material,alongAB,axis=1){
   const raw=[...a,...b,...c,material,...a,...c,...d,material];
   if(raw.some((x,i)=>x!==data[tri*10+i]))return false;
-  // Ensure the records really describe a rectangle along the world Y axis.
-  const len=Math.abs(a[1]-(alongAB?b:c)[1]);
-  strips.push([tri,Math.ceil(len/6000),alongAB]);
+  // Ensure the records really describe a rectangle along the selected world axis.
+  const len=Math.abs(a[axis]-(alongAB?b:c)[axis]);
+  strips.push([tri,Math.ceil(len/6000),alongAB,axis===0?0:2]);
   return true;
  }
- if(blockIndex===37&&data.length===2495160){
+ if(blockIndex===12&&data.length===689840){
+  // The six 57 m long painted strips have only 5 mm thick side faces.
+  // Check their original rectangle and material; preserve the two end caps.
+  for(const [base,lo,hi] of [[52760,-32638,-32522],[52784,-20428,-20312],[52808,-29059,-28942],
+                            [63436,8362,8478],[63460,20572,20688],[63484,11942,12058]]){
+   const x=-108500,r=-51500,z=113,h=118;
+   if(!quad(base,[x,hi,z],[r,hi,z],[r,lo,z],[x,lo,z],28,true,0)||
+      !quad(base+2,[x,lo,h],[r,lo,h],[r,hi,h],[x,hi,h],28,true,0)||
+      !quad(base+4,[x,lo,z],[r,lo,z],[r,lo,h],[x,lo,h],28,true,0)||
+      !quad(base+8,[r,hi,z],[x,hi,z],[x,hi,h],[r,hi,h],28,true,0))return false;
+  }
+ }else if(blockIndex===37&&data.length===2495160){
   // East-side double yellow, x≈98 m. Two 606 m strips, each 8 mm
   // tall; top/bottom plus two long sides, with the small end caps intact.
   for(const [base,x] of [[84768,97740],[84780,98140]]){
@@ -192,19 +203,19 @@ export function tilePaintEdges(geo,blockIndex,data){
   const dst=new src.constructor(src.length+extra*size);
   dst.set(src);
   let tail=src.length;
-  for(const [tri,n,alongAB] of strips){
-   const start=3*tri*size,a=src[start+2],b=src[start+(alongAB?5:8)];
+  for(const [tri,n,alongAB,axis] of strips){
+   const start=3*tri*size,a=src[start+axis],b=src[start+axis+(alongAB?3:6)];
    for(let j=0;j<n;j++){
     const offset=j?tail:start;
     if(j){dst.set(src.subarray(start,start+6*size),offset);tail+=6*size}
     if(key!=='position')continue;
     const left=a+(b-a)*j/n,right=a+(b-a)*(j+1)/n;
     if(alongAB){
-     dst[offset+2]=dst[offset+11]=dst[offset+17]=left;
-     dst[offset+5]=dst[offset+8]=dst[offset+14]=right;
+     dst[offset+axis]=dst[offset+axis+9]=dst[offset+axis+15]=left;
+     dst[offset+axis+3]=dst[offset+axis+6]=dst[offset+axis+12]=right;
     }else{
-     dst[offset+2]=dst[offset+5]=dst[offset+11]=left;
-     dst[offset+8]=dst[offset+14]=dst[offset+17]=right;
+     dst[offset+axis]=dst[offset+axis+3]=dst[offset+axis+9]=left;
+     dst[offset+axis+6]=dst[offset+axis+12]=dst[offset+axis+15]=right;
     }
    }
   }

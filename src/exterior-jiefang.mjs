@@ -1,3 +1,4 @@
+import {JIEFANG_ROAD_BRIDGE,jiefangRoadBridgeSkin} from './exterior-jiefang-bridge.mjs';
 /*
  * 解放东路西翼：施家路口 → 永安里双向公交站 → 日晖桥港跨河桥西侧。
  * Geometry traces © OpenStreetMap contributors, ODbL 1.0:
@@ -9,6 +10,7 @@ export const JIEFANG_EVIDENCE={
   junctionNodes:[12534072601,2178676054],bridgeNodes:[[12534066600,12534066598],[7730581275,7730581276]],
   street:'解放东路',terminus:null,confidence:'分向道路中心线与桥位来自地图；人行带及桥西可走端点是模拟范围。'},
  water:{name:'日晖桥港',way:1318322333,edited:'2025-03-19',outline:1110088684,outlineEdited:'2025-05-15',bridgeName:null},
+ roadBridge:JIEFANG_ROAD_BRIDGE,
  bus:{name:'永安里',platforms:[11888735756,11888735757],rear:[[-556.4,1309.3],[-508.8,1297.7]],
   stopPositions:[11888735755,11888735754],edited:'2025-05-19',
   southShelter:{platform:11888735757,capture:'2020-03',
@@ -23,7 +25,7 @@ export const JIEFANG_EVIDENCE={
    .map(x=>'https://pic3.ajkimg.com/wuba/'+x+'/400x300.jpg'),
   capture:null,blockMatch:null,
   confidence:'永安里照片可辨认淡青灰和砖红的多层住宅、外凸旧防护网和分段窗格，非逐栋对齐或 2025 年实拍。'},
- estimates:'模型仅开放两侧人行带，不新增车道横穿，也不开放住宅小区或推测未画街段。桥栏、站台、楼高、站位尺寸及未注明实拍的立面为估建。'
+ estimates:'模型仅开放两侧人行带，不新增车道横穿，也不开放住宅小区或推测未画街段。跨港公路桥两侧栏与铺面参考 2022 年街景；构造尺寸、站台、楼高和未注明实拍的立面为估建。'
 };
 // Each direction, interpolated along its own mapped vertices. At the existing
 // intersection seam, the original model's local approximation still applies.
@@ -56,7 +58,7 @@ export function jiefangAllowed(x,y){
 }
 export function jiefangLocation(x,y){
  if(x< -761)return '解放东路 · 日晖桥港西岸（本段尽头）';
- if(endBridge(x))return '解放东路 · 日晖桥港桥段（桥型估建）';
+ if(endBridge(x))return '解放东路 · 日晖桥港桥段';
  if(y<jiefangY(x)&&Math.abs(x+508.8)<13)return '解放东路 · 永安里公交站（南棚参考 2020 街景）';
  if(y>jiefangY(x)&&Math.abs(x+556.4)<13)return '解放东路 · 永安里公交站（北棚估建）';
  return '解放东路西段 · 永安里沿街（局部估建）';
@@ -93,24 +95,12 @@ function street({face,polygon,box,span,sign,tree}){
   strip(-inner,inner,.134,road,bridge?-.7:null);
   for(const s of [-1,1]){
    strip(s*inner,s*outer,.155,0xb1aea3,bridge?-.68:-.15);
-   strip(s*inner,s*(inner+.21),.169,stone,.105);
+   strip(s*inner,s*(inner+.21),.169,bridge?0xc7a756:stone,.105);
    strip(s*(outer-.44),s*(outer-.35),.164,0x9e9385);
    strip(s*(inner-.34),s*(inner-.22),.141,cream);
-   if(!bridge)continue;
-   const p=axis(a,s*(outer-.18)),q=axis(b,s*(outer-.18));
-   span(p,q,.37,.38,.44,0xa8a293);
-   span(p,q,.63,.105,.117,rail);
-   span(p,q,.93,.144,.106,rail);
-   span(p,q,1.24,.213,.157,0xbfb8a4);
-   for(let k=a+.9;k<=b;k+=2.5){
-    box(...axis(k,s*(outer-.18)),.88,.17,.20,.92,rail,.115);
-    if(Math.floor((k+747)/2.5)%4===0){
-     box(...axis(k,s*(outer-.18)),.88,.35,.35,.98,stone,.11);
-     box(...axis(k,s*(outer-.18)),1.41,.43,.41,.11,cream,.11);
-    }
-   }
   }
  }
+ jiefangRoadBridgeSkin({polygon,span},axis,inner,outer);
  // Make the hard-to-see corner seam walkable without allowing diagonal
  // shortcuts over the four-way crossing.
  for(const s of [-1,1]){

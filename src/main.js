@@ -390,7 +390,7 @@ async function load(){
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
   if(blockIndex===5&&count===48110&&!plant&&!skip)detailCampusFrontage(scene,pos,col,data.subarray(off-count*10,off));
-  if(!plant&&!skip&&(blockIndex===2||blockIndex===37||blockIndex===39))tilePaintEdges(geo,blockIndex,data.subarray(off-count*10,off));
+  if(!plant&&!skip&&(blockIndex===2||blockIndex===12||blockIndex===37||blockIndex===39))tilePaintEdges(geo,blockIndex,data.subarray(off-count*10,off));
   geo.computeVertexNormals()
   const norm=geo.getAttribute("normal").array,compact=new Int8Array(norm.length)
   for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127)
@@ -746,7 +746,8 @@ const walkCheckpoints=[
  ['施家南路中段',-398,1208,-1.63],
  ['罗星桥公交站（西侧）',-393.85,1163,-1.537],
  ['施家南路临街连桥',-337.39,563,-1.57],
- ['罗星桥公交站（东侧）',-408.18,1127.8,1.575]];
+ ['罗星桥公交站（东侧）',-408.18,1127.8,1.575],
+ ['大润发对街步道',-352.05654,742,-.12],['施家南路街缘',-417.9,1241.8,1.54]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

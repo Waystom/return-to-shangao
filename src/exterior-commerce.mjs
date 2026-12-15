@@ -28,6 +28,11 @@ export const commerceEvidence = {
   source:'https://map.baidu.com/poi/%E6%96%BD%E5%AE%B6%E5%8D%97%E8%B7%AF/@13463179.42,3590362.9,15z#panoid=0902450012221221115021647AI&panotype=street&heading=186&pitch=0',
   limits:'罗星路南侧独立西弧楼见于 2022 南向及反向街景，只复现北端叠格立面与灰色街缘。不把对面大润发入口或另一处银行资料套过来；尺寸、店名与 2025 延续未核。'
  },
+ eastPublicVerge:{
+  date:'2022-12',scope:[731,772],stop:11888735748,
+  pano:['0902450012221221114938752AI','0902450012221221114934439AI'],
+  note:'大润发对街既有步面与行道树灰白树干，区分前后树列；没有新增栏杆、过街或其他入口。'
+ },
  plaza: {
   title: '财富广场 · 大润发', way: 634190780, edited: '2024-11-13',
   source: 'https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3187/site/attach/0/0e749f2725d4488aafbcb84144abc717.pdf#page=6',
@@ -333,7 +338,7 @@ function buildStreet({box,face,sign}){
  const bounds=[start,end,parkPaintStart,-146,-143.3,-138.5,-132,-126.7,...axis.slice(1,-1).map(v=>v[1]),
   ...junctions.flatMap(([y,w])=>[y-w-rampRun,y-w,y+w,y+w+rampRun]),
   ...crosses.flatMap(y=>[y-crossingHalf,y-crossingFlat,y+crossingFlat,y+crossingHalf]),
-  ...Array.from({length:6},(_,i)=>i*150)].sort((a,b)=>a-b);
+  733,771,...Array.from({length:6},(_,i)=>i*150)].sort((a,b)=>a-b);
  for(let i=1;i<bounds.length;i++){
   const a=bounds[i-1],b=bounds[i],y=(a+b)/2;
   if(b-a<.01)continue;
@@ -374,6 +379,9 @@ function buildStreet({box,face,sign}){
     band(7.45*s,7.57*s,.013,cream);
     if(y<parkPaintStart)band(.035*s,.14*s,.014,0xe7c269);
    }
+   // Only the outer gray strip seen around the existing stop. No extra
+   // riser, no patch over the guidance strips or crossing approach.
+   if(s===1&&a>=733&&b<=771)band(12.02,13.40,.104,0xaaa99f);
    if(y>386&&y<800)band(13.8*s,38*s,.077,0xb2aa9a);
   }
  }
@@ -449,7 +457,11 @@ function buildStreet({box,face,sign}){
    box(x,y,1.04,.31,1.91,.31,frame);
    continue;
   }
-  box(x,y,h*.51,.35,h,.36,0x70533c,a);
+  const whiteBase=s===1&&y>=731&&y<772;
+  if(whiteBase){
+   box(x,y,.388+h*.01,.35,.776,.36,0xbdbcb0,a);
+   box(x,y,(.776+h)/2+h*.01,.35,h-.776,.36,0x70533c,a);
+  }else box(x,y,h*.51,.35,h,.36,0x70533c,a);
   for(let b=0;b<4;b++){
    const phase=2.4*b+i;
    box(x+1.22*Math.cos(phase),y+1.35*Math.sin(phase),h+.66+b*.36,1.83,2.1,1.97,
@@ -771,8 +783,12 @@ function frontage({box,face}){
  }
  for(const y of [638.5,641.2,644.2,647.4])box(...at(y,-18.7),.292,.24,.24,.24,0x8a8176,0,true);
 
- function tree(x,y,k){
-  box(x,y,2*k,.33*k,4*k,.33*k,0x785940);
+ function tree(x,y,k,whiteBase=false){
+  if(whiteBase){
+   const h=.69+.055*k;
+   box(x,y,h/2,.33*k,h,.33*k,0xbdbcb0);
+   box(x,y,2*k+h/2,.33*k,4*k-h,.33*k,0x785940);
+  }else box(x,y,2*k,.33*k,4*k,.33*k,0x785940);
   for(let i=0;i<3;i++){
    const phase=i*2.09+y;
    box(x+Math.sin(phase)*k,y+Math.cos(phase)*k,(3.9+i*.6)*k,
@@ -804,7 +820,7 @@ function frontage({box,face}){
   for(let y=y0+3;y<y1-3;y+=2.8)box(...at(y,24),.065,.091,.013,5.4,cream,bearing(y));
  }
  for(let y=694;y<=808;y+=8.2){
-  tree(...at(y,18.1),1.16+.32*Math.sin(y));
+  tree(...at(y,18.1),1.16+.32*Math.sin(y),y>=733&&y<771);
   tree(...at(y,28),1.33);
  }
  // The west-facing historical frames show a gray service apron, followed
