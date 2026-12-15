@@ -117,6 +117,7 @@ export function makeEastPublic(scene,{finish,frontGroup}={}){
    const area=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]);
    quad(...(area>0?p:p.slice().reverse()));
   }
+  face.vertical=quad;
   surfaces.push(()=>{
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -147,6 +148,10 @@ export function makeEastPublic(scene,{finish,frontGroup}={}){
   if(b<CORNER){
    panel(curb,a,b,[ia-.09,ia+.21],[ib-.09,ib+.21],.135,.135);
    panel(curb,a,b,[northInner(a)-.05,northInner(a)+.25],[northInner(b)-.05,northInner(b)+.25],.135,.135);
+   // Close the road-facing edge underneath the existing cap. It previously
+   // left the backdrop visible from eye level, although the floor was intact.
+   const na=northInner(a)-.05,nb=northInner(b)-.05;
+   curb.vertical([a,na,.010],[b,nb,.010],[b,nb,.135],[a,na,.135]);
    panel(curb,a,b,[oldAxis(a)-1.5,oldAxis(a)+1.5],[oldAxis(b)-1.5,oldAxis(b)+1.5],.14,.14);
    panel(grass,a,b,[oldAxis(a)-1.24,oldAxis(a)+1.24],[oldAxis(b)-1.24,oldAxis(b)+1.24],.225,.225);
   }

@@ -1,3 +1,4 @@
+import {MIDDLE_SHOPFRONT,middleShopUpper,middleShopVerge,middleShopFrontage} from './exterior-middle-shopfront.mjs';
 import {leanNorthCoversPaint,leanNorthPaint,leanNorthVerge,leanNorthSkin} from './exterior-lean-north.mjs';
 import {violetWays,buildVioletFrontage,violetSuppressRoadTree} from './exterior-ziwei.mjs';
 import {cutMarketBackdrop,makeMarketLinkGeometry,attachMarketLinkBuildings} from './exterior-market-link.mjs';
@@ -20,7 +21,7 @@ const axis=[[-365.3,748.1],[-381.3,897.6],[-386.4,966.2],[-387.8,983.5],
 const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
- rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
+ middle:MIDDLE_SHOPFRONT,rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
  park:{name:'康济滨河公园',ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
   completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154',
@@ -334,7 +335,7 @@ function avenue(b){
  }
  kangjiPaving(b,cx,inner,outer,bridgeStart,966.2);
  historicTurn(b,cx,inner);
- leanNorthPaint(b,cx);leanNorthVerge(b,cx,outer);
+ leanNorthPaint(b,cx);leanNorthVerge(b,cx,outer);middleShopVerge(b,cx,outer);
  const stop=y=>Math.abs(y-990)<4 || Math.abs(y-jY)<16;
  for(let y=899;y<1388;y+=2.65){
   if(stop(y))continue;
@@ -426,6 +427,7 @@ function building(b,id,p){
    box(x+u*along+v*out,y+v*along-u*out,up,w,deep,t,color,yaw);
   }
   if(leanNorthSkin(b,id,i,p[i],p[(i+1)%p.length],levels,roof))continue;
+  if(middleShopUpper(b,id,i,local,L,roof,levels))continue;
   const facing=fronts[id]?.[i];
   const n=Math.max(1,Math.floor(L/4.2));
   const step=L/n;
@@ -512,7 +514,7 @@ export function makeEndpoint(scene,g=new T.Group()){
   if(ENDPOINT_EVIDENCE.park.ways.includes(+id))continue;
   if(!violetWays.includes(+id))building(p[0][1]<1190?center:north,+id,p);
  }
- buildVioletFrontage(center,cx,plans);
+ buildVioletFrontage(center,cx,plans);middleShopFrontage(north,cx);
  for(const stage of [park,road,center,north])stage.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.

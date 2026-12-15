@@ -21,6 +21,9 @@ export const westEvidence = {
   sportsSouth:{groundDate:'2022-12',groundViews:['0902450012221221140335792AI','0902450012221221140334261AI'],
     buildingViews:['0902450012221221140331651AI','0902450012221221140333214AI'],photo:'https://tidenews.com.cn/news.html?id=3107117',published:'2025-04-23',way:1301943860,
     limits:'铺装与树池参考 2022 街景；南题字墙、低附房形制参考 2025 报道；尺寸、精确位置、店名与内场均未核。'},
+  retailCorner:{way:1301941124,date:'2022-12',earlier:'2020-03',
+    views:['0902450012221221163349041AI','0902450012221221115217846AI','0902450012221221115220347AI','0902450012200325165724930HC'],
+    limits:'折角立面、上部退台有 2020 与 2022 年影像互证。底层淡黄横带见于 2022；具体尺寸、商户、室内及 2025 年状态未核。'},
   uncertainty: '道路、跨河段和楼体轮廓参考 OSM；北桥栏与南街边铺地参考 2022 年影像。体育中心南前场和附房有 2025 年报道照片，尺寸与退线均是估建。南桥栏、球场内景和围网未核实。蓝色指路牌只作游戏导航。'
 };
 const seam=-124, exitY=-150, bridgeW=-143.3, bridgeE=-94.55;
@@ -547,7 +550,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     group.add(mesh);
   }
   if(includeBuildings){
-    shell(club,5.15,0xdbd8cb);shell(retail,13,0xb19a82);
+    shell(club,5.15,0xdbd8cb);
     const a=club[6],b=club[7],yaw=angle(a,b),len=dist(a,b);
     const atFront=(u,v)=>{const [x,y]=mix2(a,b,u);return [x-v*Math.sin(yaw),y+v*Math.cos(yaw)]};
     const footprint=(u,v)=>mix2(mix2(a,b,u),mix2(club[5],club[0],u),v);
@@ -587,29 +590,96 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       const q=mix2(ea,eb,(i+.3)/9);box([q[0]+.083,q[1]],2.72,2.60,.147,2.29,0x4d6764,ey);
     }
   }
-  // Clockwise mapped edges: outwards is on the left. Signs and bay spacing unverified.
-  function frontage(a,b,h,isClub) {
-    const yaw=angle(a,b),len=dist(a,b);
-    const offset=(u,v)=>{const [x,y]=mix2(a,b,u);return [x-v*Math.sin(yaw),y+v*Math.cos(yaw)]};
-    const bays=Math.max(1,Math.round(len/(isClub?4.1:3.75)));
-    for(let i=0;i<bays;i++) {
-      const t=(i+.5)/bays;
-      box(offset(t,.17),1.74,len/bays-.24,.16,3.06,0x39545c,yaw);
-      box(offset(t,.27),1.74,.064,.11,3.06,C.silver,yaw);
-      box(offset(t,.30),2.75,len/bays-.19,.10,.085,C.silver,yaw);
-      box(offset(t,.35),3.86,len/bays-.09,.54,.73,isClub?0x697d81:[0x755850,0x7d8b81,0xb49c74][i%3],yaw);
-      if(isClub) {
-        box(offset(t,.10),6.72,len/bays-.5,.24,1.48,0x648690,yaw);
-        box(offset(i/bays,.16),5,.22,.33,10,C.silver,yaw);
-      } else for(const center of [6.4,10.15]){
-        box(offset(t,.18),center,len/bays-.73,.25,1.82,0x59757b,yaw);
-        box(offset(t,.35),center-1,len/bays-.5,.58,.16,C.coping,yaw);
+  // OSM 1301941124 retains its original edge and navigation envelope. The
+  // pale corner tiers and recessed upper level are from dated public views.
+  if(includeBuildings){
+    const N=retail.length;
+    const normals=retail.map((a,i)=>{
+      const b=retail[(i+1)%N],l=dist(a,b);
+      return [(a[1]-b[1])/l,(b[0]-a[0])/l];
+    });
+    function corner(i,d){
+      const [x,y]=retail[i],a=normals[(i+N-1)%N],b=normals[i];
+      const k=d/(1+a[0]*b[0]+a[1]*b[1]);
+      return [x+k*(a[0]+b[0]),y+k*(a[1]+b[1])];
+    }
+    const v=(i,t,d)=>mix2(corner(i,d),corner((i+1)%N,d),t);
+    function rim(i,d0,d1,h,color,t0=0,t1=1){
+      surface([v(i,t0,d0),v(i,t1,d0),v(i,t1,d1),v(i,t0,d1)],h,color);
+    }
+    const bodyPoints=[], bodyNormals=[], bodyColors=[];
+    const shape=points=>new T.Shape(points.map(p=>new T.Vector2(...p)));
+    function buildingPart(geometry,color){
+      const {r,g,b}=new T.Color(color);
+      const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal');
+      for(let i=0;i<p.count;i++){
+        bodyPoints.push(p.getX(i),p.getY(i),p.getZ(i));
+        bodyNormals.push(n.getX(i),n.getY(i),n.getZ(i));
+        bodyColors.push(r,g,b);
+      }
+      geometry.dispose();
+    }
+    buildingPart(new T.ExtrudeGeometry(shape(retail),{depth:10.46,bevelEnabled:false}).rotateX(-Math.PI/2),0xd3d5ce);
+    buildingPart(new T.ExtrudeGeometry(shape(retail.map((_,i)=>corner(i,-1.04))),{depth:1.83,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,10.46,0),0x485356);
+    buildingPart(new T.ShapeGeometry(shape(retail.map((_,i)=>corner(i,-1.12)))).toNonIndexed().rotateX(-Math.PI/2).translate(0,12.46,0),0x69706b);
+    // These details are a fixed assembly. Bake their transforms into the
+    // building mesh instead of charging the cold campus entry an instance each.
+    const firstDetail=boxes.length;
+    for(let i=0;i<N;i++){
+      const j=(i+1)%N,len=dist(retail[i],retail[j]),yaw=angle(retail[i],retail[j]);
+      for(const [d,h,thickness,c] of [[.091,.22,.18,0x8c9086],[.12,3.58,.31,0xe7d4a5],[.068,3.808,.075,0x969e97],[.095,10.37,.42,0xe3e4d9]]){
+        beam(v(i,0,d),v(i,1,d),h,d*2,thickness,c);
+      }
+      beam(v(i,0,-1.03),v(i,1,-1.03),12.35,.135,.20,0xc3c7bd);
+      const braces=Math.max(1,Math.round(len/2.6));
+      for(let k=0;k<braces;k++)
+        box(v(i,(k+.055)/braces,-1.017),11.39,.072,.087,1.87,0xb9beb4,yaw);
+      if(i<1||i>7)continue;
+      const bays=Math.max(1,Math.round(len/2.7));
+      for(let k=0;k<bays;k++){
+        const t=(k+.5)/bays,w=len/bays-.23;
+        box(v(i,t,.063),1.83,w,.082,2.96,0x354447,yaw);
+        box(v(i,t,.114),1.82,.045,.060,2.92,0x9a9f94,yaw);
+        box(v(i,t,.115),2.85,w,.042,.045,0xa7aea1,yaw);
+      }
+      const count=Math.max(1,Math.round(len/1.30));
+      for(let k=0;k<count;k++) for(const h of [5.96,8.42]){
+        const t=(k+.5)/count,w=Math.min(.66,.52*len/count);
+        box(v(i,t,.047),h,w+.13,.093,1.66,0xb6bdb5,yaw);
+        box(v(i,t,.11),h,w,.026,1.49,0x55666a,yaw);
+        box(v(i,t,.126),h-.46,w,.018,.042,0x9baba6,yaw);
+      }
+      if(i>=4){
+        rim(i,0,.44,.205,0xa6a197,.05,.95);
+        rim(i,0,.23,.335,0xbab4a7,.05,.95);
+        beam(v(i,.05,.431),v(i,.95,.431),.139,.022,.130,0x9d9a90);
+        beam(v(i,.05,.220),v(i,.95,.220),.27,.020,.130,0xaea899);
+      }
+      if(i===1)box(v(i,.31,.079),7.52,1.43,.159,6.22,0x465255,yaw);
+    }
+
+    const block=new T.BoxGeometry().toNonIndexed();
+    const pp=block.getAttribute('position'),nn=block.getAttribute('normal');
+    for(const [[x,y],h,w,d,height,color,rot] of boxes.splice(firstDetail)){
+      const {r,g,b}=new T.Color(color),co=Math.cos(rot),si=Math.sin(rot);
+      for(let i=0;i<pp.count;i++){
+        const ux=pp.getX(i)*w,uz=pp.getZ(i)*d;
+        bodyPoints.push(x+co*ux+si*uz,h+height*pp.getY(i),-y-si*ux+co*uz);
+        const nx=nn.getX(i),nz=nn.getZ(i);
+        bodyNormals.push(co*nx+si*nz,nn.getY(i),-si*nx+co*nz);
+        bodyColors.push(r,g,b);
       }
     }
-    beam(offset(0,.31),offset(1,.31),4.32,.88,.18,C.coping);
-    beam(offset(0,.08),offset(1,.08),h,.44,.36,C.steel);
+    block.dispose();
+    const body=new T.BufferGeometry();
+    body.setAttribute('position',new T.Float32BufferAttribute(bodyPoints,3));
+    body.setAttribute('normal',new T.Float32BufferAttribute(bodyNormals,3));
+    body.setAttribute('color',new T.Float32BufferAttribute(bodyColors,3));
+    const cornerMesh=new T.Mesh(body,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}));
+    cornerMesh.name='Renmin Shijia folded retail corner';
+    cornerMesh.castShadow=cornerMesh.receiveShadow=true;
+    group.add(cornerMesh);
   }
-  for(let i=1;i<=7;i++)frontage(retail[i],retail[i+1],13,false);
 
   // Adapt the gate's pavement/asphalt textures to curving ribbons without copying them.
   function layer(points,kind) {

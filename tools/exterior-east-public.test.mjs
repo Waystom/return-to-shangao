@@ -55,6 +55,20 @@ for(const s of [-23.0,-20.1,-17.15]){
  assert.ok(Math.abs(ray(38.03,y).point.y-.11)<.001);
 }
 assert.equal(floor(33,-125),undefined);
+// The raised visual north curb joins the legacy cap at x38. This is a
+// sub-ankle curb fascia only; it must not add an eye-height obstruction.
+let skirts=0;
+for(let x=38.005;x<83.99;x+=.25){
+ const edge=roadY(x)+16.35;
+ for(const h of [.027,.065,.105,.131,1.7]){
+  const r=new T.Raycaster(new T.Vector3(x,h,-edge+.24),new T.Vector3(0,0,-1),0,.48);
+  const hits=r.intersectObject(mesh).filter(o=>o.object.name.includes('非通行路沿'));
+  assert.equal(hits.length>0,h<.135,'missing fascia or unexpected new obstacle '+[x,h]);
+  if(h<.135)assert.ok(Math.abs(hits[0].distance-.24)<.00015);
+  skirts++;
+ }
+}
+console.log(skirts+' road-facing curb closure and eye-height checks; no change to navigation.');
 console.log('East public spur:',eastPublicRouteLength.toFixed(1),'m each way;',tests,'continuous profile samples, lane widths and rejected shortcuts passed.');
 
 // World.bin block 37 has older independent geometry in this same street.

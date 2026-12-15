@@ -21,6 +21,11 @@ export const commerceEvidence = {
   pano:['09024500011603011117151558J','0902450012200324112222426HC','0902450012221221115503105AI'],
   confidence:'2016、2020、2022 街景交叉确认东北角弧玻璃、白色横带、双立柱及浅灰悬檐。368 号原农工商、388 号中国银行与 OSM 东北「星坐标」吻合，西北「星座标」是另一地块。2020 已未见农工商招牌；2025 店招、墙高、铺装尺寸未核。'
  },
+ luoxingWest:{
+  way:1333418187,date:'2022-12',
+  source:'https://map.baidu.com/poi/%E6%96%BD%E5%AE%B6%E5%8D%97%E8%B7%AF/@13463179.42,3590362.9,15z#panoid=0902450012221221115021647AI&panotype=street&heading=186&pitch=0',
+  limits:'罗星路南侧独立西弧楼见于 2022 南向及反向街景，只复现北端叠格立面与灰色街缘。不把对面大润发入口或另一处银行资料套过来；尺寸、店名与 2025 延续未核。'
+ },
  plaza: {
   title: '财富广场 · 大润发', way: 634190780, edited: '2024-11-13',
   source: 'https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3187/site/attach/0/0e749f2725d4488aafbcb84144abc717.pdf#page=6',
@@ -609,6 +614,22 @@ function buildBlocks(api){
    const facesSouth=tx>.47&&my>300&&my<460;
    const chamfer=mall&&Math.abs(my-706.45)<.5;
    if(len<1.3)continue;
+   if(id===commerceEvidence.luoxingWest.way&&Math.min(y,by)>=627.35&&Math.max(y,by)<=650.01&&Math.max(x,bx)>-391.5){
+    // Dated low bow-front on the west side, not the taller portal across the intersection.
+    const bays=Math.max(1,Math.round(len/3.2)),pitch=len/bays;
+    strip(len/2,.095,h*.66,len+.055,h*.66,.19,0x354957);
+    strip(len/2,.22,3.22,len+.045,.52,.30,0xc0bdb3);
+    strip(len/2,.08,1.55,len+.035,2.80,.17,0x23383e);
+    strip(len/2,.135,h-.18,len+.065,.24,.29,0x465159);
+    for(let j=0;j<bays;j++){
+     const t=(j+.5)*pitch;
+     strip(t,.23,h*.66,pitch*.85,h*.60,.13,j%3===0?0x425869:0x374c5a);
+     strip(j*pitch,.306,h*.66,.071,h*.63,.11,0x5e6970);
+     strip(j*pitch,.197,1.55,.11,2.83,.18,0x626a67);
+    }
+    for(const f of [.43,.58,.73,.88])strip(len/2,.32,h*f,len+.06,.078,.14,0x58636a);
+    continue;
+   }
    if(near||retail)strip(len/2,.02,h-.09,len+.12,.28,.43,mall?edgeStone:retail?cream:0x79645a);
    if(!facesRoad&&!facesSouth&&!chamfer&&(!small||Math.abs(tx)<.84||!near)&&
     !(retail&&Math.abs(tx)>.6&&len>10))continue;
@@ -739,6 +760,14 @@ function buildBlocks(api){
 // Local estimates, not traced infrastructure. Deliberately leave clearance
 // between the planters and both the pavement and the plaza entrance.
 function frontage({box,face}){
+ // Only the set-back street edge; leave the existing public route and verge width.
+ const bend=[[-376.9,627.4],[-379.8,632.5],[-378.2,637.8],[-378.5,646.3],[-382.8,649.2],[-391,649.8]];
+ for(let i=1;i<bend.length;i++){
+  const a=bend[i-1],b=bend[i];
+  face([a,b,at(b[1],-14),at(a[1],-14)],.079,0x93938b);
+ }
+ for(const y of [638.5,641.2,644.2,647.4])box(...at(y,-18.7),.292,.24,.24,.24,0x8a8176,0,true);
+
  function tree(x,y,k){
   box(x,y,2*k,.33*k,4*k,.33*k,0x785940);
   for(let i=0;i<3;i++){
