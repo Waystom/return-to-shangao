@@ -1,3 +1,4 @@
+import {JIEFANG_WEST_SHOPS,drawRihuiWestShop} from './exterior-jiefang-west-shops.mjs';
 import {JIEFANG_BRIDGE_EAST_PAVING,paintJiefangBridgeEast} from './exterior-jiefang-east-verge.mjs';
 import {JIEFANG_ROAD_BRIDGE,jiefangRoadBridgeSkin} from './exterior-jiefang-bridge.mjs';
 /*
@@ -11,7 +12,7 @@ export const JIEFANG_EVIDENCE={
   junctionNodes:[12534072601,2178676054],bridgeNodes:[[12534066600,12534066598],[7730581275,7730581276]],
   street:'解放东路',terminus:null,confidence:'分向道路中心线与桥位来自地图；人行带及桥西可走端点是模拟范围。'},
  water:{name:'日晖桥港',way:1318322333,edited:'2025-03-19',outline:1110088684,outlineEdited:'2025-05-15',bridgeName:null},
- roadBridge:JIEFANG_ROAD_BRIDGE,eastPaving:JIEFANG_BRIDGE_EAST_PAVING,
+ roadBridge:JIEFANG_ROAD_BRIDGE,eastPaving:JIEFANG_BRIDGE_EAST_PAVING,westShops:JIEFANG_WEST_SHOPS,
  bus:{name:'永安里',platforms:[11888735756,11888735757],rear:[[-556.4,1309.3],[-508.8,1297.7]],
   stopPositions:[11888735755,11888735754],edited:'2025-05-19',
   southShelter:{platform:11888735757,capture:'2020-03',
@@ -304,7 +305,9 @@ function buildings({box,face,polygon,sign,tree}){
  // Positions are exact plans for the south-facing image reference only at
  // neighbourhood scale. No frontage or photo matching is inferred.
  for(const [id0,p] of Object.entries(row)){
-  const id=+id0,profile=id>=1353393265&&id<=1353393309,small=id>=1368296267&&id<=1376403523;
+  const id=+id0;
+  if(drawRihuiWestShop({box,face,polygon},id,p))continue;
+  const profile=id>=1353393265&&id<=1353393309,small=id>=1368296267&&id<=1376403523;
   const shop=JIEFANG_EVIDENCE.shops.filter(s=>s.building===id);
   const floors=small?2:id===1350638931?6:profile?5:4;
   const height=2.75*floors+.58;

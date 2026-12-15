@@ -831,16 +831,34 @@ const walkCheckpoints=[
  ['康济东园临路石栏',-368.83745819397996,883,0.92],
  ['罗星路东南廊柱',-343.296,635,1.2812],['罗星路口对街',-365.301,637.5,1.5586],
  ['嘉善塘北岸东步道',-381.1,1006,-.071],
- ['净云路口北侧东步道',-388.75,1104,-.079],['施家路桥南西步道',-430.5,1372,-.12]];
-for(const [label,x,y,heading] of walkCheckpoints){
- const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
+ ['净云路口北侧东步道',-388.75,1104,-.079],['施家路桥南西步道',-430.5,1372,-.12],
+ ['解放东路西桥头旧底商',-750,1290.7545120633645,3.105]];
+const landmarkPicker=$('exteriorStops');
+const landmarkGroups=['人民大道 · 北校门','柳洲公园与书院','体育中心与健身中心',
+ '晋阳东路 · 罗星路','嘉善塘与康济公园','北段、解放东路与市场'].map(label=>{
+ const group=document.createElement('optgroup');group.label=label;
+ landmarkPicker.append(group);return group;
+});
+const landmarkRows=landmarkGroups.map(()=>[]);
+for(const [i,[label,x,y]] of walkCheckpoints.entries()){
+ const area=/^(北校门|高级中学|人民大道|砖桥港)/.test(label)?0:
+  /^(柳洲|徐家港)/.test(label)?1:y<260?2:y<814?3:y<1030?4:5;
+ const progress=area===0?-x:area===1?x:y;
+ landmarkRows[area].push({i,label,progress});
 }
-$('exteriorStops').onchange=()=>{
- const p=walkCheckpoints[$('exteriorStops').selectedIndex-1];
+for(const [area,rows] of landmarkRows.entries()){
+ rows.sort((a,b)=>a.progress-b.progress||a.i-b.i);
+ for(const {i,label} of rows){
+  const option=document.createElement('option');option.value=String(i+1);option.textContent=label;
+  landmarkGroups[area].append(option);
+ }
+}
+landmarkPicker.onchange=()=>{
+ const p=walkCheckpoints[Number(landmarkPicker.value)-1];
  if(!p||!exteriorActive||!exteriorAllowed(p[1],p[2]))return;
  exteriorMesh?.userData.prepareAt(p[1],p[2]);
  endExteriorGuide();resetTouch();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:p[0]==='嘉善体育馆'?.27:p[0]==='施家路农贸市场'?.21:p[0]==='柳洲公园桥东前场'?-.073:p[0]==='紫薇园沿街'?.17:p[0]==='罗星路西弧楼'?.14:.02;
- lastX=1e6;dirty=true;cv.focus();$('exteriorStops').selectedIndex=0;
+ lastX=1e6;dirty=true;landmarkPicker.value='';landmarkPicker.blur();cv.focus();
 };
 
 $('districtOpen').onclick=toggleDistrict;$('districtClose').onclick=toggleDistrict;
@@ -860,7 +878,7 @@ addEventListener('keydown',e=>{
  }
  if(e.code==='KeyP'&&!exteriorActive){showPhoto(0);return}
  if(!opened){if(e.code==='Enter')$('start').click();return}
- if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target===landmarkPicker)return;
  if(e.code.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
  if(e.code==='KeyE'){toggleExterior();return;}

@@ -48,6 +48,9 @@ header{display:flex;align-items:center;justify-content:space-between}header butt
 #touchWalk.active #touchThumb{background:#917a52}
 #touchHint{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(46px,calc(30px + env(safe-area-inset-bottom)));color:#f5f2e8;background:#1024268a;padding:6px 9px;border-radius:8px;font-size:12px;pointer-events:none}
 @media(pointer:coarse){
+ nav:has(#exteriorStops:not([hidden])){max-width:calc(100vw - 16px)}
+ nav:has(#exteriorStops:not([hidden])) button{flex:none;min-height:44px;white-space:nowrap}
+ #exteriorStops{min-height:44px;min-width:0;border-radius:8px;padding:0 6px}
  #touchWalk,#touchIntro,#touchHint{display:block}
  #tips,#desktopIntro{display:none}
  #exteriorCredit{max-width:min(60vw,300px);line-height:1.38;text-align:right}
@@ -67,7 +70,7 @@ header{display:flex;align-items:center;justify-content:space-between}header butt
 <nav class="glass">
 <button id="map"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"><path d="M2 4 7 2 13 4 18 2V16L13 18 7 16 2 18ZM7 2V16M13 4V18"/></svg>导览</button>
 <button id="time"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="4"/><path d="M10 0v3m0 14v3M0 10h3m14 0h3M3 3l2 2m10 10 2 2M3 17l2-2M15 5l2-2"/></svg><span id="hour">午后</span></button>
-<button id="walk" title="从内院经三号楼过桥到体艺馆 · G">自动漫游</button><button id="exteriorWalk" title="北校门到绝味鸭脖 · E">校外步行</button><button id="exteriorGuide" hidden title="从北校门开始 · G">沿路导览</button><select id="exteriorStops" aria-label="校外地标" hidden><option>校外地标</option></select><button id="districtOpen" title="周边三公里 · C">周边</button><button id="photos">相册</button><button id="help">说明</button><button id="full" title="全屏 F"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg>全屏</button></nav>
+<button id="walk" title="从内院经三号楼过桥到体艺馆 · G">自动漫游</button><button id="exteriorWalk" title="北校门到绝味鸭脖 · E">校外步行</button><button id="exteriorGuide" hidden title="从北校门开始 · G">沿路导览</button><select id="exteriorStops" aria-label="校外地标" hidden><option value="">校外地标</option></select><button id="districtOpen" title="周边三公里 · C">周边</button><button id="photos">相册</button><button id="help">说明</button><button id="full" title="全屏 F"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg>全屏</button></nav>
 <div id="aim"></div><div id="touchWalk" aria-label="拖动圆盘行走"><span id="touchThumb">移动</span></div><div id="touchHint">拖动画面环顾</div><div id="exteriorCredit" class="glass" hidden style="position:absolute;right:12px;bottom:12px;padding:5px 9px;font-size:11px;z-index:3">校外外观部分估建 · 地图轮廓 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL 1.0</div><div class="glass" id="tips"><span><kbd>W A S D</kbd>行走</span><span><kbd>J</kbd>走进校史馆</span><span><kbd>K</kbd>走进音乐教室</span><span><kbd>1–5</kbd>教学区楼层</span><span>拖动环顾</span><span><kbd>E</kbd>校外步行</span><span><kbd>M</kbd>导览</span><span><kbd>H</kbd>隐藏界面</span></div>
 <div class="glass" id="note" hidden></div>
 <section id="sheet" class="glass" hidden><header><h2 id="sheetname">校园导览</h2><button id="close" aria-label="关闭">×</button></header>
