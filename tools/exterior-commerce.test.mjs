@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {commerceCenterX as cx, commercePositionAllowed as ok, commerceWaypoints as route,
  commerceLocation, commerceEvidence, commerceExitEast, commerceFloorHeight as height,
- COMMERCE_GYM_ROUTE as gymRoute, commerceSuppressLegacyTree, makeCommerce} from '../src/exterior-commerce.mjs';
+ COMMERCE_GYM_ROUTE as gymRoute, COMMERCE_MARKET_WALK as marketRoute, commerceSuppressLegacyTree, makeCommerce} from '../src/exterior-commerce.mjs';
 import {photoModel} from '../src/district-evidence.mjs';
 import {moveExteriorRoute} from '../src/exterior-route.mjs';
 import district from '../docs/assets/exterior-commerce.json' with { type:'json' };
@@ -21,6 +21,18 @@ const mall=rows.get(commerceEvidence.plaza.way)[3];
 assert.equal(mall.length,11);
 assert.ok(mall.every(([x,y])=>x<cx(y)-30));
 assert.match(commerceLocation(cx(394)+10.9,394),/原农工商一带/);
+const [,,marketH,market]=rows.get(commerceEvidence.oldMarket.way);
+const otherMarket=rows.get(commerceEvidence.oldMarket.otherWay)[3];
+assert.ok(market.every(([x,y])=>x>cx(y)&&y>361.2),'verified building must be NE');
+assert.ok(otherMarket.every(([x,y])=>x<cx(y)&&y>361.2),'homophone should remain NW');
+assert.ok(marketH>=12&&marketH<16);
+const bank=[-298.4,413.6],fromBank=p=>Math.hypot(p[0]-bank[0],p[1]-bank[1]);
+assert.ok(Math.min(...market.map(fromBank))<7);
+assert.ok(Math.min(...otherMarket.map(fromBank))>50);
+assert.match(commerceLocation(-286.7,394.7),/原农工商所在楼.*参考 2022/);
+assert.ok(!ok(-288,403)&&!ok(-306.6,382.3));
+assert.ok(!ok(-297.5,385.48),'rendered bollard must not be walkable');
+
 assert.match(commerceLocation(cx(703)-10.9,703),/大润发/);
 assert.match(commerceLocation(cx(712)-25,712),/前庭/);
 assert.deepEqual(route[0],[-284.5,-150]);
@@ -62,6 +74,28 @@ group.traverse(obj=>{
  }
 });
 assert.ok(triangles<175000);
+// Two white bands wrap the whole curve. Rays at their two heights should
+// hit its shell ahead of glass on a row, not one block masquerading as trim.
+const frameRay=new T.Raycaster(undefined,new T.Vector3(0,0,-1),0,48), tints=new T.Color();
+const arcGlassDepth=[];
+for(const x of [-300,-296,-291,-288.5,-280,-277,-273,-270]){
+ const faceAt=z=>{
+  frameRay.ray.origin.set(x,z,-388);
+  const hit=frameRay.intersectObject(group,true)[0];
+  assert.ok(hit?.object.isInstancedMesh&&Number.isFinite(hit.instanceId),'missing former-market facade at '+[x,z]);
+  hit.object.getColorAt(hit.instanceId,tints);
+  return [-hit.point.z,tints.getHex()];
+ };
+ const [glass,ink]=faceAt(7.65),[low,c0]=faceAt(6.77),[high,c1]=faceAt(10.56);
+ const [rim]=faceAt(12.44);
+ assert.ok(ink===0x29454b||ink===0x39545c,'glass not found behind ring beams');
+ assert.ok(c0===0xe5e4db&&c1===0xe5e4db&&Math.max(low,high)<glass-.1,'white rings do not wrap glass');
+ assert.ok(rim<glass-.9&&rim>glass-2.5,'canopy not separately overhanging the glass');
+ arcGlassDepth.push(glass);
+}
+assert.ok(arcGlassDepth[0]-Math.min(...arcGlassDepth)>6&&
+ arcGlassDepth.at(-1)-Math.min(...arcGlassDepth)>2,'chord not a real bowed shell');
+
 let samples=0;
 const point=new T.Vector3(),local=new T.Vector3();
 function verify(x,y){
@@ -146,6 +180,31 @@ for(const divider of dividers){
   'stone planter must reach the stair head / landing');
 }
 console.log('Gym forecourt: '+(gymLength/2).toFixed(1)+' m each way, '+gymChecks+' movement and grade rays.');
+const marketFloorRay=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,.56);
+const junctionWalk=[[cx(338)-10.9,338],[cx(338)+10.9,338],
+ [cx(353.9)+10.9,353.9],[cx(368.5)+10.9,368.5],...marketRoute,
+ [cx(385)+10.9,385],[cx(385)-10.9,385]];
+let marketChecks=0,marketLength=0;
+for(const path of [junctionWalk,[...junctionWalk].reverse()])for(let i=1;i<path.length;i++){
+ const [x,y]=path[i-1],[u,v]=path[i],len=Math.hypot(u-x,v-y),n=Math.ceil(len/.064);
+ marketLength+=len;
+ for(let j=1;j<=n;j++){
+  const dx=(u-x)/n,dy=(v-y)/n,a=x+j*dx,b=y+j*dy;
+  const [nx,ny]=moveExteriorRoute(a-dx,b-dy,dx,dy);
+  assert.ok(Math.hypot(nx-a,ny-b)<1e-6,'junction or forecourt clipped at '+[a,b]);
+  verify(a,b);
+  if(j%6)continue;
+  marketFloorRay.ray.origin.set(a,.55,-b);
+  const h=marketFloorRay.intersectObject(group,true)[0]?.point.y;
+  // Existing painted stripes stand 3 cm above the carriageway, not a curb.
+  assert.ok(Math.abs(height(a,b)-h)<.034,'crossing / forecourt floor breaks at '+[a,b,h]);
+  marketChecks++;
+ }
+}
+assert.ok(marketChecks>750);
+console.log('Jinyang junction + former-market forecourt: '+(marketLength/2).toFixed(1)
+ +' m combined check each way, '+marketChecks+' crossing and forecourt rays.');
+
 for(const y of [-150,47,363,688,897.6]){
  group.userData.update(cx(y),y);
  assert.ok(group.children.some(child=>!child.visible));

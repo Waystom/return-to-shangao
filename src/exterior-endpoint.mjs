@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
 import { QINGLONG_ROUTE,QINGLONG_CLEAR,QINGLONG_EVIDENCE,makeQinglong } from './exterior-qinglong.mjs';
+import { JIEFANG_EVIDENCE,jiefangAllowed,jiefangLocation,makeJiefang } from './exterior-jiefang.mjs';
 
 /*
  * 施家南路·嘉善塘 → 解放东路 → 施家北路.
@@ -15,7 +16,7 @@ const axis=[[-365.3,748.1],[-381.3,897.6],[-386.4,966.2],[-387.8,983.5],
 const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
- rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,
+ rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
  park:{name:'康济滨河公园',ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
   completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154'},
@@ -114,7 +115,7 @@ const onNorthBank=(x,y)=>x< -395&&y<980&&y>883&&nearPath(RIHUI_ROUTE,x,y,RIHUI_C
 const onEastBank=(x,y)=>x> -378&&x<22&&y>981&&y<1038&&nearPath(QINGLONG_ROUTE,x,y,QINGLONG_CLEAR);
 export function endpointPositionAllowed(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||y<862||y>end)return false;
- if(onNorthBank(x,y)||onEastBank(x,y))return true;
+ if(onNorthBank(x,y)||onEastBank(x,y)||jiefangAllowed(x,y))return true;
  if(y<912 && ENDPOINT_PARK_PATHS.some(p=>nearPath(p,x,y,1.29)))return true;
  if(y<bridgeStart)return false;
  const d=Math.abs(x-cx(y));
@@ -128,6 +129,7 @@ export function endpointPositionAllowed(x,y){
  return Math.abs(y-990-.074*(x-cx(990)))<1.85 || Math.abs(Math.abs(crossing(x,y))-11.8)<1.85;
 }
 export function endpointLocation(x,y){
+ if(jiefangAllowed(x,y)&&x<-425)return jiefangLocation(x,y);
  if(onEastBank(x,y)){
   if(x>14)return '青龙花苑外侧 · 本段终点，请沿原路返回';
   if(x> -103)return '青龙花苑外侧 · 嘉善塘北岸（局部估建）';
@@ -346,8 +348,8 @@ function avenue(b){
  const E=x=>jY+.112*(x+416.35);
  // Intersection: superimpose only on the sidewalk's outer crossings, not on the inner blocks.
  const EW=(a,z,h,w,c)=>span([a,E(a)],[z,E(z)],h,w,.056,c);
- EW(-579,-260,.106,13.06,asphalt);
- for(const [a,z] of [[-579,-425],[-408,-260]]){
+ EW(-425,-260,.106,13.06,asphalt);
+ for(const [a,z] of [[-408,-260]]){
   for(const s of [-1,1])span([a,E(a)+s*8.01],[z,E(z)+s*8.01],.085,2.99,.139,walk);
   for(const s of [-1,1])span([a,E(a)+s*.14],[z,E(z)+s*.14],.144,.087,.012,0xe1b960);
  }
@@ -482,7 +484,7 @@ export function makeEndpoint(scene){
  for(const stage of [park,road,center,north])stage.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.
- let spur,eastBank;
+ let spur,eastBank,westWing;
  g.userData.update=(x,y)=>{
   const [r,a,c,n]=g.children;
   const inRange=x< -215&&y>=573&&y<=1340;
@@ -497,6 +499,14 @@ export function makeEndpoint(scene){
    eastBank=g.children.at(-1);
   }
   if(eastBank)eastBank.visible=seesEast;
+  // Don't cold-load this wing when the player jumps east to Qinglong.
+  // Its eastern corner is beyond the visible corridor from that spur.
+  const seesWestWing=x> -1300&&x< -185&&y>=965&&y<1690;
+  if(seesWestWing&&!westWing){
+   makeJiefang(batch(g,'解放东路西段 · 永安里与日晖桥港'));
+   westWing=g.children.at(-1);
+  }
+  if(westWing)westWing.visible=seesWestWing;
   r.visible=y>=436&&y<=1420;a.visible=y>=525&&y<1750;
   c.visible=y>=613&&y<=1810;n.visible=y>=812&&y<=1790;
  };

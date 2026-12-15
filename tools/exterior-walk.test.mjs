@@ -1,6 +1,6 @@
 import {gunzipSync} from "node:zlib";
 import {readFileSync} from "node:fs";
-import {detailCampusFrontage} from "../src/exterior-walk.mjs";
+import {detailCampusFrontage,tilePaintEdges} from "../src/exterior-walk.mjs";
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {
@@ -127,4 +127,69 @@ const unexpected=before.slice();unexpected[39264*9]=0;
 const preserved=unexpected.slice();
 assert.equal(detailCampusFrontage(scene,unexpected,col,data),false);
 assert.deepEqual(unexpected,preserved,'unknown mesh preserved');
+// Each approach-side paving transition shares all coordinates, not just y.
+const gateApron=world.getObjectByName('北校门 · 门前灰色细砾铺面');
+const wings=world.getObjectByName('北校门 · 两翼步道');
+const gatePts=gateApron.geometry.getAttribute('position').array,wingPts=wings.geometry.getAttribute('position').array;
+assert.notEqual(gateApron.material,wings.material);
+for(const [i,j] of [[0,1],[3,2],[1,4],[2,7]])
+ assert.deepEqual(gatePts.slice(i*3,i*3+3),wingPts.slice(j*3,j*3+3));
+for(const x of [-18.41,-18.39,23.49,23.51])
+ for(const s of [23.24,24.89,26.7]){
+  assert.ok(Math.abs(floor(x,s)-.11)<.014,'no lip or void at paving seam');
+  assert.ok(ok(...at(x,s)),'paving colour does not alter passability');
+ }
 console.log('One wall: 452 in-place pickets; six panels; twelve posts. Forecourt, shoulder and seam rays passed.');
+
+// Millimetre-thick paint on the playing surfaces used to create white
+// dots through the gate wall on software rasterizers. Subdividing with the
+// same endpoints must not affect opaque features or change collision input.
+for(const [blockIndex,strips,n] of [
+ [2,[118114,118118,118126,118130,118138,118142,118150,118154],23],
+ [39,[4974,4978,4986,4990],19]
+]){
+ const [count]=meta.blocks[blockIndex],byteOffset=meta.blocks.slice(0,blockIndex).reduce((sum,[sz])=>sum+sz*40,0);
+ const faces=new Int32Array(packed.buffer,packed.byteOffset+4+Math.ceil(len/4)*4+byteOffset,count*10);
+ const p=new Float32Array(count*9),c=new Uint8Array(count*9),k=new Uint8Array(count*3);
+ for(let tri=0;tri<count;tri++){
+  const m=meta.mats[faces[tri*10+9]];
+  for(let j=0;j<3;j++){
+   const a=tri*10+j*3,b=tri*9+j*3;
+   p[b]=faces[a]/1000;p[b+1]=faces[a+2]/1000;p[b+2]=-faces[a+1]/1000;
+   for(let ch=0;ch<3;ch++)c[b+ch]=Math.floor(m[ch]*255);
+   k[tri*3+j]=m[3];
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(p,3));
+ geo.setAttribute('color',new T.BufferAttribute(c,3,true));
+ geo.setAttribute('kind',new T.BufferAttribute(k,1));
+ const edited=faces.slice();edited[strips[0]*10+9]=109;
+ assert.equal(tilePaintEdges(geo,blockIndex,edited),false,'different input mesh is not changed');
+ assert.strictEqual(geo.getAttribute('position').array,p);
+ assert.equal(tilePaintEdges(geo,blockIndex,faces),true);
+ const q=geo.getAttribute('position').array;
+ const c1=geo.getAttribute('color'),k1=geo.getAttribute('kind');
+ assert.ok(c1.normalized&&!k1.normalized);
+ assert.equal(q.length/9,count+strips.length*2*(n-1));
+ assert.ok(q.every(Number.isFinite));
+ const untouched=new Set();
+ let tail=p.length;
+ for(const tri of strips){
+  const i=tri*9;
+  for(let j=0;j<18;j++)untouched.add(i+j);
+  const x=p[i],start=p[i+2],end=p[i+5],low=p[i+1],high=p[i+7];
+  for(let t=0;t<n;t++){
+   const edge=t===0?i:tail,left=start+(end-start)*t/n,right=start+(end-start)*(t+1)/n;
+   if(t>0)tail+=18;
+   assert.deepEqual([...q.subarray(edge,edge+18)],Array.from(new Float32Array([
+    x,low,left,x,low,right,x,high,right,x,low,left,x,high,right,x,high,left
+   ])),'exact shared endpoints, same plane and winding');
+   assert.ok(Math.abs(q[edge+2]-q[edge+5])<=6.001);
+   assert.deepEqual(c1.array.subarray(edge,edge+18),c.subarray(i,i+18));
+   assert.deepEqual(k1.array.subarray(edge/3,edge/3+6),k.subarray(i/3,i/3+6));
+  }
+ }
+ for(let i=0;i<p.length;i++)if(!untouched.has(i))assert.equal(q[i],p[i]);
+}
+console.log('Paint edges: twelve guarded strips subdivided, no surface, material, winding or unrelated triangles changed.');

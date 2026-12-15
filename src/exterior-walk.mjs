@@ -125,6 +125,42 @@ export function detailCampusFrontage(scene,pos,col,faces){
  return true;
 }
 
+// Two exported runs of 6/13 mm paint edges form triangles >100 m long.
+// On some WebGL rasterizers the subpixel faces leak white dots through
+// the gatehouse. Tile only the twelve matching side faces, after collision
+// extraction. Preserve the surface, material, winding, and other triangles.
+export function tilePaintEdges(geo,blockIndex,data){
+ const strips=blockIndex===2?[118114,118118,118126,118130,118138,118142,118150,118154]:
+              blockIndex===39?[4974,4978,4986,4990]:null;
+ if(!strips||data.length!==(blockIndex===2?1451940:49920))return false;
+ const len=blockIndex===2?132240:112000,thickness=blockIndex===2?6:13;
+ for(const tri of strips){
+  const i=10*tri,[x,a,lo,,b]=data.subarray(i,i+5),hi=lo+thickness;
+  const expected=[x,a,lo,x,b,lo,x,b,hi,110, x,a,lo,x,b,hi,x,a,hi,110];
+  if(Math.abs(a-b)!==len||expected.some((v,j)=>data[i+j]!==v))return false;
+ }
+ const n=Math.ceil(len/6000);
+ for(const key of ['position','color','kind']){
+  const attr=geo.getAttribute(key),src=attr.array,size=attr.itemSize;
+  const dst=new src.constructor(src.length+strips.length*6*size*(n-1));
+  dst.set(src);
+  let tail=src.length;
+  for(const tri of strips){
+   const start=3*tri*size,a=src[start+2],b=src[start+5];
+   for(let j=0;j<n;j++){
+    const offset=j?tail:start;
+    if(j){dst.set(src.subarray(start,start+6*size),offset);tail+=6*size}
+    if(key!=='position')continue;
+    const left=a+(b-a)*j/n,right=a+(b-a)*(j+1)/n;
+    dst[offset+2]=dst[offset+11]=dst[offset+17]=left;
+    dst[offset+5]=dst[offset+8]=dst[offset+14]=right;
+   }
+  }
+  geo.setAttribute(key,new T.BufferAttribute(dst,size,attr.normalized));
+ }
+ return true;
+}
+
 export const northGate=[.3,-97];
 export const schoolStopX=-47;
 const west=-124,east=38,crossX=1;
@@ -199,7 +235,7 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  const m=new T.MeshStandardMaterial({roughness:.9});
  if(typeof document==='undefined')return m;
  const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),paving=kind==='paving',brick=kind==='brick';
+ const g=c.getContext('2d'),paving=kind==='paving',brick=kind==='brick',gate=kind==='gate';
  const tile=(w,h)=>{
   g.fillStyle=brick?'#b2a798':'#898986';g.fillRect(0,0,512,512);
   for(let j=0;j<512/h;j++)for(let i=-1;i<512/w;i++){
@@ -213,7 +249,16 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  };
  if(brick)tile(256,32);
  else if(paving)tile(128,64);
- else {g.fillStyle='#46494c';g.fillRect(0,0,512,512)}
+ else {g.fillStyle=gate?'#8f8b82':'#46494c';g.fillRect(0,0,512,512)}
+ if(gate){
+  // Fine, exposed aggregate rather than repeated rectangular paver joints.
+  let salt=814;const rand=()=>((salt=salt*16807%2147483647)/2147483647);
+  for(let i=0;i<5900;i++){
+   g.fillStyle=rand()>.54?'rgba(223,220,208,.33)':'rgba(68,66,62,.32)';
+   const w=.48+rand()*1.7;
+   g.fillRect(rand()*512,rand()*512,w,w*.78);
+  }
+ }
  const pixels=g.getImageData(0,0,512,512);let seed=17;
  for(let i=0;i<pixels.data.length;i+=4){
   seed=(seed*16807)%2147483647;
@@ -335,20 +380,34 @@ export function makeExterior(scene,veget=[]){
  // Reconnect the original gate square to the sidewalk; the two lines do
  // not run parallel. Keep the distant eastern road visible beyond the
  // manually walkable eastern edge, so it doesn't end in grass by the gate.
- const plaza=(a,b,setback,color)=>{
-  const coords=[],uv=[];
-  for(const [x,s] of [[a,23.2],[b,23.2],[b,wallS(b)-setback],[a,wallS(a)-setback]]){
-   coords.push(x,.11,-roadY(x)-s);
-   uv.push(x/2.4,(s-23.2)/2.4);
+ const plaza=(spans,color,finish='paving')=>{
+  const coords=[],uv=[],indices=[];
+  for(const [a,b] of spans){
+   const i=coords.length/3;
+   for(const [x,s] of [[a,23.2],[b,23.2],[b,wallS(b)],[a,wallS(a)]]){
+    coords.push(x,.11,-roadY(x)-s);
+    uv.push(x/2.4,(s-23.2)/2.4);
+   }
+   indices.push(i,i+1,i+2,i+2,i+3,i);
   }
   const surface=new T.BufferGeometry();
   surface.setAttribute('position',new T.Float32BufferAttribute(coords,3));
   surface.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  surface.setIndex([0,1,2,2,3,0]);surface.computeVertexNormals();
-  const mat=exteriorFinish('paving',2.4);mat.map?.repeat.set(1,1);mat.color.setHex(color);
-  const apron=new T.Mesh(surface,mat);apron.receiveShadow=true;world.add(apron);
+  surface.setIndex(indices);surface.computeVertexNormals();
+  const mat=exteriorFinish(finish,2.4);mat.map?.repeat.set(1,1);mat.color.setHex(color);
+  const apron=new T.Mesh(surface,mat);apron.receiveShadow=true;
+  apron.name=finish==='gate'?'北校门 · 门前灰色细砾铺面':'北校门 · 两翼步道';
+  world.add(apron);
  };
- plaza(-112.4,83,0,0xe1e2e4);
+ // The gate square itself is continuous grey aggregate, with the bollard
+ // markings and drainage grates set into it. January 2024 alumni photo:
+ // https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1
+ // A 2022 image also shows this finish on the gatehouse side:
+ // https://www.sohu.com/a/640178319_121123704
+ // Exact joints are estimated. The three pieces share the same height and
+ // endpoints; neither the original indoor surface nor walking limits change.
+ plaza([[-112.4,-18.4],[23.5,83]],0xe1e2e4);
+ plaza([[-18.4,23.5]],0xe8e8e8,'gate');
  // Coping, joint lines, low planting and mulch, not another perimeter.
  const onWall=(x,d,h,w,depth,height,color,geom=box,mat=solid)=>
   piece(x,wallS(x)-d,h,w,depth,height,color,0,geom,mat,wallAngle);

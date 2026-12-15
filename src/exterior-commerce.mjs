@@ -15,9 +15,11 @@ export const commerceEvidence = {
  junctionWays: [831609659,1280828531,833734792,1280828530,362943862],
  oldMarket: {
   title: '晋阳东路 × 施家南路 · 原农工商一带',
-  source: 'https://fc.js0573.com/community/67/intro.html',
-  nearby: ['https://www.amap.com/place/B023D03RH1','https://you.ctrip.com/food/jiashan1019/5617978.html'],
-  confidence: '街区级。旧招商介绍与附近商户称新农工商；具体铺位、撤店时间未核，非另处同名农工商。只作路口提示，不设在营招牌。'
+  way:1344086060, otherWay:1333418176, bankNode:12435875391,
+  source:'https://www.haomeizi.cn/srdg/jiaxing-shiqu.html',
+  bankAddress:'https://www.zjabank.org/uploads/ueditor/file/20200218/1582011879334261.pdf#page=1',
+  pano:['09024500011603011117151558J','0902450012200324112222426HC','0902450012221221115503105AI'],
+  confidence:'2016、2020、2022 街景交叉确认东北角弧玻璃、白色横带、双立柱及浅灰悬檐。368 号原农工商、388 号中国银行与 OSM 东北「星坐标」吻合，西北「星座标」是另一地块。2020 已未见农工商招牌；2025 店招、墙高、铺装尺寸未核。'
  },
  plaza: {
   title: '财富广场 · 大润发', way: 634190780, edited: '2024-11-13',
@@ -108,6 +110,29 @@ function gymIsClear(x,y){
  if(!(gymFloor(x,y)&&gymFloor(x-.18,y)&&gymFloor(x+.18,y)&&gymFloor(x,y-.18)&&gymFloor(x,y+.18)))return false;
  return !(Math.abs(y-85.7)<.82&&(Math.abs(x+218.24)<4.98||Math.abs(x+191.24)<1.28));
 }
+// The northeast apron adjoins both existing zebra crossings. Roadway edges,
+// depth and individual posts are estimates, not measured map features.
+const marketCourt=[
+ at(382.6,13.75),[-312.8,382.8],[-301.1,383.7],[-289.4,385.3],[-274.4,389.7],
+ [-271.5,396.3],[-284.1,396.8],[-294.8,399.9],[-301.6,406.2],[-307.7,416.4],
+ [-315.5,420.6],at(419.8,13.75)
+];
+const marketPosts=[[-311.55,384],[-307.9,384.28],[-304.37,384.56],[-297.5,385.48],
+ [-293.85,386],[-290.2,386.52],[-286.6,387.65],[-283.02,388.63],[-279.4,389.65]];
+export const COMMERCE_MARKET_WALK=[
+ at(385,10.9),[-310.4,387],[-297.9,389.4],[-286.7,394.7],[-296.9,396.8],[-311.6,412],
+ at(416.5,10.9)
+];
+function marketFloor(x,y){
+ return x> -324&&x< -271&&y>382.6&&y<421&&inPoly(marketCourt,x,y);
+}
+function marketIsClear(x,y){
+ // Small overlap across the curb-free boundary meets the stepped ray face.
+ if(x-commerceCenterX(y)<14&&y>383.15&&y<419.15)return true;
+ if(!marketFloor(x,y)||!marketFloor(x-.16,y)||!marketFloor(x+.16,y)||
+    !marketFloor(x,y-.16)||!marketFloor(x,y+.16))return false;
+ return !marketPosts.some(([a,b])=>(x-a)**2+(y-b)**2<.4**2);
+}
 const trees=[];
 for(const s of [-1,1])for(let i=0;i<90;i++){
  const y=start+(s===1?7:12)+i*12.7+1.35*Math.sin(i*17+s);
@@ -125,6 +150,7 @@ export function commerceFloorHeight(x,y){
  const d=x-commerceCenterX(y),a=Math.abs(d);
  const height=gymFloor(x,y);
  if(height!==null)return height;
+ if(d>13.5&&marketFloor(x,y))return walkTop;
  if(d< -13.8&&y>=693&&y<=789&&-d<plazaLimit(y))return .080;
  if(a>13.8)return .11;
  for(const line of crosses){
@@ -141,6 +167,7 @@ export function commercePositionAllowed(x,y){
  // Small overlap joins the existing sidewalk to the new textured spur.
  if(d>13.5&&d<14.05&&y>73.61&&y<78.49)return true;
  if(d>13.5&&gymIsClear(x,y))return true;
+ if(d>13.5&&y>382.6&&y<421&&marketIsClear(x,y))return true;
  if(a<8.35)return byCross(y,crossingFlat);
  if(d<0&&y>=693&&y<=789&&a>=13.5){
   if(a>=plazaLimit(y))return false;
@@ -160,6 +187,7 @@ export function commerceLocation(x,y){
  if(y>=690&&y<=801)return '施家南路 · 财富广场 / 大润发';
  if(y>801)return '施家南路 · 往康济滨河公园';
  if(y>=655)return '施家南路 × 罗星路';
+ if(d>13.5&&marketFloor(x,y))return '原农工商所在楼 · 东北角前场（参考 2022）';
  if(y>=337&&y<=440)return commerceEvidence.oldMarket.title;
  if(y>=441&&y<655)return '施家南路 · 沿街商铺';
  if(y>=146&&y<=231)return '施家南路 · 全民健身中心';
@@ -278,6 +306,16 @@ function gymWalk({box,face}){
  // Re-create in the higher plaza slab rather than hiding the old embedded strip.
  seam([-212.85,87.30],[-196.85,87.30],.142,0x656866);
  for(let x=-212.75;x<=-196.9;x+=.169)seam([x,87.246],[x,87.354],.025,0xa2a49a);
+}
+function marketWalk({face}){
+ face(marketCourt,walkTop,0xb8ae99,true);
+ for(const [x,y] of marketPosts){
+  // Round grey bollards are visible in 2022; estimate the centres, leaving
+  // generous pedestrian gaps. No period advertising or parking lock.
+  const ring=r=>Array.from({length:10},(_,i)=>[x+r*Math.cos(i*Math.PI/5),y+r*Math.sin(i*Math.PI/5)]);
+  face(ring(.17),.61,0x96968e,true);
+  face(ring(.148),.648,0xbdbbb0,true);
+ }
 }
 function buildStreet({box,face,sign}){
  // Ribbon endpoints have vertical (x constant at a given y) cross sections,
@@ -468,6 +506,79 @@ const shops=[
  [12336591951,-1,739.2,'家居'],[12336591930,-1,755.6,'咖啡'],
  [12336591931,-1,768.1,'眼镜'],[12336591932,-1,786.8,'药房']
 ];
+const marketTrim=0xe5e4db, marketStone=0xb2afa3, marketJoint=0x877f71, marketGlass=0x29454b;
+function historicMarket({box,face},plan,h){
+ // Raw [5..15] in the OSM contour is the southwest-facing arc. Preserve
+ // the individual traced nodes; interpolation smooths only between them.
+ const points=plan.slice(5,16).map(([x,y])=>new T.Vector3(x,0,-y));
+ const trace=new T.CatmullRomCurve3(points,false,'centripetal');
+ function arc(u,n=0){
+  const p=trace.getPointAt(u),v=trace.getTangentAt(u);
+  return [p.x+n*v.z,-p.z+n*v.x];
+ }
+ function segment([a,b],[c,d],z,width,height,color){
+  box((a+c)/2,(b+d)/2,z,Math.hypot(c-a,d-b)+.013,height,width,color,Math.atan2(d-b,c-a));
+ }
+ const body=h-1.65,soffit=h-.68;
+ face(plan,body,marketStone,true);
+ face(plan,body+.013,0x757674);
+ for(let j=0;j<34;j++){
+  const u=j/34,v=(j+1)/34,a=arc(u,.49),b=arc(v,.49);
+  const t=(u+v)/2;
+  segment(a,b,6.55,.155,6.31,j%6===2?0x39545c:marketGlass);
+  // Muted dark door recess rather than an unverified shop sign.
+  const door=t>.28&&t<.43;
+  segment(a,b,1.78,.165,3.02,door?0x192c33:0x34464a);
+  if(door){
+   segment(arc(u,.60),arc(v,.60),2.67,.10,.095,marketJoint);
+   const p=arc(u,.61),q=arc(v,.61);
+   box(...p,1.5,.058,2.43,.074,marketJoint,Math.atan2(q[1]-p[1],q[0]-p[0]));
+  }
+  // Continue the historical hard paving all the way to the glazed base,
+  // avoiding uncovered legacy grass behind the accessible apron.
+  face([arc(u,.25),arc(v,.25),arc(v,6.6),arc(u,6.6)],.084,0xb8ae99);
+
+  for(const z of [3.23,6.77,10.56]){
+   const thick=z===3.23?.092:.55;
+   segment(arc(u,.62),arc(v,.62),z,.39,thick,z===3.23?marketJoint:marketTrim);
+  }
+  const p=arc(u,.665),q=arc(v,.665);
+  box(...p,6.4,.057,6.16,.085,marketJoint,Math.atan2(q[1]-p[1],q[0]-p[0]));
+  const a0=arc(u,-.7),b0=arc(v,-.7),a1=arc(u,1.68),b1=arc(v,1.68);
+  face([a0,b0,b1,a1],soffit+.257,marketTrim);
+  face([a0,b0,b1,a1],soffit,0xb3b3a8);
+  segment(a1,b1,soffit+.1285,.16,.264,marketTrim);
+  if(j%4===2)box(...arc(t,-.24),(body+soffit)/2,.165,soffit-body+.04,.19,marketJoint);
+ }
+ // The pair is slightly right of centre looking toward the northeast
+ // corner. This reads as a whole wall frame, not a second row of street piers.
+ for(const u of [.28,.43]){
+  const a=arc(u,.80),b=arc(u+.013,.80),yaw=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  box(...a,5.91,.64,11.62,.82,marketStone,yaw);
+  box(...arc(u,1.224),5.94,.51,11.50,.065,marketTrim,yaw);
+ }
+ // The surrounding wings stay stone, with vertical apertures and muted
+ // ground-level glazing. The long curves above replace, not overlay, their
+ // old generic shop raceway and fictitious tenant labels.
+ for(let i=0;i<plan.length;i++){
+  if(i>=5&&i<15)continue;
+  const [x,y]=plan[i],[a,b]=plan[(i+1)%plan.length];
+  const dx=a-x,dy=b-y,len=Math.hypot(dx,dy);
+  if(len<5.4)continue;
+  const yaw=Math.atan2(dy,dx),loc=(u,n)=>[x+dx*u-dy*n/len,y+dy*u+dx*n/len];
+  const strip=(u,n,z,w,height,d,c)=>box(...loc(u,n),z,w,height,d,c,yaw);
+  strip(.5,.075,10.75,len-.06,.27,.29,marketTrim);
+  strip(.5,.092,3.64,len-.09,.29,.31,marketJoint);
+  const bays=Math.max(1,Math.round(len/3.8));
+  for(let j=0;j<bays;j++){
+   const t=(j+.5)/bays,w=len/bays;
+   strip(t,.146,2.01,w-.28,2.69,.17,marketGlass);
+   strip(t,.122,6.83,w*.43,4.04,.123,0x415c60);
+   strip(t,.197,4.83,w*.52,.13,.28,marketTrim);
+   strip(j/bays,.13,8.20,.054,5.48,.059,marketJoint);
+  }
+ }
+}
 function buildBlocks(api){
  const {box,face,sign}=api;
  const wall=[0xd1c3a8,0xb6aea0,0xc3ac92,0xb6bab4,0xc6b8a3];
@@ -477,6 +588,7 @@ function buildBlocks(api){
        nightBlue=0x294d66, blueMullion=0x7d8c90, shadowSlat=0x3d3936;
  for(const [id,kind,h,polygon] of district.footprints){
   if(id===1271623043){sportHall(api,polygon,h);continue}
+  if(id===commerceEvidence.oldMarket.way){historicMarket(api,polygon,h);continue}
   const mall=id===634190780,retail=kind===2,small=kind===4;
   const near=polygon.some(([x,y])=>Math.abs(x-commerceCenterX(y))<54);
   const color=mall?plazaStone:wall[id%wall.length];
@@ -664,6 +776,7 @@ function frontage({box,face}){
  // Keep the long approach to the Jinyang intersection legible from both sides.
  for(const y of [342,380]){
   for(const s of [-1,1]){
+   if(y===380&&s===1)continue; // Leave the photographed northeast apron open.
    const px=commerceCenterX(y)+s*25.2;
    box(px,y,.29,6.5,.47,1.84,0x8b8b7e,.12);
    box(px,y,.64,6.1,.5,1.47,0x5c794f,.12);
@@ -677,7 +790,7 @@ export function makeCommerce(scene,{finish}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
- buildStreet(api);buildBlocks(api);frontage(api);gymWalk(api);api.flush();
+ buildStreet(api);buildBlocks(api);frontage(api);gymWalk(api);marketWalk(api);api.flush();
  scene.add(group);
  return group;
 }

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
-import { detailCampusFrontage } from "./exterior-walk.mjs";
+import { detailCampusFrontage, tilePaintEdges } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, commerceFloorHeight } from "./exterior-route.mjs";
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
@@ -385,6 +385,7 @@ async function load(){
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
   if(blockIndex===5&&count===48110&&!plant&&!skip)detailCampusFrontage(scene,pos,col,data.subarray(off-count*10,off));
+  if(!plant&&!skip&&(blockIndex===2||blockIndex===39))tilePaintEdges(geo,blockIndex,data.subarray(off-count*10,off));
   geo.computeVertexNormals()
   const norm=geo.getAttribute("normal").array,compact=new Int8Array(norm.length)
   for(let q=0;q<compact.length;q++)compact[q]=Math.round(norm[q]*127)
@@ -722,7 +723,7 @@ $('exteriorWalk').onclick=toggleExterior;$('exteriorGuide').onclick=beginExterio
 const walkCheckpoints=[
  ['北校门',...northGate,-1.80],['高级中学公交站',-54.4,roadY(-54.4)+19.15,1.15],
  ['施家南路',-284.5,-150,-.08],['大润发',-370,694,-1.24],
- ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75],['青龙桥港',-150,1022.34,1.35],['嘉善体育馆',-204.24,91.5,Math.PI]];
+ ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75],['青龙桥港',-150,1022.34,1.35],['嘉善体育馆',-204.24,91.5,Math.PI],['原农工商',-310.4,387,.76],['永安里公交站',-502.7,1299.74267,-1.83],['解放东路桥段',-697.2,1280.17029,-1.68]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
