@@ -1,3 +1,4 @@
+import {RENMIN_SOUTH_VERGE,paintRenminSouthVerge} from './exterior-renmin-south-verge.mjs';
 import * as T from 'three';
 
 // © OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright
@@ -18,6 +19,7 @@ export const westEvidence = {
     seen:'浅石栏、方柱平帽、每跨同排双横长孔、扶手下窄缝、暗色铭牌、四只横板白花箱、灰铺装；车道中另有蓝白护栏。',
     limits:'未量尺。栏跨数、牌文、花箱具体落点及 2025 延续性未证实；南栏和水岸保持原估建。'
   },
+  avenueSouth:RENMIN_SOUTH_VERGE,
   sportsSouth:{groundDate:'2022-12',groundViews:['0902450012221221140335792AI','0902450012221221140334261AI'],
     buildingViews:['0902450012221221140331651AI','0902450012221221140333214AI'],photo:'https://tidenews.com.cn/news.html?id=3107117',published:'2025-04-23',way:1301943860,
     limits:'铺装与树池参考 2022 街景；南题字墙、低附房形制参考 2025 报道；尺寸、精确位置、店名与内场均未核。'},
@@ -56,6 +58,13 @@ export function westRoadY(x) {
   return lerp(-140.75,-175.51,f)+alignment*(1-smooth(f));
 }
 const at=(x,s)=>[x,westRoadY(x)+s];
+// The old world painted a generic forest through the separately modelled
+// public carriageway and sidewalks here. Hide only those legacy meshes in
+// exterior mode; both the campus rendition and new planted street edges stay.
+export function westSuppressLegacyVegetation(x,y){
+ return x>=-295.10&&x< -175&&Math.abs(y-westRoadY(x))<23.20;
+}
+
 export const westRoute=[-124,-143.3,-166,-193,-222,-250,-271,-279,-282].map(x=>at(x,19.5));
 westRoute.push([-283.7,-152.7],[-284.5,-151.65],[-284.5,exitY]);
 export const westWaypoints=westRoute;
@@ -364,6 +373,8 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       }
     }
   }
+
+  paintRenminSouthVerge(surface,at);
 
   // At the side-road seam match the adjoining 16 m apron and two 5.8 m walks.
   const northEdge=(offset,y)=>[northAxis(y)+offset,y];

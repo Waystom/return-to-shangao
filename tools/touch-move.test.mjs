@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {walkingStick} from '../src/touch-move.mjs';
+assert.deepEqual(walkingStick(0,0,50),[0,0]);
+assert.deepEqual(walkingStick(5,4,50),[0,0]);
+assert.deepEqual(walkingStick(0,-100,50),[0,1]);
+assert.deepEqual(walkingStick(0,100,50),[0,-1]);
+assert.ok(Math.abs(Math.hypot(...walkingStick(80,60,50))-1)<1e-9,'diagonal no faster than straight forward');
+assert.ok(Math.hypot(...walkingStick(12,16,50))<.5);
+assert.deepEqual(walkingStick(NaN,2,50),[0,0]);
+assert.deepEqual(walkingStick(2,2,0),[0,0]);
+console.log('Analog stick: dead zone, smooth gain, sensible direction, capped diagonals and invalid input.');

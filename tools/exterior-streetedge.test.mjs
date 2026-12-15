@@ -38,3 +38,19 @@ for(let y=1233.01;y<1249.97;y+=.151){
  assert.ok(!endpointPositionAllowed(cx,y));
 }
 console.log(east+' 1 mm east-strip floor rays with old yellow guide preserved; '+midRays+' north gap footway rays.');
+
+const {makeWest,westEvidence,westPositionAllowed,westRoadY}=await import('../src/exterior-west.mjs');
+const west=makeWest(new T.Scene());
+west.updateMatrixWorld(true);
+assert.deepEqual(westEvidence.avenueSouth.span,[-273,-252]);
+let renmin=0;
+for(let x=-272.99;x< -252.01;x+=.143)
+ for(const s of [17.055,17.41,18.8,18.981,19.44,20.9,22.245]){
+  const y=westRoadY(x)-s;
+  assert.ok(westPositionAllowed(x,y));
+  const h=ground(west,x,y);
+  assert.ok(h>.11055&&h<.11151,'flat south two-tone paver overlay '+[x,s,h]);
+  renmin++;
+ }
+for(const x of [-273.15,-251.8,-155.6])assert.ok(Math.abs(ground(west,x,westRoadY(x)-20.40)-.11)<.001);
+console.log(renmin+' south Renmin two-tone floor rays; old walk and apron unaffected.');

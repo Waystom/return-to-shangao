@@ -1,3 +1,4 @@
+import {JIEFANG_BRIDGE_EAST_PAVING,paintJiefangBridgeEast} from './exterior-jiefang-east-verge.mjs';
 import {JIEFANG_ROAD_BRIDGE,jiefangRoadBridgeSkin} from './exterior-jiefang-bridge.mjs';
 /*
  * 解放东路西翼：施家路口 → 永安里双向公交站 → 日晖桥港跨河桥西侧。
@@ -10,7 +11,7 @@ export const JIEFANG_EVIDENCE={
   junctionNodes:[12534072601,2178676054],bridgeNodes:[[12534066600,12534066598],[7730581275,7730581276]],
   street:'解放东路',terminus:null,confidence:'分向道路中心线与桥位来自地图；人行带及桥西可走端点是模拟范围。'},
  water:{name:'日晖桥港',way:1318322333,edited:'2025-03-19',outline:1110088684,outlineEdited:'2025-05-15',bridgeName:null},
- roadBridge:JIEFANG_ROAD_BRIDGE,
+ roadBridge:JIEFANG_ROAD_BRIDGE,eastPaving:JIEFANG_BRIDGE_EAST_PAVING,
  bus:{name:'永安里',platforms:[11888735756,11888735757],rear:[[-556.4,1309.3],[-508.8,1297.7]],
   stopPositions:[11888735755,11888735754],edited:'2025-05-19',
   southShelter:{platform:11888735757,capture:'2020-03',
@@ -59,6 +60,7 @@ export function jiefangAllowed(x,y){
 export function jiefangLocation(x,y){
  if(x< -761)return '解放东路 · 日晖桥港西岸（本段尽头）';
  if(endBridge(x))return '解放东路 · 日晖桥港桥段';
+ if(x>=JIEFANG_BRIDGE_EAST_PAVING.span[0]&&x<=JIEFANG_BRIDGE_EAST_PAVING.span[1])return '解放东路 · 东桥头';
  if(y<jiefangY(x)&&Math.abs(x+508.8)<13)return '解放东路 · 永安里公交站（南棚参考 2020 街景）';
  if(y>jiefangY(x)&&Math.abs(x+556.4)<13)return '解放东路 · 永安里公交站（北棚估建）';
  return '解放东路西段 · 永安里沿街（局部估建）';
@@ -101,6 +103,7 @@ function street({face,polygon,box,span,sign,tree}){
   }
  }
  jiefangRoadBridgeSkin({polygon,span},axis,inner,outer);
+ paintJiefangBridgeEast({polygon},axis,inner,outer);
  // Make the hard-to-see corner seam walkable without allowing diagonal
  // shortcuts over the four-way crossing.
  for(const s of [-1,1]){

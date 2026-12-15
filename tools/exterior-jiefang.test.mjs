@@ -153,6 +153,21 @@ for(const side of [-1,1]){
  assert.ok(holes>410&&bars>120,'both true gaps and upright frames render: '+[side,holes,bars]);
 }
 console.log(publicBridgeRays+' historic road bridge paving rays, paired rail through-slots and continuous yellow edge; no access change.');
+
+assert.deepEqual(evidence.eastPaving.span,[-690,-660.8]);
+assert.equal(evidence.eastPaving.clippedAtNorthWay,1350656518);
+let existingEastFootway=0;
+for(let x=-689.99;x< -660.81;x+=.13)
+ for(const side of [-1,1])for(const d of [6.821,7.36,7.81,8.27,9.0,9.39]){
+  const y=jiefangY(x)+side*d;
+  assert.ok(jiefangAllowed(x,y));
+  const h=ray(x,y,[mesh]);
+  assert.ok(h>.1557&&h<.1566,'east overlay thicker than 1.5 mm at '+[x,y,h]);
+  if(d===7.81)assert.ok(Math.abs(h-(side>0?.1565:.1558))<.00021,'do not mirror north tint to south');
+  assert.ok(!jiefangAllowed(x,jiefangY(x)+side*5.3));
+  existingEastFootway++;
+ }
+console.log(existingEastFootway+' bridge-east sidewalk rays; same slopes, different north/south finish only.');
 assert.ok(!exteriorAllowed(-740,jiefangY(-740))); // no advertised pedestrian access to traffic
 assert.ok(!exteriorAllowed(-774,jiefangY(-774)-8.12)); // estimated continuation is visual only
 assert.ok(!exteriorAllowed(-617,1318)); // building, no playable interior

@@ -6,6 +6,7 @@ import {vegetationPatches} from '../src/vegetation-spatial.mjs';
 import {refreshVegetation} from '../src/vegetation-refresh.mjs';
 import {exteriorRoute,roadY} from '../src/exterior-route.mjs';
 import {commerceSuppressLegacyTree} from '../src/exterior-commerce.mjs';
+import {westSuppressLegacyVegetation} from '../src/exterior-west.mjs';
 
 const group=list=>[0,1].map(()=>new T.InstancedMesh(new T.BufferGeometry(),new T.MeshBasicMaterial(),list.length));
 const listOf=(x,y)=>new T.Matrix4().makeRotationY((x+y)*.12).setPosition(x,0,-y);
@@ -49,7 +50,7 @@ for(let i=1;i<exteriorRoute.length;i++){
 }
 positions.push([-50.34,-24.32,false],[7.32,-45.4,false],[-666,916,true],[-666,916,true]);
 const omit=(x,y)=>{
- if(commerceSuppressLegacyTree(x,y))return true;
+ if(commerceSuppressLegacyTree(x,y)||westSuppressLegacyVegetation(x,y))return true;
  return x>=-175&&x<=116&&y-roadY(x)>-25&&y-roadY(x)<(x>=-135&&x<=38?28.5:23);
 };
 let parity=0,fullFloats=0,updateFloats=0,updates=0;
@@ -81,3 +82,19 @@ for(const [x,y,exterior] of positions){
 }
 assert.ok(updateFloats<fullFloats/3);
 console.log(positions.length+' positions, '+parity+' transform value parity checks. '+updates+' active ranges; '+fullFloats+' capacity floats vs '+updateFloats+' dirty range floats before WebGL culling (not GPU timing).');
+
+// Frozen input actually contains legacy trunks and hedge specimens projecting
+// into the separately modelled public road, not just background overhang.
+const westLegacy=Object.values(meta.plants).flatMap(rows=>rows.map(a=>[a[3],a[7]]));
+const masked=westLegacy.filter(([x,y])=>westSuppressLegacyVegetation(x,y));
+assert.equal(masked.length,123);
+assert.ok(!westSuppressLegacyVegetation(0,-96),'no campus ground affected');
+const {westRoadY,westPositionAllowed}=await import('../src/exterior-west.mjs');
+assert.equal(masked.filter(([x,y])=>westPositionAllowed(x,y)).length,18);
+assert.ok(masked.every(([x,y])=>x>=-295.1&&x<-175&&Math.abs(y-westRoadY(x))<23.2));
+for(const x of [-294,-273,-252,-181]){
+ assert.ok(westSuppressLegacyVegetation(x,westRoadY(x)));
+ assert.ok(!westSuppressLegacyVegetation(x,westRoadY(x)-26));
+ assert.ok(!westSuppressLegacyVegetation(x,westRoadY(x)+25.3));
+}
+console.log('Exterior-only scope: excludes 123 old vegetation instances through this west road, including 18 traced walk-footprint conflicts.');
