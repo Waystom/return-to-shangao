@@ -112,6 +112,29 @@ function finishNorthGate(col,faces){
   for(let i=start*9;i<(start+count)*9;i+=3)col.set(rgb,i);
 }
 
+// The last west low-fence pier intersects the tall stepped brick wing.
+// Its lower cap peeks through the middle of the tall wall. Retire only
+// that cap's render triangles, after wall() has read the baked geometry.
+function suppressBuriedWestPierCap(pos,faces){
+ const first=42852,end=42864;
+ if(faces.length!==481100||pos.length!==432990)return;
+ const fixtures=[
+  [36540,36552,0x03e8bc46], // intersecting tall brick side
+  [42840,42852,0x7e40374a], // keep the original pier
+  [first,end,0x85472be9],   // redundant lower coping
+ ];
+ for(const [a,b,key] of fixtures){
+  let h=2166136261;
+  for(let i=10*a;i<10*b;i++)h=Math.imul(h^faces[i],16777619);
+  if((h>>>0)!==key)return;
+ }
+ // Degenerate in place to keep the original triangle offsets (including
+ // the exterior-only planter draw groups). No new geometry or materials.
+ for(let i=9*first;i<9*end;i+=9){
+  pos.copyWithin(i+3,i,i+3);pos.copyWithin(i+6,i,i+3);
+ }
+}
+
 // https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1
 // Jan 2024 alumni photo: silver plaques, clipped red hedge and short silver
 // bollards with two reflective bands. Adapt only the original gate primitives,
@@ -119,6 +142,7 @@ function finishNorthGate(col,faces){
 export function detailCampusFrontage(scene,pos,col,faces){
  if(!rakeCampusPickets(pos))return false;
  finishNorthGate(col,faces);
+ suppressBuriedWestPierCap(pos,faces);
  for(let i=0;i<pos.length;i+=3){
   const x=pos[i],h=pos[i+1],d=pos[i+2]+wallY(x);
   if(x< -10||x>24)continue;

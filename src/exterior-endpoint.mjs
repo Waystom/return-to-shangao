@@ -1,3 +1,5 @@
+import {SHIJIA_BRIDGE_SOUTH_VERGE,paintShijiaBridgeSouthVerge} from './exterior-shijia-bridge-south-verge.mjs';
+import {JINGYUN_EAST_VERGE,paintJingyunEastVerge} from './exterior-jingyun-east-verge.mjs';
 import {NORTHBANK_EAST_VERGE,paintNorthbankEastVerge} from './exterior-northbank-east-verge.mjs';
 import {KANGJI_EAST_RAIL,paintKangjiEastRail} from './exterior-kangji-east-rail.mjs';
 import {commerceCenterX} from './exterior-commerce.mjs';
@@ -28,6 +30,8 @@ const axis=[[-365.3,748.1],[-381.3,897.6],[-386.4,966.2],[-387.8,983.5],
 const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  northBankEastVerge:NORTHBANK_EAST_VERGE,
+ jingyunEastVerge:JINGYUN_EAST_VERGE,
+ shijiaBridgeSouthVerge:SHIJIA_BRIDGE_SOUTH_VERGE,
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
  northGap:LEANAN_NORTH_GAP,luoxingEast:LUOXING_EAST_EVIDENCE,luoxingWest:LUOXING_WEST_EVIDENCE,middle:MIDDLE_SHOPFRONT,rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
  park:{name:'康济滨河公园',westEntrance:KANGJI_WEST_ENTRANCE,eastRail:KANGJI_EAST_RAIL,ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
@@ -421,6 +425,8 @@ function avenue(b){
   }
  }
  paintNorthbankEastVerge(b,cx,inner,outer);
+ paintJingyunEastVerge(b,cx,inner,outer);
+ paintShijiaBridgeSouthVerge(b,cx,inner,outer);
 }
 // ID → face index, shop name and node ID in the Jan–Feb 2025 OSM exports.
 // Empty names are deliberately left unsigned; these are not a storefront photo survey.
