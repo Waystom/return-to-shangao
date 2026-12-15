@@ -6,6 +6,7 @@ import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
 import {academyHeading,academyView,southStopView} from './exterior-south-academy.mjs';
 import {vegetationPatches,fitVegetationPatch} from './vegetation-spatial.mjs';
+import {refreshVegetation} from './vegetation-refresh.mjs';
 import {prepareExteriorParkLegacy} from './exterior-legacy-park.mjs';
 import {westRoadY} from './exterior-west.mjs';
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, legacyParkOverlay, exteriorGuide=0;
@@ -412,6 +413,7 @@ async function load(){
    const meshes=[0,1].map(i=>{
     let o=new T.InstancedMesh(geos[name+'|'+i],worldmat,patch.list.length)
     o.frustumCulled=false;o.castShadow=!i;o.receiveShadow=true;
+    o.instanceMatrix.setUsage(T.DynamicDrawUsage);
     if(patch.spatial)fitVegetationPatch(o,patch.list);
     scene.add(o);return o
    })
@@ -422,19 +424,13 @@ async function load(){
 function tiles(){
  const daylight=sky.material.uniforms.dir.value
  sun.target.position.set(px,1,-py);sun.position.copy(sun.target.position).addScaledVector(daylight,120);
- for(let {list,meshes} of veget){
-  let cnt=[0,0];
-  for(let m of list){
-   const tx=m.elements[12], ty=-m.elements[14];
-   if(exteriorActive&&commerceSuppressLegacyTree(tx,ty))continue;
-   if(exteriorActive&&tx>=-175&&tx<=116&&ty-roadY(tx)>-25&&ty-roadY(tx)<(tx>=-135&&tx<=38?28.5:23))continue;
-   let d=(px-tx)**2+(py-ty)**2
-   if(d>51529)continue
-   let k=d>49*49?1:0;
-   meshes[k].setMatrixAt(cnt[k]++,m)
-  }
-  for(let i=0;i<2;i++){meshes[i].count=cnt[i];meshes[i].instanceMatrix.needsUpdate=true}
- }
+ const exclude=exteriorActive?(tx,ty)=>{
+  if(commerceSuppressLegacyTree(tx,ty))return true;
+  if(tx< -175||tx>116)return false;
+  const d=ty-roadY(tx);
+  return d> -25&&d<(tx>=-135&&tx<=38?28.5:23);
+ }:undefined;
+ for(const {list,meshes} of veget)refreshVegetation(list,meshes,px,py,exclude);
  renderer.shadowMap.needsUpdate=true;lastX=px;lastY=py
 }
 function locationName(){
@@ -747,7 +743,10 @@ const walkCheckpoints=[
  ['施家南路北段',-407.2,1296.8,-2.75],
  ['体育中心南前场',-212.8,westRoadY(-212.8)+19.9,.237],
  ['人民大道弧角楼',-328,westRoadY(-328)-19,.22],['罗星路西弧楼',-344.25,646,-1.65],
- ['施家南路中段',-398,1208,-1.63]];
+ ['施家南路中段',-398,1208,-1.63],
+ ['罗星桥公交站（西侧）',-393.85,1163,-1.537],
+ ['施家南路临街连桥',-337.39,563,-1.57],
+ ['罗星桥公交站（东侧）',-408.18,1127.8,1.575]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }

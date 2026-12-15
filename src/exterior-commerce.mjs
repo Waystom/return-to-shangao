@@ -1,3 +1,4 @@
+import {LUOXING_GAPS,luoxingGapFaces,buildLuoxingGapLink} from './exterior-luoxing-gaps.mjs';
 import * as T from 'three';
 import { westFrontageX } from './exterior-west.mjs';
 import { photoModel } from './district-evidence.mjs';
@@ -10,6 +11,7 @@ import district from '../docs/assets/exterior-commerce.json' with { type: 'json'
  * OSM timestamps describe edits, not proof of the building's appearance in 2025.
  */
 export const commerceEvidence = {
+ luoxingGaps:LUOXING_GAPS,
  map: district.source, projection: district.projection,
  centerWays: [1349173920,1347999939,1347999938,1280828529,31215317],
  junctionWays: [831609659,1280828531,833734792,1280828530,362943862],
@@ -630,6 +632,7 @@ function buildBlocks(api){
     for(const f of [.43,.58,.73,.88])strip(len/2,.32,h*f,len+.06,.078,.14,0x58636a);
     continue;
    }
+   if(luoxingGapFaces(id,y,by,strip,len,h))continue;
    if(near||retail)strip(len/2,.02,h-.09,len+.12,.28,.43,mall?edgeStone:retail?cream:0x79645a);
    if(!facesRoad&&!facesSouth&&!chamfer&&(!small||Math.abs(tx)<.84||!near)&&
     !(retail&&Math.abs(tx)>.6&&len>10))continue;
@@ -834,7 +837,7 @@ export function makeCommerce(scene,{finish,group=new T.Group()}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
- buildStreet(api);buildBlocks(api);frontage(api);gymWalk(api);marketWalk(api);api.flush();
+ buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);gymWalk(api);marketWalk(api);api.flush();
  if(group.parent!==scene)scene.add(group);
  return group;
 }
