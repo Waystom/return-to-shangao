@@ -64,22 +64,50 @@ function stadium(g,p,h,options){
  for(let bank=-1;bank<=1;bank++){
   for(let step=0;step<13;step++)set(box(12.5,.27+step*.24,.80,grey),bank*14.7,(.27+step*.24)/2,-b-11.4+step*.77,g);
  }
+ // Tie the highest treads into the plinth with a single exterior landing.
+ // The north-entry closeup shows a landing, but does not supply its dimensions.
+ // The rear edge runs inside the volume; no new playable hall interior.
+ const landingFront=-b-2.16+.399, landingBack=-b*.70;
+ set(box(41.9,3.15,landingBack-landingFront,grey),
+     0,3.15/2,(landingFront+landingBack)/2,g);
+
+ // The closeup shows greenery resting in stone dividers, parallel to the
+ // two neighboring stair flights. The old suspended green beams neither
+ // touched the forecourt nor followed the tread gradient.
+ function stairDivider(x,w,from,to,bottomA,bottomB,topA,topB,mat,name){
+  const l=x-w/2,r=x+w/2;
+  const g0=new T.BufferGeometry();
+  g0.setAttribute('position',new T.Float32BufferAttribute([
+   l,bottomA,from,r,bottomA,from,l,bottomB,to,r,bottomB,to,
+   l,topA,from,r,topA,from,l,topB,to,r,topB,to
+  ],3));
+  g0.setIndex([0,1,3,0,3,2,4,6,7,4,7,5,0,4,5,0,5,1,
+               2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3]);
+  g0.computeVertexNormals();
+  const part=new T.Mesh(g0,mat);part.name=name;part.castShadow=part.receiveShadow=true;
+  g.add(part);
+ }
+ const front=-b-11.83,back=landingFront+.34,divPaver=material(0x96968d);
+ for(const x of [-7.35,7.35]){
+  stairDivider(x,2,front,back,-.05,-.05,.41,3.49,divPaver,'north stair planter wall');
+  stairDivider(x,2.11,front,back,.41,3.49,.49,3.57,ivory,'north stair planter coping');
+  stairDivider(x,1.73,front+.11,back-.12,.48,3.53,.66,3.73,green,'north stair planter groundcover');
+ }
+
  // Historical approach photo: a white stone title wall on the right of the open entrance.
  // Its 2025 survival, precise size and setback are unknown; no source image is bundled.
  const stone=material(0xe3dfd4), joints=material(0xbdb9ad);
  set(box(49,.12,13,ground),-1,.02,-b-24.8,g);
- const markerX=14,markerZ=-b-26;
+ // From the north forecourt looking south, west (-x) is screen right.
+ const markerX=-14,markerZ=-b-26;
  set(box(9.2,2.15,.92,stone),markerX,1.075,markerZ,g);
  set(box(9.4,.15,1.04,joints),markerX,.125,markerZ,g);
  for(const dx of [-3,-1,1,3])set(box(.025,1.95,.022,joints),markerX+dx,1.1,markerZ-.47,g);
  plaque(g,'嘉 善 体 育 馆',8.1,markerX,1.30,markerZ-.485,Math.PI,true);
- const pierX=-13;
+ const pierX=13;
  set(box(1.6,2.85,1.58,stone),pierX,1.425,markerZ,g);
  for(let i=0;i<3;i++)set(box(1.72+i*.19,.10,1.76+i*.16,stone),pierX,2.57+i*.15,markerZ,g);
  set(box(22,.018,.15,joints),-.6,.091,markerZ-1.6,g);
- for(const x of [-7.4,7.4]){
-  const edge=set(box(1.7,.55,10.45,green),x,1.77,-b-6.8,g);edge.rotation.x=.30;
- }
  return g;
 }
 function slopeBeam(g,a,b,w,d,m){

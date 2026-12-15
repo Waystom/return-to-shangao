@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
+import { QINGLONG_ROUTE,QINGLONG_CLEAR,QINGLONG_EVIDENCE,makeQinglong } from './exterior-qinglong.mjs';
 
 /*
  * 施家南路·嘉善塘 → 解放东路 → 施家北路.
@@ -14,11 +15,11 @@ const axis=[[-365.3,748.1],[-381.3,897.6],[-386.4,966.2],[-387.8,983.5],
 const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
- rihui:RIHUI_EVIDENCE,
+ rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,
  park:{name:'康济滨河公园',ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
   completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154'},
- bridge:{way:209268016,edited:'2025-05-04',riverWay:396728392,shoreWay:209268014,shoreEdited:'2026-04-11',confidence:'map-axis'},
+ bridge:{way:209268016,edited:'2025-05-04',riverWay:396728392,shoreWay:209268014,shoreVersion:20,shoreEdited:'2025-05-28',confidence:'map-axis'},
  junction:{name:'解放东路 × 施家南路 / 施家北路',ways:[1269578311,1354411812,1280828533,31215336,1280828534,1354411810,1354411811],
   center:[-416.35,1318.05],northRoadEdited:'2026-02-02',confidence:'map-intersection'},
  shop:{name:'绝味鸭脖',node:12495843251,way:shopLot,edited:'2025-01-12',xy:[-431.9,1341],
@@ -110,9 +111,10 @@ const dist2=([ax,ay],[bx,by],x,y)=>{
 const nearPath=(p,x,y,r)=>p.some((q,i)=>i>0&&dist2(p[i-1],q,x,y)<=r*r);
 const crossing=(x,y)=>y-.112*(x+416.35)-jY;
 const onNorthBank=(x,y)=>x< -395&&y<980&&y>883&&nearPath(RIHUI_ROUTE,x,y,RIHUI_CLEAR);
+const onEastBank=(x,y)=>x> -378&&x<22&&y>981&&y<1038&&nearPath(QINGLONG_ROUTE,x,y,QINGLONG_CLEAR);
 export function endpointPositionAllowed(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||y<862||y>end)return false;
- if(onNorthBank(x,y))return true;
+ if(onNorthBank(x,y)||onEastBank(x,y))return true;
  if(y<912 && ENDPOINT_PARK_PATHS.some(p=>nearPath(p,x,y,1.29)))return true;
  if(y<bridgeStart)return false;
  const d=Math.abs(x-cx(y));
@@ -126,6 +128,12 @@ export function endpointPositionAllowed(x,y){
  return Math.abs(y-990-.074*(x-cx(990)))<1.85 || Math.abs(Math.abs(crossing(x,y))-11.8)<1.85;
 }
 export function endpointLocation(x,y){
+ if(onEastBank(x,y)){
+  if(x>14)return '青龙花苑外侧 · 本段终点，请沿原路返回';
+  if(x> -103)return '青龙花苑外侧 · 嘉善塘北岸（局部估建）';
+  if(x> -142)return '青龙桥港 · 嘉善塘北岸（桥型估建）';
+  return '嘉善塘北岸 · 青龙桥港支路（铺装估建）';
+ }
  if(x< -400&&onNorthBank(x,y)){
   if(x> -677)return '嘉善塘北岸 · 日晖桥支路（铺装估建）';
   if(x> -703)return '日晖桥 · 日晖桥港（桥型估建）';
@@ -260,13 +268,13 @@ function parkAndBridge(b){
  for(const row of [
   [[-646,834],[-552,851],[-405,880]], [[-534,816],[-408,845]],
   [[-350,869],[-220,890],[-159,894]], [[-359,901],[-301,910],[-181,916]],
-  [[-534,940],[-461,954],[-407,989]], [[-363,976],[-310,989],[-216,994]]
+  [[-534,940],[-461,954],[-407,989]], [[-363,979],[-310,979],[-218,985]]
  ]){
   for(let j=1;j<row.length;j++){
    const [x,y]=row[j-1],[a,d]=row[j],n=Math.ceil(Math.hypot(a-x,d-y)/7.7);
    for(let k=0;k<n;k++){
     const u=x+(a-x)*k/n,v=y+(d-y)*k/n+Math.sin(i*2.3)*3;
-    if(ENDPOINT_PARK_PATHS.some(p=>nearPath(p,u,v,3.35)))continue;
+    if(nearPath(QINGLONG_ROUTE,u,v,4.1)||ENDPOINT_PARK_PATHS.some(p=>nearPath(p,u,v,3.35)))continue;
     tree(u,v,.88+.39*Math.sin(i*.82)**2,i++);
    }
   }
@@ -279,10 +287,6 @@ function parkAndBridge(b){
  box(-402,856,.83,1.08,6.25,1.66,0xa8a396);sign(-401.37,856,.99,1.57,5.2,.96,'康济滨河公园',0x466455);
  box(-396.8,854,.65,.29,.3,1.30,0x504d40);
  sign(-396.8,853.92,1.23,.07,2.6,.64,'康济滨河公园',0x405b48);
- // OSM 480247332 east of the crossing. West of it is now a drivable-width
- // service street with a walkable surface in exterior-rihui.mjs; no duplicate strip.
- line([[-387.8,983.5],
-  [-351,997.2],[-324.9,995.4],[-270.7,984.2],[-195.1,988.5]],-.023,5.6,.04,0x737573);
  // Narrow horizontal highlights on the water. No animated shaders or external assets.
  for(let k=0;k<74;k++){
   const x=-565+k*4.35,y=890+(x+560)*.21+Math.sin(k*2.36)*6;
@@ -478,7 +482,7 @@ export function makeEndpoint(scene){
  for(const stage of [park,road,center,north])stage.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.
- let spur;
+ let spur,eastBank;
  g.userData.update=(x,y)=>{
   const [r,a,c,n]=g.children;
   const inRange=x< -215&&y>=573&&y<=1340;
@@ -487,6 +491,12 @@ export function makeEndpoint(scene){
    spur=g.children.at(-1);
   }
   if(spur)spur.visible=inRange;
+  const seesEast=x> -610&&x<265&&y>=685&&y<1480;
+  if(seesEast&&!eastBank){
+   makeQinglong(batch(g,'嘉善塘北岸 · 青龙桥港'));
+   eastBank=g.children.at(-1);
+  }
+  if(eastBank)eastBank.visible=seesEast;
   r.visible=y>=436&&y<=1420;a.visible=y>=525&&y<1750;
   c.visible=y>=613&&y<=1810;n.visible=y>=812&&y<=1790;
  };

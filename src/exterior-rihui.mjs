@@ -10,7 +10,7 @@ export const RIHUI_EVIDENCE={
   classification:'highway=service',sharedNodes:[7802666847,4732502442],junctionNode:4732502436},
  bridge:{way:835962398,layer:1,name:'日晖桥',node:12679523157,xy:[-691.9,916.1],edited:'2025-03-19'},
  water:{name:'日晖桥港',way:1318322333,edited:'2025-03-19',shoreWay:1110088684,shoreEdited:'2025-05-15',
-  oppositeWay:1110086252,oppositeEdited:'2022-11-03',mainBankWay:209268014,mainBankEdited:'2026-04-11'},
+  oppositeWay:1110086252,oppositeEdited:'2022-11-03',mainBankWay:209268014,mainBankVersion:20,mainBankEdited:'2025-05-28'},
  skyline:{retail:1302198720,retailEdited:'2024-07-18',housing:[1333430193,1333430208,1333430192],edited:'2024-11-13'},
  housing:{north:[1353393293,1353393292,1353393291,1353393294],northEdited:'2025-01-22',
   south:[1333418224,1333418228,1333426591,1333426592,1333426586],southEdited:'2024-11-13'},
@@ -24,7 +24,7 @@ export const RIHUI_EVIDENCE={
     .map(id=>'https://pic1.ajkimg.com/m/'+id+'/400x300n.jpg'),
    capture:null,buildingMatch:null,
    confidence:'施家南路紫薇园小区级参考：淡粉砖、暗红腰线、浅色外凸窗框、低坡屋顶及底部卷帘门。拍摄年份、所在楼栋、层数及朝向未核，未将照片用于贴图。'},
- confidence:'地图依据为服务道路轴线、桥跨、河岸和建筑轮廓。河岸部分参考 2026 年图形，不能证明 2025 年原貌。',
+ confidence:'地图依据为服务道路轴线、桥跨、河岸和建筑轮廓。嘉善塘相关岸线顶点经核对已见于 2025 年 5 月 OSM 历史版；不等同于当时实拍。',
  estimates:'通行宽度、桥型、栏杆、指路牌、植栽、路灯、楼高和立面估建。不代表有独立人行道或现实通行许可。'
 };
 

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {commerceCenterX as cx, commercePositionAllowed as ok, commerceWaypoints as route,
- commerceLocation, commerceEvidence, commerceExitEast, commerceFloorHeight as height, makeCommerce} from '../src/exterior-commerce.mjs';
+ commerceLocation, commerceEvidence, commerceExitEast, commerceFloorHeight as height,
+ COMMERCE_GYM_ROUTE as gymRoute, commerceSuppressLegacyTree, makeCommerce} from '../src/exterior-commerce.mjs';
+import {photoModel} from '../src/district-evidence.mjs';
+import {moveExteriorRoute} from '../src/exterior-route.mjs';
 import district from '../docs/assets/exterior-commerce.json' with { type:'json' };
 
 // Check source provenance including the chamfer and the C-shaped footprint.
@@ -85,6 +88,64 @@ for(let i=1;i<route.length;i++){
 }
 for(let y=-150;y<897.6;y+=.065)for(const d of [10.9,-10.9])verify(cx(y)+d,y);
 for(let d=10.9;d<=39;d+=.045)verify(cx(710)-d,710);
+// At eye level the new curved front and the taller side block must remain
+// behind the public forecourt limit. Don't accept windows extending into
+// the permitted approach even if the main street route itself still passes.
+const frontRay=new T.Raycaster(undefined,new T.Vector3(-1,0,0),0,60);
+let portalChecks=0;
+for(let y=695;y<=716;y+=.1){
+ frontRay.ray.origin.set(cx(y)-28,1.6,-y);
+ const p=frontRay.intersectObject(group,true)[0]?.point;
+ assert.ok(p&&!ok(p.x+.15,y),'walkable through mall portal at '+y);
+ portalChecks++;
+}
+assert.match(commerceLocation(cx(713)-25,713),/2022/);
+console.log('Historical retail portal: '+portalChecks+' bounding rays at eye level.');
+// The north forecourt is now a walkable branch, not a thin decorative
+// backdrop. Test live movement from the road to the pre-existing photo model.
+const floorRay=new T.Raycaster(undefined,new T.Vector3(0,-1,0),0,.5);
+let gymChecks=0,gymLength=0;
+for(const path of [gymRoute,[...gymRoute].reverse()]){
+ for(let k=1;k<path.length;k++){
+  const [x,y]=path[k-1],[u,v]=path[k],len=Math.hypot(u-x,v-y),n=Math.ceil(len/.059);
+  gymLength+=len;
+  for(let j=1;j<=n;j++){
+   const dx=(u-x)/n,dy=(v-y)/n,a=x+j*dx,b=y+j*dy;
+   const [nx,ny]=moveExteriorRoute(a-dx,b-dy,dx,dy);
+   assert.ok(Math.hypot(nx-a,ny-b)<1e-6,'forecourt link clipped at '+[a,b]);
+   verify(a,b);
+   if(j%5)continue;
+   floorRay.ray.origin.set(a,.47,-b);
+   const h=floorRay.intersectObject(group,true)[0]?.point.y;
+   assert.ok(Math.abs(height(a,b)-h)<.013,'floating above missing plaza at '+[a,b,h]);
+   gymChecks++;
+  }
+ }
+}
+for(const [x,y] of [[-204.24,59],[-204.24,71],[-218.24,85.7],[-191.24,85.7],[-224,90]]){
+ assert.ok(!ok(x,y),'forecourt reaches building, steps, or stonework '+[x,y]);
+}
+assert.match(commerceLocation(...gymRoute.at(-1)),/体育馆 · 北区前场/);
+for(const [x,y] of [[-201,72],[-237,80],[-221.44,85]])assert.ok(commerceSuppressLegacyTree(x,y));
+for(const [x,y] of [[-201,65.85],[-237,96],[-177.1,98],[-47,-106]])assert.ok(!commerceSuppressLegacyTree(x,y));
+const [gymId,,gymH,gymPlan]=rows.get(commerceEvidence.gymFront.way);
+const gym=photoModel(gymId,gymPlan,gymH);
+const stoneWall=gym.children.find(o=>o.geometry.parameters?.width===9.2);
+const stonePier=gym.children.find(o=>o.geometry.parameters?.width===1.6);
+assert.ok(stoneWall.position.x<0&&stonePier.position.x>0,
+ 'photo-facing right title wall must be west of left pier');
+const dividers=gym.children.filter(o=>o.name==='north stair planter wall');
+assert.equal(dividers.length,2);
+const stairsLanding=gym.children.find(o=>o.geometry.parameters?.width===41.9);
+assert.equal(stairsLanding.geometry.parameters.height,3.15);
+for(const divider of dividers){
+ const p=divider.geometry.attributes.position;
+ assert.ok(p.getY(0)<0&&p.getY(2)<0,'stone divider anchored below apron');
+ assert.ok(p.getY(4)>.35&&p.getY(4)<.5&&p.getY(6)>3.15&&p.getY(6)<3.65);
+ assert.ok(p.getZ(6)>stairsLanding.position.z-stairsLanding.geometry.parameters.depth/2,
+  'stone planter must reach the stair head / landing');
+}
+console.log('Gym forecourt: '+(gymLength/2).toFixed(1)+' m each way, '+gymChecks+' movement and grade rays.');
 for(const y of [-150,47,363,688,897.6]){
  group.userData.update(cx(y),y);
  assert.ok(group.children.some(child=>!child.visible));

@@ -2,6 +2,7 @@ import * as T from "three";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
 import { detailCampusFrontage } from "./exterior-walk.mjs";
+import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, commerceFloorHeight } from "./exterior-route.mjs";
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
@@ -413,6 +414,7 @@ function tiles(){
   let cnt=[0,0];
   for(let m of list){
    const tx=m.elements[12], ty=-m.elements[14];
+   if(exteriorActive&&commerceSuppressLegacyTree(tx,ty))continue;
    if(exteriorActive&&tx>=-175&&tx<=116&&ty-roadY(tx)>-25&&ty-roadY(tx)<(tx>=-135&&tx<=38?28.5:23))continue;
    let d=(px-tx)**2+(py-ty)**2
    if(d>51529)continue
@@ -720,14 +722,14 @@ $('exteriorWalk').onclick=toggleExterior;$('exteriorGuide').onclick=beginExterio
 const walkCheckpoints=[
  ['北校门',...northGate,-1.80],['高级中学公交站',-54.4,roadY(-54.4)+19.15,1.15],
  ['施家南路',-284.5,-150,-.08],['大润发',-370,694,-1.24],
- ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75]];
+ ['绝味鸭脖',-424.85,1332,-.492],['日晖桥',-668,920.13,-1.75],['青龙桥港',-150,1022.34,1.35],['嘉善体育馆',-204.24,91.5,Math.PI]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
 $('exteriorStops').onchange=()=>{
  const p=walkCheckpoints[$('exteriorStops').selectedIndex-1];
  if(!p||!exteriorActive||!exteriorAllowed(p[1],p[2]))return;
- endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:.02;
+ endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:p[0]==='嘉善体育馆'?.27:.02;
  lastX=1e6;dirty=true;cv.focus();$('exteriorStops').selectedIndex=0;
 };
 
