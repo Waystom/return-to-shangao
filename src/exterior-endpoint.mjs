@@ -1,3 +1,5 @@
+import {KANGJI_EAST_RAIL,paintKangjiEastRail} from './exterior-kangji-east-rail.mjs';
+import {commerceCenterX} from './exterior-commerce.mjs';
 import {KANGJI_WEST_ENTRANCE,paintKangjiWestEntrance} from './exterior-kangji-west-entrance.mjs';
 import {LEANAN_NORTH_GAP,leanAnNorthGapSkin,leanAnNorthGapVerge} from './exterior-leanan-north-gap.mjs';
 import {LUOXING_EAST_EVIDENCE,luoxingEastShelter} from './exterior-luoxing-east.mjs';
@@ -26,7 +28,7 @@ const shopLot=1350656528;
 export const ENDPOINT_EVIDENCE={
  source:'https://www.openstreetmap.org/copyright',license:'ODbL 1.0',
  northGap:LEANAN_NORTH_GAP,luoxingEast:LUOXING_EAST_EVIDENCE,luoxingWest:LUOXING_WEST_EVIDENCE,middle:MIDDLE_SHOPFRONT,rihui:RIHUI_EVIDENCE,qinglong:QINGLONG_EVIDENCE,jiefang:JIEFANG_EVIDENCE,
- park:{name:'康济滨河公园',westEntrance:KANGJI_WEST_ENTRANCE,ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
+ park:{name:'康济滨河公园',westEntrance:KANGJI_WEST_ENTRANCE,eastRail:KANGJI_EAST_RAIL,ways:[480247331,1333418230],edited:'2024-11-13',confidence:'map-boundaries',
   eastProject:'https://www.jiashan.gov.cn/module/download/downfile.jsp?classid=0&filename=f8d507ccad8a46318a96fb3bbae05474.pdf#page=17',
   completion:'https://static.sse.com.cn/disclosure/bond/announcement/company/c/2021-10-29/4329022765545811781553040.pdf#page=154',
   routeEvidence:'两岸园区界线不代表桥口或园内连续路径；没有可据以测线的足量资料。原估建路径保留，2017 年园内廊架不移植。'},
@@ -162,6 +164,21 @@ export function endpointLocation(x,y){
  return y<1090?'施家南路 · 净云路口一带':'施家南路 · 乐安里街段';
 }
 
+// Strict convex quads have the same decomposition as Three's Earcut call.
+// Leave nearly-collinear turns and all other polygons on the general path.
+function convexQuadWinding(shape){
+ if(shape.length!==4)return 0;
+ let turn=0;
+ for(let i=0;i<4;i++){
+  const a=shape[i],b=shape[(i+1)&3],c=shape[(i+2)&3];
+  const cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+  if(!Number.isFinite(cross)||Math.abs(cross)<1e-9)return 0;
+  const sign=Math.sign(cross);
+  if(turn&&turn!==sign)return 0;
+  turn=sign;
+ }
+ return turn;
+}
 // Per-section instancing; no texture fetches, no mesh per window or railing.
 const palette=[0x405747,0x667b43,0x788b48,0x516944,0x6b8049];
 function batch(group,name){
@@ -178,19 +195,31 @@ function batch(group,name){
   for(let j=0;j<3;j++)crowns.push([x+Math.cos(i+j*2)*s,y+Math.sin(i+j*2)*s,
    (3.8+j*.63)*s+lift,(2.5-j*.36)*s,(2.25-j*.22)*s,(1.74+j*.1)*s,palette[(j+i)%5],i+j]);
  }
+ const surfaceInks=new Map();
  function face(vertices,c){
-  const color=new T.Color(c);
+  let color=surfaceInks.get(c);
+  if(!color){color=new T.Color(c);surfaceInks.set(c,color);}
+  const {r,g,b}=color, a=vertices[0];
   for(let i=1;i<vertices.length-1;i++){
-   for(const [x,y,h] of [vertices[0],vertices[i],vertices[i+1]]){
-    pts.push(x,h,-y);rgb.push(color.r,color.g,color.b);
-   }
+   const u=vertices[i],v=vertices[i+1];
+   pts.push(a[0],a[2],-a[1],u[0],u[2],-u[1],v[0],v[2],-v[1]);
+   rgb.push(r,g,b,r,g,b,r,g,b);
   }
  }
  function polygon(shape,h,c,bottom=null){
-  const a=shape.map(([x,y])=>new T.Vector2(x,y));
-  if(T.ShapeUtils.isClockWise(a))a.reverse();
-  const p=a.map(v=>[v.x,v.y,h]);
-  for(const [i,j,k] of T.ShapeUtils.triangulateShape(a,[]))face([p[i],p[j],p[k]],c);
+  const winding=convexQuadWinding(shape);
+  let p;
+  if(winding){
+   p=shape.map(([x,y])=>[x,y,h]);
+   if(winding<0)p.reverse();
+   face([p[2],p[3],p[0]],c);face([p[0],p[1],p[2]],c);
+  }else{
+   const a=shape.map(([x,y])=>new T.Vector2(x,y));
+   if(T.ShapeUtils.isClockWise(a))a.reverse();
+   p=a.map(v=>[v.x,v.y,h]);
+   const triangles=T.ShapeUtils.triangulateShape(a,[]);
+   for(const [i,j,k] of triangles)face([p[i],p[j],p[k]],c);
+  }
   if(bottom!==null)for(let i=0;i<p.length;i++){
    const m=p[i],n=p[(i+1)%p.length],u=[m[0],m[1],bottom],v=[n[0],n[1],bottom];
    face([u,v,n,m],c);
@@ -522,6 +551,8 @@ export function makeEndpoint(scene,g=new T.Group()){
  }
  buildVioletFrontage(center,cx,plans);luoxingWestGreenFascia(center,cx);middleShopFrontage(north,cx);
  for(const stage of [park,road,center,north])stage.finish();
+ const eastGardenRail=batch(g.children[0],'康济东园 · 临路石栏');
+ paintKangjiEastRail(eastGardenRail,commerceCenterX);eastGardenRail.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.
  let spur,eastBank,westWing,marketLink;

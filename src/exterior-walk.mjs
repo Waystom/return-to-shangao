@@ -309,6 +309,15 @@ export function exteriorLocation(x,y){
  return s<0?'人民大道 · 校门对面':'人民大道 · 校侧人行道';
 }
 
+const pavingRepeatAcross=2.8,pavingWorldTile=2.4;
+const pavingRepeatAlong=(dressingEnd-west)*run/pavingWorldTile;
+// Top-face UVs of the south sidewalk strip, including the pavement material's
+// repeat. Used only by a visual seam against the unchanged original strip.
+export function southWalkSeamUV(x,y,end){
+ return [(x-west)/(end-west)*pavingRepeatAlong,
+  (y-roadY(x)+23.2)/6.8*pavingRepeatAcross];
+}
+
 // Deterministic, locally drawn finishes. No street-view photographs, advertising,
 // personal data or synthetic route numbers are embedded in the preview.
 export function exteriorFinish(kind,length=(dressingEnd-west)*run){
@@ -361,7 +370,7 @@ export function exteriorFinish(kind,length=(dressingEnd-west)*run){
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;
  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  if(crossing)t.repeat.set(1,7);
- else if(!brick)t.repeat.set(length/(paving?2.4:5),paving?2.8:2.94);
+ else if(!brick)t.repeat.set(length/(paving?pavingWorldTile:5),paving?pavingRepeatAcross:2.94);
  m.map=t;return m;
 }
 function nameplate(world,x,s,h,angle,w,side=false){

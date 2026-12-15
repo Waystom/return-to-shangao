@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {southWalkSeamUV} from './exterior-walk.mjs';
 
 // Public approaches only. OSM source snapshot 2025-05-22, © OSM contributors,
 // https://www.openstreetmap.org/copyright, ODbL 1.0. Street panoramas are references,
@@ -38,6 +39,22 @@ const seamOffset=(oldAxis(W)-23.2)-academyOSM(W);
 // old campus model. Release the ~10 m offset smoothly over this one block.
 const southOuter=x=>academyOSM(x)+seamOffset*(1-smooth(Math.min(1,Math.max(0,(x-W)/(CORNER-W)))));
 const southInner=x=>southOuter(x)+6.8;
+// Transition over just the first 12 m of the south footway. Match the adjacent
+// repeating pavers at both ends in phase and direction: integer shifts of
+// the unchanged material tiles do not change their appearance.
+const UV_BLEND=12,UVW=W+UV_BLEND,uvScale=1/2.4;
+const centerY=oldAxis(W)-19.8;
+const uvStart=southWalkSeamUV(W,centerY,W),uvNext=southWalkSeamUV(W+1,centerY,W);
+const slopeU=uvNext[0]-uvStart[0],slopeV=uvNext[1]-uvStart[1];
+const wrapU=Math.round(uvStart[0]+UV_BLEND*(slopeU+uvScale)*.5-UVW*uvScale);
+const wrapV=Math.round(uvStart[1]+UV_BLEND*slopeV*.5-centerY*uvScale);
+function southJoinUV(x,y){
+ const t=(x-W)/UV_BLEND,t2=t*t,t3=t2*t;
+ const h0=2*t3-3*t2+1,h1=-2*t3+3*t2,d0=(t3-2*t2+t)*UV_BLEND,d1=(t3-t2)*UV_BLEND;
+ const [u,v]=southWalkSeamUV(W,y,W);
+ return [h0*u+h1*(UVW*uvScale+wrapU)+d0*slopeU+d1*uvScale,
+  h0*v+h1*(y*uvScale+wrapV)+d0*slopeV];
+}
 const turn=[
  [CORNER,southOuter(CORNER),southInner(CORNER)],
  [87.41,-110.72,-105.6],
@@ -111,11 +128,12 @@ export function makeEastPublic(scene,{finish,frontGroup}={}){
  for(const m of [asphalt,pave,paint])m.map?.repeat.set(1,1);
  function batch(name,material){
   const points=[],uv=[];
-  const v=([x,y,z])=>{points.push(x,z,-y);uv.push(x/2.4,y/2.4)};
-  function quad(a,b,c,d){for(const i of [a,b,c,a,c,d])v(i)}
-  function face(...p){
-   const area=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]);
-   quad(...(area>0?p:p.slice().reverse()));
+  const v=([x,y,z],project)=>{points.push(x,z,-y);if(project)uv.push(...project(x,y));else uv.push(x/2.4,y/2.4)};
+  function quad(a,b,c,d,project){for(const i of [a,b,c,a,c,d])v(i,project)}
+  function face(a,b,c,d,project){
+   const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+   if(area>0)quad(a,b,c,d,project);
+   else quad(d,c,b,a,project);
   }
   face.vertical=quad;
   surfaces.push(()=>{
@@ -131,8 +149,8 @@ export function makeEastPublic(scene,{finish,frontGroup}={}){
  const white=batch('南支 · 既有横道（估建）',paint);
  const curb=batch('人民大道东段 · 非通行路沿与绿带',new T.MeshStandardMaterial({color:0x9a998e,roughness:.93}));
  const grass=batch('人民大道东段 · 旧影所见绿带',new T.MeshStandardMaterial({color:0x626e4b,roughness:.96}));
- function panel(fn,a,b,ya,yb,za,zb){
-  fn([a,ya[0],za],[b,yb[0],zb],[b,yb[1],zb],[a,ya[1],za]);
+ function panel(fn,a,b,ya,yb,za,zb,project){
+  fn([a,ya[0],za],[b,yb[0],zb],[b,yb[1],zb],[a,ya[1],za],project);
  }
  const northOuter=x=>oldAxis(x)+23.2, northInner=x=>oldAxis(x)+16.4;
  const sections=[];
@@ -140,7 +158,7 @@ export function makeEastPublic(scene,{finish,frontGroup}={}){
  sections.push(...turn.slice(1).map((p,i)=>[turn[i][0],p[0]]));
  for(const [a,b] of sections){
   const s=x=>x<=CORNER?[southOuter(x),southInner(x)]:turnEdges(x);
-  panel(foot,a,b,s(a),s(b),.11,.11);
+  panel(foot,a,b,s(a),s(b),.11,.11,b<=UVW?southJoinUV:undefined);
   // North walk rendered visually only; keep the pre-existing campus boundary.
   panel(foot,a,b,[northInner(a),northOuter(a)],[northInner(b),northOuter(b)],.11,.11);
   const [sa,ia]=s(a),[sb,ib]=s(b);

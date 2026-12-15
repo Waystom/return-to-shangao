@@ -1,3 +1,4 @@
+import {LUOXING_EAST_COLONNADE,paintLuoxingEastColonnade} from './exterior-luoxing-colonnade.mjs';
 import {JINYANG_WEST_VERGE,paintJinyangWestVerge} from './exterior-jinyang-west-verge.mjs';
 import {JINYANG_SE_CORNER,paintJinyangSoutheastCorner,jinyangSoutheastHasFace} from './exterior-jinyang-se-corner.mjs';
 import {COMMERCE_EAST_MID,paintCommerceEastMid} from './exterior-commerce-east-mid.mjs';
@@ -16,7 +17,7 @@ import district from '../docs/assets/exterior-commerce.json' with { type: 'json'
  * OSM timestamps describe edits, not proof of the building's appearance in 2025.
  */
 export const commerceEvidence = {
- eastMid:COMMERCE_EAST_MID,fitnessVerge:FITNESS_VERGE,luoxingGaps:LUOXING_GAPS,
+ eastMid:COMMERCE_EAST_MID,luoxingEastColonnade:LUOXING_EAST_COLONNADE,fitnessVerge:FITNESS_VERGE,luoxingGaps:LUOXING_GAPS,
  jinyangSoutheast:JINYANG_SE_CORNER, jinyangWestVerge:JINYANG_WEST_VERGE, map: district.source, projection: district.projection,
  centerWays: [1349173920,1347999939,1347999938,1280828529,31215317],
  junctionWays: [831609659,1280828531,833734792,1280828530,362943862],
@@ -630,6 +631,7 @@ function buildBlocks(api){
   face(p,h,color,true);
   face(p,h+.021,small?0x9d6551:0x7c8581);
   const jinyang=paintJinyangSoutheastCorner(api,id,p,h);
+  paintLuoxingEastColonnade(api,id,p);
   for(let i=0;i<p.length;i++){
    const [x,y]=p[i],[bx,by]=p[(i+1)%p.length];
    const dx=bx-x,dy=by-y,len=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx);
