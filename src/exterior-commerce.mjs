@@ -1,3 +1,6 @@
+import {COMMERCE_EAST_MID,paintCommerceEastMid} from './exterior-commerce-east-mid.mjs';
+import {FITNESS_VERGE,paintFitnessVerge,clipFitnessLegacyBed} from './exterior-fitness-verge.mjs';
+import {paintFitnessWestFacade} from './exterior-fitness-west-facade.mjs';
 import {LUOXING_GAPS,luoxingGapFaces,buildLuoxingGapLink} from './exterior-luoxing-gaps.mjs';
 import * as T from 'three';
 import { westFrontageX } from './exterior-west.mjs';
@@ -11,7 +14,7 @@ import district from '../docs/assets/exterior-commerce.json' with { type: 'json'
  * OSM timestamps describe edits, not proof of the building's appearance in 2025.
  */
 export const commerceEvidence = {
- luoxingGaps:LUOXING_GAPS,
+ eastMid:COMMERCE_EAST_MID,fitnessVerge:FITNESS_VERGE,luoxingGaps:LUOXING_GAPS,
  map: district.source, projection: district.projection,
  centerWays: [1349173920,1347999939,1347999938,1280828529,31215317],
  junctionWays: [831609659,1280828531,833734792,1280828530,362943862],
@@ -645,6 +648,7 @@ function buildBlocks(api){
     continue;
    }
    if(luoxingGapFaces(id,y,by,strip,len,h))continue;
+   if(paintFitnessWestFacade(id,y,by,strip,len,h))continue;
    if(near||retail)strip(len/2,.02,h-.09,len+.12,.28,.43,mall?edgeStone:retail?cream:0x79645a);
    if(!facesRoad&&!facesSouth&&!chamfer&&(!small||Math.abs(tx)<.84||!near)&&
     !(retail&&Math.abs(tx)>.6&&len>10))continue;
@@ -811,7 +815,7 @@ function frontage({box,face}){
  for(let y=-75;y<324;y+=10.6){
   if((y>5&&y<43)||(y>67&&y<87)||(y>142&&y<165)||(y>198&&y<219))continue;
   const a=bearing(y),d=16.5+Math.sin(y*.138);
-  box(...at(y,16.55),.34,10.75,.68,3.2,0x738e48,a);
+  clipFitnessLegacyBed(box,at,bearing,y);
   tree(...at(y,d),1.06+.14*Math.sin(y));
   if(y>215||y<0)tree(...at(y,26.9),1.43+.24*Math.sin(y));
  }
@@ -853,7 +857,7 @@ export function makeCommerce(scene,{finish,group=new T.Group()}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
- buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);gymWalk(api);marketWalk(api);api.flush();
+ buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);paintFitnessVerge(api,at,bearing);paintCommerceEastMid(api,at);gymWalk(api);marketWalk(api);api.flush();
  if(group.parent!==scene)scene.add(group);
  return group;
 }

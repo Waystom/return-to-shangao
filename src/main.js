@@ -9,9 +9,12 @@ import {academyHeading,academyView,southStopView} from './exterior-south-academy
 import {vegetationPatches,fitVegetationPatch} from './vegetation-spatial.mjs';
 import {refreshVegetation} from './vegetation-refresh.mjs';
 import {walkingStick} from './touch-move.mjs';
+import {renderRatio,RENDER_PROFILES} from './render-profile.mjs';
 import {prepareExteriorParkLegacy} from './exterior-legacy-park.mjs';
+import {prepareExteriorFitnessLegacy} from './exterior-legacy-fitness.mjs';
 import {westRoadY,westSuppressLegacyVegetation} from './exterior-west.mjs';
-let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, legacyParkOverlay, exteriorGuide=0;
+let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
+const exteriorLegacyOverlays=[];
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
  let c=document.createElement('canvas');c.width=c.height=256;
@@ -37,7 +40,7 @@ function leafy(){
  }
  const tex=new T.CanvasTexture(c);tex.anisotropy=4;return tex
 }
-let post,buffer,screenCam;
+let post,buffer,screenCam,graphicsProfile='detail';
 function addAO(){
  buffer=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples:2,type:T.HalfFloatType});
  screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1);post=new T.Scene();
@@ -69,7 +72,7 @@ function addAO(){
  depthTest:false,depthWrite:false})))
 }
 function paint(){
- if(buffer){renderer.setRenderTarget(buffer);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(post,screenCam)}
+ if(buffer&&RENDER_PROFILES[graphicsProfile].ambientOcclusion){renderer.setRenderTarget(buffer);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(post,screenCam)}
  else renderer.render(scene,cam)
 }
 
@@ -353,7 +356,30 @@ function setTime(i){
  const u=sky.material.uniforms;u.high.value.set(a);u.low.value.set(b);u.dir.value.set(...vec).normalize()
  lastX=1e6;dirty=true
 }
-function resize(){if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2350000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(buffer){buffer.setSize(cv.width,cv.height);post.children[0].material.uniforms.ratio.value=cam.aspect}dirty=true}
+function resize(){
+ if(!renderer)return;
+ const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+ renderer.setPixelRatio(renderRatio(graphicsProfile,w,h,devicePixelRatio));
+ renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ if(buffer){
+  const useAO=RENDER_PROFILES[graphicsProfile].ambientOcclusion;
+  buffer.setSize(useAO?cv.width:1,useAO?cv.height:1);
+  post.children[0].material.uniforms.ratio.value=cam.aspect;
+ }
+ dirty=true;
+}
+function setGraphicsProfile(profile){
+ if(!Object.hasOwn(RENDER_PROFILES,profile))return;
+ graphicsProfile=profile;
+ for(const id of ['coverGraphics','graphics']){
+  const button=$(id),smooth=profile==='smooth';
+  button.setAttribute('aria-pressed',String(smooth));
+  button.textContent=smooth?'画质：流畅':'画质：细节';
+ }
+ resize();
+}
+for(const id of ['coverGraphics','graphics'])$(id).onclick=()=>setGraphicsProfile(graphicsProfile==='detail'?'smooth':'detail');
+
 window.addEventListener('resize',resize)
 
 async function load(){
@@ -425,8 +451,10 @@ async function load(){
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
   // The supplied v06 world groups the old road, cars and median in one non-colliding mesh.
   if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
-  if(!plant&&!skip&&blockIndex===37&&prepareExteriorParkLegacy(geo,blockIndex,data.subarray(off-count*10,off))){
-   legacyParkOverlay={mesh:o,full:worldmat,park:[worldmat]};
+  if(!plant&&!skip&&(blockIndex===37||blockIndex===45)){
+   const raw=data.subarray(off-count*10,off);
+   if(prepareExteriorParkLegacy(geo,blockIndex,raw)||prepareExteriorFitnessLegacy(geo,blockIndex,raw))
+    exteriorLegacyOverlays.push({mesh:o,full:worldmat,filtered:[worldmat]});
   }
  }
  for(const [name,rows] of Object.entries(meta.plants)){
@@ -748,7 +776,7 @@ function toggleExterior(){
  }else if(campusReturn){[px,py,yaw,pitch,up,flight,eye]=campusReturn;}
  exteriorMesh.visible=exteriorActive=!exteriorActive;
  if(legacyStreet)legacyStreet.visible=!exteriorActive;
- if(legacyParkOverlay)legacyParkOverlay.mesh.material=exteriorActive?legacyParkOverlay.park:legacyParkOverlay.full;
+ for(const {mesh,full,filtered} of exteriorLegacyOverlays)mesh.material=exteriorActive?filtered:full;
  $('exteriorWalk').textContent=exteriorActive?'返回校园':'校外步行';
  $('exteriorGuide').hidden=$('exteriorStops').hidden=$('exteriorCredit').hidden=!exteriorActive;$('tips').hidden=exteriorActive;
  for(const name of ['walk','districtOpen','photos','map','help'])$(name).hidden=exteriorActive;
@@ -777,7 +805,9 @@ const walkCheckpoints=[
  ['解放东路东桥头',-686.1,1298.193256,1.47],
  ['人民大道南侧步道',-271,westRoadY(-271)-19.7,1.399],
  ['农贸市场北侧步道',-448.2839,1497,-.147],
- ['康济滨河公园西入口',-396.6,873,-1.60]];
+ ['康济滨河公园西入口',-396.6,873,-1.60],
+ ['全民健身中心沿街',-331.6377203,197,1.61],
+ ['施家南路中段东步道',-333.50178001,517,-.075]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
