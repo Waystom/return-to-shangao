@@ -44,11 +44,12 @@ function combine(g,gs,m){
  const merged=mergeGeometries(gs);if(merged)g.add(new T.Mesh(merged,m));
  for(const item of gs)item.dispose();
 }
+const photoOptions={overview:true};
 const unknown='屋顶、层数与多数立面为估建；不要用作实地测绘。';
 export function meshTile(rows,close){
  const g=new T.Group(), buckets=palette.map(()=>[]), eaves=[], tintRoof=[], windows=[];
  for(const [id,kind,h,p] of rows){
-  if(close){const evidence=photoModel(id,p,h);if(evidence){g.add(evidence);continue}}
+  if(close){const evidence=photoModel(id,p,h,photoOptions);if(evidence){g.add(evidence);continue}}
   if(kind===0){
    const c=p.reduce((a,v)=>[a[0]+v[0]/p.length,a[1]+v[1]/p.length],[0,0]);
    buckets[kind].push(solid(scalePoly(p,c,.90),h*.73));

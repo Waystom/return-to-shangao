@@ -40,6 +40,7 @@ export const commerceEvidence = {
 const axis=[[-295.1,-165.7],[-310.7,54.8],[-313.8,98.6],[-331.8,353.9],
  [-332.2,368.5],[-339.4,454.9],[-357.4,674],[-362.8,724.4],[-365.3,748.1],[-381.3,897.6]];
 const start=-150,end=897.6;
+const parkPaintStart=805; // Approximate transition from December 2022 street views.
 export function commerceCenterX(y){
  for(let i=1;i<axis.length;i++){
   const [ax,ay]=axis[i-1],[bx,by]=axis[i];
@@ -322,7 +323,7 @@ function buildStreet({box,face,sign}){
  // so B and D can meet the road exactly even though its bearing changes.
  // Move the western guide strip away from the projecting shop windows.
  const guide=y=>Math.min(11.555,commerceCenterX(y)-westFrontageX(y)-1.12);
- const bounds=[start,end,-146,-143.3,-138.5,-132,-126.7,...axis.slice(1,-1).map(v=>v[1]),
+ const bounds=[start,end,parkPaintStart,-146,-143.3,-138.5,-132,-126.7,...axis.slice(1,-1).map(v=>v[1]),
   ...junctions.flatMap(([y,w])=>[y-w-rampRun,y-w,y+w,y+w+rampRun]),
   ...crosses.flatMap(y=>[y-crossingHalf,y-crossingFlat,y+crossingFlat,y+crossingHalf]),
   ...Array.from({length:6},(_,i)=>i*150)].sort((a,b)=>a-b);
@@ -364,13 +365,14 @@ function buildStreet({box,face,sign}){
    }
    if(!crossing){
     band(7.45*s,7.57*s,.013,cream);
-    band(.035*s,.14*s,.014,0xe7c269);
+    if(y<parkPaintStart)band(.035*s,.14*s,.014,0xe7c269);
    }
    if(y>386&&y<800)band(13.8*s,38*s,.077,0xb2aa9a);
   }
  }
  for(let y=start+1.7;y<end-1.5;y+=5.8){
-  for(const s of [-1,1]){
+  if(y>=parkPaintStart+1.4)box(...at(y,0),.017,2.75,.013,.14,0xe7c269,bearing(y));
+  else if(y<=parkPaintStart-1.4)for(const s of [-1,1]){
    if(!atJunction(y,3)&&!byCross(y,5))box(...at(y,4.1*s),.017,2.75,.013,.113,cream,bearing(y));
   }
  }
@@ -772,6 +774,20 @@ function frontage({box,face}){
  for(let y=694;y<=808;y+=8.2){
   tree(...at(y,18.1),1.16+.32*Math.sin(y));
   tree(...at(y,28),1.33);
+ }
+ // The west-facing historical frames show a gray service apron, followed
+ // north by a separate, curved park edge. These surfaces are visual only.
+ face([[-389.4,800.3],[-433,800.4],[-435,811.9],[-391,812.2]],.079,0x595b57);
+ const parkEdge=[[-391.2,814.3],[-390.3,815.0],[-389.8,816.6],[-390,819.9],[-390.8,837.8],[-392.2,850.5],[-428,845.8],[-440,835],[-436,815.2]];
+ face(parkEdge,.103,0xa39f95);
+ const lowPlant=[[-393.5,819.1],[-394,816.9],[-396.4,816.2],[-425,816.7],[-426.7,818.2],[-427.2,820.5],[-425.3,822.6],[-396.1,822.5],[-394,821.6]];
+ face(lowPlant,.208,0xaaa69b,true);
+ face(lowPlant.map(([x,y])=>[(x+410)*.93-410,(y-819.3)*.77+819.3]),.374,0x607944,true);
+ const pit=(x,y)=>Array.from({length:12},(_,i)=>[x+1.32*Math.cos(i*Math.PI/6),y+1.13*Math.sin(i*Math.PI/6)]);
+ for(const [x,y] of [[-398.5,828.6],[-399.8,839.4]]){
+  face(pit(x,y),.221,0xafaa9f,true);
+  box(x,y,.237,1.71,.038,1.38,0x766b54);
+  tree(x,y,1.03);
  }
  // Keep the long approach to the Jinyang intersection legible from both sides.
  for(const y of [342,380]){

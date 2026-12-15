@@ -20,6 +20,31 @@ export const verifiedPins={
 const box=(w,h,d,m)=>new T.Mesh(new T.BoxGeometry(w,h,d),m);
 const xz=(a,b,z)=>new T.Vector3(a,z,-b);
 function set(o,x,h,z,g){o.position.set(x,h,z);g.add(o);return o}
+// Only static opaque boxes enter these overview batches. Each batch owns its
+// geometry; materials are the same shared objects used by the unbatched model.
+function repeatedBoxes(g,overview){
+ const byMaterial=new Map();
+ return {
+  add(w,h,d,m,x,y,z,yaw=0){
+   if(!overview){set(box(w,h,d,m),x,y,z,g).rotation.y=yaw;return}
+   if(!byMaterial.has(m))byMaterial.set(m,[]);
+   byMaterial.get(m).push([w,h,d,x,y,z,yaw]);
+  },
+  flush(){
+   if(!byMaterial.size)return;
+   const pose=new T.Object3D();
+   for(const [material,parts] of byMaterial){
+    const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,parts.length);
+    for(let i=0;i<parts.length;i++){
+     const [w,h,d,x,y,z,yaw]=parts[i];
+     pose.position.set(x,y,z);pose.rotation.y=yaw;pose.scale.set(w,h,d);
+     pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
+    }
+    mesh.computeBoundingBox();mesh.computeBoundingSphere();g.add(mesh);
+   }
+  }
+ };
+}
 function localAxis(group,p,along=null){
  const c=p.reduce((v,q)=>[v[0]+q[0]/p.length,v[1]+q[1]/p.length],[0,0]);
  let longest=0,angle=0;
@@ -42,7 +67,8 @@ function ellipticalSkin(a,b,profile,mat){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(tri);g.computeVertexNormals();
  const mesh=new T.Mesh(g,mat);mesh.material.side=T.DoubleSide;return mesh;
 }
-function stadium(g,p,h,options){
+function stadium(g,p,h,overview){
+ const details=repeatedBoxes(g,overview);
  const {c}=localAxis(g,p,0);
  const a=Math.max(...p.map(v=>Math.abs(v[0]-c[0]))),b=Math.max(...p.map(v=>Math.abs(v[1]-c[1])));
  // The photographed north-zone facade. The plan locates the shell; exact facade yaw is an estimate.
@@ -56,18 +82,18 @@ function stadium(g,p,h,options){
   const t=j*Math.PI/36;
   for(const [low,high,r,m] of [[h*.27,h*.64,.851,steel],[h*.779,h*.925,.974,steel],[h*.935,h*1.074,1.006,grey]]){
    const x=a*r*Math.cos(t),z=b*r*Math.sin(t);
-   const o=set(box(.12,high-low,.19,m),x,(low+high)/2,z,g);o.rotation.y=-t;
+   details.add(.12,high-low,.19,m,x,(low+high)/2,z,-t);
   }
  }
  for(let j=-2;j<=2;j++){
   const x=j*7.8,z=-b*.82+Math.abs(j)*.9;
-  set(box(.9,10,1.1,ivory),x,8.7,z,g);
-  if(j>-2)set(box(4.45,2.5,.16,deep),x-3.8,5.35,z-.57,g);
+  details.add(.9,10,1.1,ivory,x,8.7,z);
+  if(j>-2)details.add(4.45,2.5,.16,deep,x-3.8,5.35,z-.57);
  }
  // Long public stair banks, planter dividers and stone forecourt are photo-derived forms, not a surveyed slope.
  set(box(48,.17,26,ground),-1,.02,-b-7,g);
  for(let bank=-1;bank<=1;bank++){
-  for(let step=0;step<13;step++)set(box(12.5,.27+step*.24,.80,grey),bank*14.7,(.27+step*.24)/2,-b-11.4+step*.77,g);
+  for(let step=0;step<13;step++)details.add(12.5,.27+step*.24,.80,grey,bank*14.7,(.27+step*.24)/2,-b-11.4+step*.77);
  }
  // Tie the highest treads into the plinth with a single exterior landing.
  // The north-entry closeup shows a landing, but does not supply its dimensions.
@@ -113,7 +139,7 @@ function stadium(g,p,h,options){
  set(box(1.6,2.85,1.58,stone),pierX,1.425,markerZ,g);
  for(let i=0;i<3;i++)set(box(1.72+i*.19,.10,1.76+i*.16,stone),pierX,2.57+i*.15,markerZ,g);
  set(box(22,.018,.15,joints),-.6,.091,markerZ-1.6,g);
- return g;
+ details.flush();return g;
 }
 function slopeBeam(g,a,b,w,d,m){
  const p=new T.Vector3(...a),q=new T.Vector3(...b),diff=q.clone().sub(p);
@@ -136,26 +162,27 @@ function plaque(g,text,width,x,y,z,yaw=0,transparent=false){
  const o=new T.Mesh(new T.PlaneGeometry(width,width*100/512),new T.MeshBasicMaterial({map,transparent,alphaTest:transparent?.08:0}));
  o.rotation.y=yaw;set(o,x,y,z,g);
 }
-function academy(g,p){
+function academy(g,p,overview){
+ const details=repeatedBoxes(g,overview);
  const {longest}=localAxis(g,p);
  const w=longest*.99,d=17.2;
  set(box(w,12.1,d,blueGrey),0,6.05,0,g);
- for(let i=0;i<4;i++)set(box(w+.5,.36,d+.4,ivory),0,2.72+i*3,0,g);
+ for(let i=0;i<4;i++)details.add(w+.5,.36,d+.4,ivory,0,2.72+i*3,0);
  set(box(w+.4,.55,d+.45,tile),0,12.30,0,g);
  for(let floor=0;floor<4;floor++)for(let bay=-16;bay<=16;bay++){
   if(Math.abs(bay)<5)continue;
   const x=bay*(w/34);
-  set(box(1.65,1.48,.10,lightGlass),x,1.68+floor*2.98,d/2+.05,g);
+  details.add(1.65,1.48,.10,lightGlass,x,1.68+floor*2.98,d/2+.05);
  }
  const face=d/2+1.58;
  set(box(23.5,16.2,4,blueGrey),0,8.10,face-1.25,g);
  set(box(24.6,.54,5.0,ivory),0,16.35,face-1.25,g);
  const roof=new T.Group();roof.position.z=face-1.28;hipRoof(roof,25,5.65,2.45,16.62);g.add(roof);
- for(const x of [-11,-6.7,6.7,11])set(box(.78,15,.25,ivory),x,8.1,face+.82,g);
- for(const y of [3.2,6.48,9.76,13.04])set(box(24.1,.48,.53,ivory),0,y,face+.84,g);
- for(const [y,h] of [[1.63,2.7],[4.96,2.75],[8.2,2.75],[11.4,2.65],[14.73,2.4]])set(box(12.8,h,.17,lightGlass),0,y,face+.80,g);
- for(let i=-4;i<=4;i++)set(box(.29,2.7,.18,ivory),i*1.18,11.4,face+.91,g);
- for(let i=0;i<4;i++)set(box(24,.18,2.25-i*.36,grey),0,.084+i*.15,face+1.45,g);
+ for(const x of [-11,-6.7,6.7,11])details.add(.78,15,.25,ivory,x,8.1,face+.82);
+ for(const y of [3.2,6.48,9.76,13.04])details.add(24.1,.48,.53,ivory,0,y,face+.84);
+ for(const [y,h] of [[1.63,2.7],[4.96,2.75],[8.2,2.75],[11.4,2.65],[14.73,2.4]])details.add(12.8,h,.17,lightGlass,0,y,face+.80);
+ for(let i=-4;i<=4;i++)details.add(.29,2.7,.18,ivory,i*1.18,11.4,face+.91);
+ for(let i=0;i<4;i++)details.add(24,.18,2.25-i*.36,grey,0,.084+i*.15,face+1.45);
  // Street-facing sign, rising white canopy and apron. Its setback is not measured.
  const gate=new T.Group();gate.position.z=58;g.add(gate);
  set(box(25,2.08,.75,greyWall),-1,1.04,.0,gate);
@@ -164,14 +191,14 @@ function academy(g,p){
  slopeBeam(gate,[-16,2.0,-.1],[13.5,4.0,-.1],.51,2.7,ivory);
  for(const x of [-10.6,-3,4.3,11.9])set(box(.55,1.3+(x+8)*.07,.68,ivory),x,2.38+(x+8)*.035,-.07,gate);
  set(box(29,.10,13,ground),-1,.04,4,gate);
- return g;
+ details.flush();return g;
 }
-export function photoModel(id,p,h){
+export function photoModel(id,p,h,{overview=false}={}){
  if(id===PARK_FRONT)return makeLiuzhouFront(null);
  if(id===MARKET_FRONT||id===MARKET_HALL)return marketPhotoModel(id,p,h);
  const g=new T.Group();
- if(id===GYM)return stadium(g,p,h);
- if(id===COLLEGE)return academy(g,p);
+ if(id===GYM)return stadium(g,p,h,overview);
+ if(id===COLLEGE)return academy(g,p,overview);
  return null;
 }
 

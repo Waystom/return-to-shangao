@@ -1,3 +1,4 @@
+import {violetWays,buildVioletFrontage,violetSuppressRoadTree} from './exterior-ziwei.mjs';
 import {cutMarketBackdrop,makeMarketLinkGeometry,attachMarketLinkBuildings} from './exterior-market-link.mjs';
 import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
@@ -150,6 +151,7 @@ export function endpointLocation(x,y){
  if(y>=1333&&x<cx(y))return '施家北路 · 绝味鸭脖（门面参考 2022 街景）';
  if(y>=1333)return '施家北路 · 解放东路北侧';
  if(y>=1301)return '解放东路 × 施家路';
+ if(y>=1020&&y<=1084)return '施家南路 · 紫薇园街段（外观参考 2022）';
  return y<1090?'施家南路 · 净云路口一带':'施家南路 · 乐安里街段';
 }
 
@@ -347,7 +349,7 @@ function avenue(b){
    box(x-s*1.99,y,7.21,1.02,.34,.18,0x768383,.078);
    box(x-s*1.99,y,7.108,.88,.27,.055,0xffe6ae,.078);
   }
-  if(i!==5&&i!==9)tree(x+s*.32,y,.91+i%3*.10,i+62);
+  if(i!==5&&i!==9&&!violetSuppressRoadTree(s,y))tree(x+s*.32,y,.91+i%3*.10,i+62);
  }
  const E=x=>jY+.112*(x+416.35);
  // Intersection: superimpose only on the sidewalk's outer crossings, not on the inner blocks.
@@ -504,8 +506,9 @@ export function makeEndpoint(scene,g=new T.Group()){
  cutMarketBackdrop(center);
  for(const [id,p] of Object.entries(plans)){
   if(ENDPOINT_EVIDENCE.park.ways.includes(+id))continue;
-  building(p[0][1]<1190?center:north,+id,p);
+  if(!violetWays.includes(+id))building(p[0][1]<1190?center:north,+id,p);
  }
+ buildVioletFrontage(center,cx,plans);
  for(const stage of [park,road,center,north])stage.finish();
  // This branch is well out of sight at the campus gate. Defer even the
  // CPU geometry and label atlas until the visible approach, then reuse them.

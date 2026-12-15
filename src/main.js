@@ -736,7 +736,8 @@ const walkCheckpoints=[
  ['砖桥港桥',-132,-127.86,-.28],['康济桥',-394.755,932,-1.20],
  ['柳洲书院',...academyView,academyHeading],['高级中学公交站（南侧）',...southStopView,2.12],
  ['柳洲公园西前场',120.1,-101.66,.62],['柳洲公园南轴',174.3,-93.64,1.18],['徐家港南步桥',244.5,-65.73,-1.79],
- ['施家路桥',-434.861,1403,-.30],['施家路农贸市场',-442.02,1458.4,-.82]];
+ ['施家路桥',-434.861,1403,-.30],['施家路农贸市场',-442.02,1458.4,-.82],['柳洲公园桥东前场',287.1,-63.86,1.347],
+ ['紫薇园沿街',-384.7,1038.5,-1.64]];
 for(const [label,x,y,heading] of walkCheckpoints){
  const option=document.createElement('option');option.textContent=label;$('exteriorStops').append(option);
 }
@@ -744,7 +745,7 @@ $('exteriorStops').onchange=()=>{
  const p=walkCheckpoints[$('exteriorStops').selectedIndex-1];
  if(!p||!exteriorActive||!exteriorAllowed(p[1],p[2]))return;
  exteriorMesh?.userData.prepareAt(p[1],p[2]);
- endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:p[0]==='嘉善体育馆'?.27:p[0]==='施家路农贸市场'?.21:.02;
+ endExteriorGuide();key.clear();[,px,py,yaw]=p;pitch=p[0]==='绝味鸭脖'?.16:p[0]==='嘉善体育馆'?.27:p[0]==='施家路农贸市场'?.21:p[0]==='柳洲公园桥东前场'?-.073:p[0]==='紫薇园沿街'?.17:.02;
  lastX=1e6;dirty=true;cv.focus();$('exteriorStops').selectedIndex=0;
 };
 
