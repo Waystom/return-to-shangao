@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MARKET_FRONT, MARKET_HALL, MARKET_SOURCE, marketPhotoModel } from './district-market.mjs';
 import { makeLiuzhouFront, LIUZHOU_FRONT_EVIDENCE } from './exterior-liuzhou-front.mjs';
 
@@ -11,7 +12,7 @@ const ground=material(0xb5b5a5);
 const GYM=1271623043, COLLEGE=1301943858;
 export const PARK_FRONT=1388707735;
 export const verifiedPins={
- [GYM]:{title:'嘉善体育馆',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1831526.html',sub:'实拍确认：弧形挑檐、青绿玻璃带、入口宽阶；2018 年报道附图另确认白色题名墙，2025 年是否仍在原处未核。'},
+ [GYM]:{title:'嘉善体育馆',source:'https://tidenews.com.cn/news.html?id=3107117',sub:'2025 年刊图：双层弧檐、青绿玻璃、两道拱缝和六处圆帽。拍摄日未明，曲率与尺度估建；北面题名墙据 2018 年照片。'},
  [439866471]:{title:'柳洲公园',source:'https://gs.ctrip.com/html5/you/sight/jiashan1019/1832236.html',sub:'实拍确认：树荫下的暖色步道、矮绿篱和临水景观；步道与水系取地图，植被位置是估建。'},
  [PARK_FRONT]:{title:'柳洲公园西前场',source:LIUZHOU_FRONT_EVIDENCE.sources[0].url,sub:'灰色弧铺、铭石和南支斑马线参考 2022，2025 只核实地图轮廓；此面板仅检视，可从校外步行前往。'},
  [MARKET_FRONT]:{title:'施家路农贸市场',source:MARKET_SOURCE,sub:'2022 年外景核实绿底市场横招、浅灰板缝和凹进门面，2025 门面未核；不新增步行入口。'},
@@ -58,8 +59,9 @@ function localAxis(group,p,along=null){
 }
 function ellipticalSkin(a,b,profile,mat){
  const verts=[],tri=[],n=72;
- for(const [s,h] of profile)for(let j=0;j<=n;j++){
-  const t=j/n*Math.PI*2;verts.push(a*s*Math.cos(t),h,b*s*Math.sin(t));
+ for(const [s,h,drop=0] of profile)for(let j=0;j<=n;j++){
+  const t=j/n*Math.PI*2,u=Math.cos(t);
+  verts.push(a*s*u,h-drop*u*u,b*s*Math.sin(t));
  }
  for(let i=1;i<profile.length;i++)for(let j=0;j<n;j++){
   const k=(i-1)*(n+1)+j,q=i*(n+1)+j;tri.push(k,q,k+1,k+1,q,q+1);
@@ -67,24 +69,89 @@ function ellipticalSkin(a,b,profile,mat){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(tri);g.computeVertexNormals();
  const mesh=new T.Mesh(g,mat);mesh.material.side=T.DoubleSide;return mesh;
 }
+// The oblique and ground views in https://tidenews.com.cn/news.html?id=3107117
+// show layered silver arches, two transverse reveals and six pale caps.
+// Their curvature, spacing and height are visual estimates, not surveyed data.
+const roofSheet=material(0xb5bdc3,.22), reveal=material(0x424f55,.15), trim=material(0xe5e8e9,.16);
+const roofRim=1.16,roofDrop=.41;
+function gymRoof(g,a,b,h){
+ // The field runs between opposite vertices of the same 72-sided rim.
+ // Crown the middle more across the span than along the front/back axis.
+ const top=(u,v)=>h*(roofRim-roofDrop*u*u+.22*(1-u*u-v*v));
+ const nx=24,pts=[],tri=[];
+ for(let j=-18;j<=18;j++){
+  const v=Math.sin(j*Math.PI/36),w=Math.cos(j*Math.PI/36);
+  for(let i=0;i<=nx;i++){
+   const u=w*(2*i/nx-1),k=pts.length/3;
+   pts.push(a*u,top(u,v),b*v);
+   if(j>-18&&i){
+    if(j!==-17)tri.push(k-nx-2,k-1,k-nx-1);
+    if(j!==18)tri.push(k-1,k,k-nx-1);
+   }
+  }
+ }
+ function surface(name,verts,faces,mat){
+  const geom=new T.BufferGeometry();
+  geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+  geom.setIndex(faces);geom.computeVertexNormals();mat.side=T.DoubleSide;
+  const object=new T.Mesh(geom,mat);object.name=name;g.add(object);
+ }
+ surface('体育馆 · 银灰拱壳',pts,tri,roofSheet);
+ // Shallow stepped seams, standing proud of the bowed sheet in both views.
+ const seams=[],faces=[];
+ for(const side of [-1,1])for(let i=0;i<=nx;i++){
+  const v=side*Math.sin(Math.PI/9),u=Math.cos(Math.PI/9)*.99*(2*i/nx-1);
+  const k=seams.length/3,y=top(u,v);
+  seams.push(a*u,y-.10,b*v+side*.44, a*u,y+.48,b*v+side*.44, a*u,y+.48,b*v-side*.44, a*u,y-.10,b*v-side*.44);
+  if(i)for(let j=k;j<k+3;j++)faces.push(j-4,j-3,j,j,j-3,j+1);
+ }
+ surface('体育馆 · 两道拱缝',seams,faces,reveal);
+ // One draw per finish for the six small roof silhouettes and south bays.
+ const whites=[],dark=[];
+ for(let i=0;i<6;i++){
+  const u=(i-2.5)*.158,x=a*u,y=top(u,0);
+  dark.push(new T.CylinderGeometry(.92,1.22,1.38,12).translate(x,y+.35,0));
+  whites.push(new T.CylinderGeometry(1.04,1.36,.62,12).translate(x,y+1.22,0));
+ }
+ // The three south bays belong under the lower eave, not at the north stairs.
+ const frame=(list,t,w,lo,hi,d,offset)=>{
+  list.push(new T.BoxGeometry(w,hi-lo,d).rotateY(t).translate(
+   (a*.85/1.034+offset)*Math.sin(t),(lo+hi)/2,(b*.85/1.034+offset)*Math.cos(t)));
+ };
+ for(const j of [-3,-1,1,3]){
+  const t=.137*j;
+  frame(whites,t,Math.abs(j)===1?1.85:1.1,h*.239,h*(.666-.20*Math.sin(t)**2),1.14,.19);
+ }
+ for(const j of [-2,0,2]){
+  const t=.137*j;
+  frame(dark,t,7.58,h*.24,h*.414,.5,.22);
+  for(let i=-3;i<=3;i++)frame(whites,t+i*.025,.19,h*.24,h*.416,.23,.55);
+  frame(whites,t,7.64,h*.406,h*.423,.23,.55);
+ }
+ for(const [list,mat] of [[whites,trim],[dark,deep]]){
+  g.add(new T.Mesh(mergeGeometries(list),mat));for(const geom of list)geom.dispose();
+ }
+}
 function stadium(g,p,h,overview){
  const details=repeatedBoxes(g,overview);
  const {c}=localAxis(g,p,0);
  const a=Math.max(...p.map(v=>Math.abs(v[0]-c[0]))),b=Math.max(...p.map(v=>Math.abs(v[1]-c[1])));
- // The photographed north-zone facade. The plan locates the shell; exact facade yaw is an estimate.
- g.add(ellipticalSkin(a,b,[[.80,-.03],[.80,h*.28]],grey),
-       ellipticalSkin(a,b,[[.85,h*.24],[.85,h*.68]],teal),
-       ellipticalSkin(a,b,[[.85,h*.64],[.97,h*.72],[.985,h*.77]],silver),
-       ellipticalSkin(a,b,[[.973,h*.77],[.972,h*.93]],teal),
-       ellipticalSkin(a,b,[[.972,h*.925],[1.026,h*1.07],[1.034,h*1.115]],silver),
-       ellipticalSkin(a,b,[[1.034,h*1.115],[.78,h*1.13],[.42,h*1.16],[.002,h*1.167]],silver));
+ // Keep the existing footprint. Upper layers rise towards the middle of
+ // both long elevations; the plinth, public landing and stairs stay level.
+ g.add(ellipticalSkin(a,b,[[.80,-.03],[.80,h*.24],[.85,h*.24]],grey),
+       ellipticalSkin(a,b,[[.85,h*.24],[.85,h*.653,h*.20]],teal),
+       ellipticalSkin(a,b,[[.85,h*.653,h*.20],[.985,h*.747,h*.26],[.985,h*.8,h*.26],[.972,h*.8,h*.26]],trim),
+       ellipticalSkin(a,b,[[.972,h*.8,h*.26],[.972,h*.99,h*.32]],teal),
+       ellipticalSkin(a,b,[[.972,h*.99,h*.32],[1.034,h*1.1,h*roofDrop],[1.034,h*roofRim,h*roofDrop]],trim));
+ gymRoof(g,a*1.034,b*1.034,h);
  for(let j=0;j<72;j++){
-  const t=j*Math.PI/36;
-  for(const [low,high,r,m] of [[h*.27,h*.64,.851,steel],[h*.779,h*.925,.974,steel],[h*.935,h*1.074,1.006,grey]]){
+  const t=j*Math.PI/36,q=Math.cos(t)**2;
+  for(const [low,high,r,m] of [[.24,.653-.20*q,.851,steel],[.8-.26*q,.99-.32*q,.973,steel],[1.1-roofDrop*q,roofRim-roofDrop*q,1.034,grey]]){
    const x=a*r*Math.cos(t),z=b*r*Math.sin(t);
-   details.add(.12,high-low,.19,m,x,(low+high)/2,z,-t);
+   details.add(.12,(high-low)*h,.13,m,x,h*(low+high)/2,z,-t);
   }
  }
+
  for(let j=-2;j<=2;j++){
   const x=j*7.8,z=-b*.82+Math.abs(j)*.9;
   details.add(.9,10,1.1,ivory,x,8.7,z);

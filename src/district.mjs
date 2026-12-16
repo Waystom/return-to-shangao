@@ -1,8 +1,11 @@
+import {FORTUNE_NORTH,fortuneNorthReference,fortuneNorthResidence} from './fortune-north-residence.mjs';
+import {addLiuzhouLake,LAKE_LOOKOUT,lakeLookout} from './district-liuzhou-lake.mjs';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { photoModel,verifiedPins,parkPlanting,PARK_FRONT } from './district-evidence.mjs';
 import { MARKET_FRONT } from './district-market.mjs';
 import { LIUZHOU_FRONT_VIEWS } from './exterior-liuzhou-front.mjs';
+import { jiashanWater } from './district-jiashan-water.mjs';
 
 const palette=[0xa5a9ad,0xa19788,0xb59a85,0xb2b9b6,0xc5ab91];
 const mat=palette.map(color=>new T.MeshStandardMaterial({color,roughness:.84}));
@@ -49,6 +52,11 @@ const unknown='屋顶、层数与多数立面为估建；不要用作实地测�
 export function meshTile(rows,close){
  const g=new T.Group(), buckets=palette.map(()=>[]), eaves=[], tintRoof=[], windows=[];
  for(const [id,kind,h,p] of rows){
+  if(close&&id===LAKE_LOOKOUT){g.add(lakeLookout(p));continue}
+  if(close&&id===FORTUNE_NORTH){
+   const home=fortuneNorthResidence(p);
+   if(home){g.add(home);continue}
+  }
   if(close){const evidence=photoModel(id,p,h,photoOptions);if(evidence){g.add(evidence);continue}}
   if(kind===0){
    const c=p.reduce((a,v)=>[a[0]+v[0]/p.length,a[1]+v[1]/p.length],[0,0]);
@@ -124,12 +132,16 @@ export function district(scene,data,base,baked){
  const layer=new T.Group(), [cx,cy]=data.center;
  const ground=new T.Mesh(new T.CircleGeometry(data.radius,160),new T.MeshBasicMaterial({color:0xc8cbbb,side:T.DoubleSide}));
  ground.rotation.x=-Math.PI/2;ground.position.set(cx,-.60,-cy);layer.add(ground);
- layer.add(ribbons(data.roads,0xa7a9a5,-.35),ribbons(data.water,0x99b0a1,-.27));
+ const river=jiashanWater(data.roads,data.water);
+ layer.add(ribbons(data.roads,0xa7a9a5,-.35),ribbons(river?.water??data.water,0x99b0a1,-.27));
+ // Show the already mapped main road deck above the corrected water, not a new route.
+ if(river)layer.add(flat(river.rim,-.27,0x99b0a1),ribbons(river.deck,0xa7a9a5,-.23));
  const parkDetail=new T.Group();
  if(data.park){
   layer.add(flat(data.park.boundary,-.34,0xa6b992),flat(data.park.water,-.20,0x819f92));
   layer.add(ribbons(data.park.paths.filter(p=>!p[3]),0xbfa191,-.15),
     ribbons(data.park.paths.filter(p=>p[3]),0xc7b3a0,.04));
+  addLiuzhouLake(layer,parkDetail);
   parkDetail.add(parkPlanting(data.park.paths));
  }
  parkDetail.visible=false;layer.add(parkDetail);
@@ -148,7 +160,12 @@ export function district(scene,data,base,baked){
  if(baked.size!==Object.keys(data.coarse).length)throw Error('周边索引与网格不匹配');
  for(const key of Object.keys(data.coarse)){
   const o=baked.get(key);if(!o)throw Error('缺少缩略网格');
-  coarse.set(key,o);layer.add(o);
+  // Keep the same skyline while detail is in flight. Swap the supplement
+  // with its complete tile, never alongside the detailed residence.
+  const row=data.coarse[key].find(r=>r[0]===FORTUNE_NORTH);
+  const home=row&&fortuneNorthResidence(row[3],true);
+  const proxy=home?new T.Group().add(o,home):o;
+  coarse.set(key,proxy);layer.add(proxy);
  }
  function sync(){
   parkDetail.visible=active&&mode==='point'&&Math.hypot(target[0]-482,target[1]+56)<395;
@@ -202,7 +219,7 @@ export function district(scene,data,base,baked){
   mode=m;facade=false;document.querySelector('#districtFacade').hidden=m!=='point';document.querySelector('#districtFacade').setAttribute('aria-pressed','false');selected=pin?.id??m;target=p??pin?.center??data.center;angle=pin?.id===1271623043 ? 3.16 : pin?.id===1301943858 ? .14 : pin?.id===MARKET_FRONT ? 1.717 : pin?.id===PARK_FRONT ? -Math.PI/2 : .25;
   current=mode==='point'&&Math.hypot(target[0]-cx,target[1]-cy)<=data.detailRadius?wanted(target):[];
   selection++;errors.clear();
-  const observation=pin&&verifiedPins[pin.id];ref.hidden=!observation;if(observation)ref.href=observation.source;
+  const observation=pin&&(verifiedPins[pin.id]??(pin.id===634190780?fortuneNorthReference:null));ref.hidden=!observation;if(observation)ref.href=observation.source;
   detail.textContent=pin?pin.name+' · '+(observation?.sub??'只有地图平面，近景外墙为估建'):
    m==='point'?'已选街区 · '+unknown:m==='near'?'1.5 公里内 · 点击地面或地标看分块近景':'全景 · 3 公里粗略体块；内圈为 1.5 公里';
   for(const b of labels.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===String(selected)));

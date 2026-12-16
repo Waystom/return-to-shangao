@@ -5,17 +5,19 @@ import {eastPublicSeamX,eastPublicAllowed,eastPublicFloor,eastPublicLocation,mak
 import {makeLiuzhouFront} from './exterior-liuzhou-front.mjs';
 import {liuzhouSouthAllowed,liuzhouSouthFloor,makeLiuzhouSouth} from './exterior-liuzhou-south.mjs';
 import { roadY,northGate,exteriorPositionAllowed,exteriorLocation,exteriorFinish,makeExterior } from './exterior-walk.mjs';
-import { westPositionAllowed,westLocation,westRoute,makeWest } from './exterior-west.mjs';
+import { westPositionAllowed,westLocation,westRoute,makeWest,westRoadY } from './exterior-west.mjs';
+import {luoxingPlazaWestAllowed,luoxingPlazaWestFloor} from './exterior-luoxing-plaza-west.mjs';
+import {renminSportsSouthAllowed,makeRenminSportsSouth} from './exterior-renmin-sports-south.mjs';
 import { commercePositionAllowed,commerceLocation,commerceWaypoints,makeCommerce,commerceFloorHeight } from './exterior-commerce.mjs';
 import { endpointPositionAllowed,endpointLocation,endpointWaypoints,makeEndpoint } from './exterior-endpoint.mjs';
 
 const dedupe=points=>points.filter(([x,y],i)=>i===0||Math.hypot(x-points[i-1][0],y-points[i-1][1])>.001);
 export { roadY,northGate,commerceFloorHeight };
-export const exteriorFloorHeight=(x,y)=>liuzhouEastApronFloor(x,y)??liuzhouSouthFloor(x,y)??eastPublicFloor(x,y)??marketLinkFloor(x,y)??commerceFloorHeight(x,y);
+export const exteriorFloorHeight=(x,y)=>liuzhouEastApronFloor(x,y)??liuzhouSouthFloor(x,y)??eastPublicFloor(x,y)??marketLinkFloor(x,y)??(commercePositionAllowed(x,y)?commerceFloorHeight(x,y):luoxingPlazaWestFloor(x,y)??commerceFloorHeight(x,y));
 export const exteriorRoute=dedupe([northGate,...[-12,-25,-47,-85,-105,-124].map(x=>[x,roadY(x)+19.5]),...westRoute,...commerceWaypoints,...endpointWaypoints]);
 export const exteriorRouteLength=exteriorRoute.slice(1).reduce((s,[x,y],i)=>s+Math.hypot(x-exteriorRoute[i][0],y-exteriorRoute[i][1]),0);
 export function exteriorAllowed(x,y){
- return exteriorPositionAllowed(x,y)||westPositionAllowed(x,y)||commercePositionAllowed(x,y)||endpointPositionAllowed(x,y)||eastPublicAllowed(x,y)||liuzhouSouthAllowed(x,y)||marketLinkAllowed(x,y)||liuzhouEastApronAllowed(x,y);
+ return exteriorPositionAllowed(x,y)||westPositionAllowed(x,y)||commercePositionAllowed(x,y)||endpointPositionAllowed(x,y)||eastPublicAllowed(x,y)||liuzhouSouthAllowed(x,y)||marketLinkAllowed(x,y)||liuzhouEastApronAllowed(x,y)||renminSportsSouthAllowed(x,y,westRoadY)||luoxingPlazaWestAllowed(x,y);
 }
 export function moveExteriorRoute(x,y,dx,dy){
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return [x,y];
@@ -38,6 +40,8 @@ export function exteriorRouteLocation(x,y){
  if(marketLinkAllowed(x,y))return marketLinkLocation(x,y);
  if(endpointPositionAllowed(x,y))return endpointLocation(x,y);
  if(westPositionAllowed(x,y))return westLocation(x,y);
+ if(renminSportsSouthAllowed(x,y,westRoadY))return '人民大道 · 体育中心公交站（南幅）';
+ if(!commercePositionAllowed(x,y)&&luoxingPlazaWestAllowed(x,y))return '罗星路西段 · 财富广场南侧步道（参考 2022）';
  return commerceLocation(x,y);
 }
 // Builds are still synchronous; schedule only the first generation ahead
@@ -50,12 +54,14 @@ export function makeExteriorRoute(scene,veget,{defer=defaultDefer,onVisualReady}
  const group=new T.Group();
  const gate=makeExterior(group,veget,{dressingLimit:eastPublicSeamX});
  const west=makeWest(group,{finish:exteriorFinish,veget});
+ makeRenminSportsSouth(T,west,westRoadY);
  // Stable ordering and identity for inspection, ray tests, and node observers.
  // Deferred groups start empty; filling them does not reparent them.
  const commerce=new T.Group();commerce.name='施家南路 · 体育中心至财富广场';
  const endpoint=new T.Group();endpoint.name='康济滨河公园 · 施家路至解放东路';
  commerce.visible=endpoint.visible=false;
  group.add(commerce,endpoint);
+ group.userData.arenaVisible=()=>commerce.visible&&commerce.userData.arenaVisible?.();
  // Keep the lightweight street-facing apron visible from the entrance;
  // the longer public park axis is deferred only after its skyline is visible.
  const east=makeEastPublic(group,{finish:exteriorFinish,frontGroup:makeLiuzhouFront(null,{showCrossing:false})});

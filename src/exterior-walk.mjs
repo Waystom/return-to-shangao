@@ -135,6 +135,51 @@ function suppressBuriedWestPierCap(pos,faces){
  }
 }
 
+// School-supplied July 2024 image (the façade left of the round pavilion)
+// and the earlier 2022 newspaper view show a continuous sloped eave over
+// the three nearest blue-grey panes. The photographs crop the far wing.
+// Join only these three legacy bays; leave its far brick/coping silhouettes,
+// lower masonry, pane depth and extracted collision where they were.
+export function smoothWestPavilionFascia(pos,faces){
+ if(faces.length!==481100||pos.length!==432990)return false;
+ const fixtures=[[36108,36216,0xf3fce0e8],[36240,36252,0xf09f3c98],[35784,36108,0xa0b67938]];
+ for(const [start,end,key] of fixtures){
+  let h=2166136261;
+  for(let i=10*start;i<10*end;i++)h=Math.imul(h^faces[i],16777619);
+  if((h>>>0)!==key)return false;
+ }
+ const first=36108,cap=(bay)=>first+36*bay+24;
+ const along=(x,z)=>x-wallSlope*z;
+ const u=i=>along(pos[i],pos[i+2]);
+ const edgeEnds=[];
+ const type=(i,mid)=>((u(i)>mid)?2:0)+((-pos[i+2]-wallY(pos[i])>0)?1:0);
+ for(let b=0;b<3;b++){
+  const at=cap(b)*9;
+  const values=Array.from({length:36},(_,j)=>u(at+j*3));
+  const mid=(Math.min(...values)+Math.max(...values))*.5,ends=[];
+  for(let i=at;i<at+108;i+=3)ends[type(i,mid)]=[pos[i],pos[i+2]];
+  edgeEnds.push({mid,ends});
+ }
+ const average=(a,b)=>[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
+ const far=along(...average(edgeEnds[2].ends[0],edgeEnds[2].ends[1]));
+ const near=along(...average(edgeEnds[0].ends[2],edgeEnds[0].ends[3]));
+ const ratio=i=>Math.max(0,Math.min(1,(u(i)-far)/(near-far)));
+ const bottom=t=>4.371+.285*t,top=t=>4.603+.286*t;
+ for(let b=0;b<3;b++){
+  const masonry=(first+36*b)*9,window=masonry+108,stone=window+108,{mid,ends}=edgeEnds[b];
+  for(let i=stone;i<stone+108;i+=3){
+   const id=type(i,mid),west=id<2;
+   const adjacent=west?(b<2?edgeEnds[b+1].ends[id+2]:undefined):(b>0?edgeEnds[b-1].ends[id-2]:undefined);
+   if(adjacent){const [x,z]=average(ends[id],adjacent);pos[i]=x;pos[i+2]=z;}
+   const t=adjacent?ratio(i):west?0:1;
+   pos[i+1]=pos[i+1]>[4.77,4.63,4.49][b]?top(t):bottom(t);
+  }
+  for(let i=masonry;i<window;i+=3)if(pos[i+1]>0)pos[i+1]=bottom(ratio(i));
+  for(let i=window;i<stone;i+=3)pos[i+1]+=bottom(ratio(i))-[4.656,4.514,4.371][b];
+ }
+ return true;
+}
+
 // https://freewechat.com/a/MjM5NzAyMjYxMQ==/2651773484/1
 // Jan 2024 alumni photo: silver plaques, clipped red hedge and short silver
 // bollards with two reflective bands. Adapt only the original gate primitives,
@@ -142,6 +187,7 @@ function suppressBuriedWestPierCap(pos,faces){
 export function detailCampusFrontage(scene,pos,col,faces){
  if(!rakeCampusPickets(pos))return false;
  finishNorthGate(col,faces);
+ smoothWestPavilionFascia(pos,faces);
  suppressBuriedWestPierCap(pos,faces);
  for(let i=0;i<pos.length;i+=3){
   const x=pos[i],h=pos[i+1],d=pos[i+2]+wallY(x);

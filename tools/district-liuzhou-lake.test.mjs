@@ -1,0 +1,33 @@
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+import * as T from 'three';
+import {addLiuzhouLake,LAKE_LOOKOUT} from '../src/district-liuzhou-lake.mjs';
+import {meshTile} from '../src/district.mjs';
+const layer=new T.Group(),detail=new T.Group();addLiuzhouLake(layer,detail);
+const lake=layer.getObjectByName('柳洲 · 中心湖');
+assert(lake);layer.updateMatrixWorld();detail.updateMatrixWorld();
+const p=lake.geometry.attributes.position,index=lake.geometry.index;
+let area=0;
+for(let j=0;j<index.count;j+=3){
+ const [a,b,c]=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(p,index.getX(j+k)));
+ area+=new T.Triangle(a,b,c).getArea();
+}
+assert(Math.abs(area-18342.955)<.1,'OSM net area, preserving both islands and fountain');
+const hit=(x,y)=>new T.Raycaster(new T.Vector3(x,30,-y),new T.Vector3(0,-1,0)).intersectObjects(layer.children)[0]?.object.name;
+assert.equal(hit(608.4,92.6),'柳洲 · 音乐喷泉水面');
+assert.equal(hit(570,129),'柳洲 · 湖心岛');
+assert.equal(hit(577,46),'柳洲 · 弯月形小岛');
+assert.equal(hit(593,85),'柳洲 · 中心湖');
+assert.equal(hit(535,80),undefined);
+assert.equal(hit(550,-145),undefined);
+const rows=JSON.parse(readFileSync(new URL('../docs/assets/district/1_-1.json',import.meta.url))).filter(([id])=>id===LAKE_LOOKOUT);
+assert.equal(rows.length,1);
+const far=meshTile(rows,false),near=meshTile(rows,true);
+assert(!far.getObjectByName('双峰白篷'));assert(near.getObjectByName('双峰白篷'));
+assert.equal(near.children.length,1);
+assert(new T.Box3().setFromObject(near).max.y<7);
+const cover=detail.children.filter(o=>o.name.includes('（估建）') && o.isInstancedMesh);
+assert.deepEqual(cover.map(o=>o.count),[48,36,15]);
+assert(cover.every(o=>o.geometry===cover[0].geometry && o.material===cover[0].material));
+assert.equal(detail.children.length,6);
+console.log('Liuzhou overview only:', area.toFixed(2),'square metres, 3 holes, 2 islands, curved shore, one near lookout.');

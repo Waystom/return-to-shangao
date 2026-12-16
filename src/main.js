@@ -1,7 +1,11 @@
+import {correctCampusClockAppearance} from './campus-clock-appearance.mjs';
 import {addCourtyardLamps,courtyardLampMask} from './courtyard-lamps.mjs';
+import {useCourtFloorShadows} from './court-floor-shadows.mjs';
 import * as T from "three";
+import {useCampusEastWalkShadow} from "./campus-east-walk-shadow.mjs";
 import { district, readCoarse } from "./district.mjs";
 import { standColors, dormDetails, obsoleteDormBedding } from "./campus-evidence.mjs";
+import { refineStandCanopy } from './stand-canopy.mjs';
 import { detailCampusFrontage, tilePaintEdges, prepareExteriorScreenPlanter, trimCampusPlinthSeam } from "./exterior-walk.mjs";
 import { commerceSuppressLegacyTree } from "./exterior-commerce.mjs";
 import { northGate, roadY, exteriorRoute, moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight } from "./exterior-route.mjs";
@@ -11,10 +15,14 @@ import {refreshVegetation} from './vegetation-refresh.mjs';
 import {walkingStick} from './touch-move.mjs';
 import {renderRatio,RENDER_PROFILES} from './render-profile.mjs';
 import {prepareExteriorParkLegacy} from './exterior-legacy-park.mjs';
-import {prepareExteriorFitnessLegacy} from './exterior-legacy-fitness.mjs';
+import {prepareExteriorBrickBridgeBanks} from './exterior-brick-bridge-legacy.mjs';
+import {prepareExteriorFitnessLegacy,prepareArenaOverlap} from './exterior-legacy-fitness.mjs';
 import {westRoadY,westSuppressLegacyVegetation} from './exterior-west.mjs';
+import {exteriorEndHint} from './exterior-end-hint.mjs';
 let exteriorMesh, exteriorActive=false, campusReturn, exteriorDay=0, legacyStreet, exteriorGuide=0;
 const exteriorLegacyOverlays=[];
+let syncArenaOverlap;
+let districtIntentEpoch=0;
 let campusPlinthSurfaces;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
 function leafy(){
@@ -276,6 +284,16 @@ function initGraphics(){
  scene.add(sky)
  worldmat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true,roughness:.84,metalness:0});
  const leafTex=leafy()
+ // Only the linear intermediate scene pass needs protection against zero face derivatives.
+ // Three defines TONE_MAPPING for our direct framebuffer pass; that path stays unchanged.
+ const flatNormalChunk=T.ShaderChunk.normal_fragment_begin.replace(
+  'vec3 normal = normalize( cross( fdx, fdy ) );',
+  `#ifdef TONE_MAPPING
+   vec3 normal = normalize( cross( fdx, fdy ) );
+  #else
+   vec3 normalSource = cross(fdx, fdy);
+   vec3 normal = dot(normalSource,normalSource)>1.e-18 ? normalize(normalSource) : vec3(0.,0.,1.);
+  #endif`);
  worldmat.onBeforeCompile=s=>{
   s.uniforms.tod=tint;s.uniforms.twig={value:leafTex}
   s.vertexShader='attribute float kind; varying vec2 twigUV; varying float kindV; varying vec3 pWorld;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -286,7 +304,7 @@ function initGraphics(){
     #endif
     pWorld=(modelMatrix*wp1).xyz;
     kindV=kind;twigUV=(gl_VertexID%3==0?vec2(0.,0.):gl_VertexID%3==1?vec2(1.,0.):vec2(.5,1.));`)
-  s.fragmentShader='varying float kindV; varying vec3 pWorld; varying vec2 twigUV; uniform sampler2D twig; uniform float tod;\n'+glsl+s.fragmentShader.replace('#include <color_fragment>',`
+  s.fragmentShader='varying float kindV; varying vec3 pWorld; varying vec2 twigUV; uniform sampler2D twig; uniform float tod;\n'+glsl+s.fragmentShader.replace('#include <normal_fragment_begin>',flatNormalChunk).replace('#include <color_fragment>',`
    #include <color_fragment>
    int k=int(kindV+.5);
    vec3 N=normalize(cross(dFdx(pWorld),dFdy(pWorld)));vec3 vv=normalize(cameraPosition-pWorld);
@@ -381,7 +399,14 @@ function setGraphicsProfile(profile){
 }
 for(const id of ['coverGraphics','graphics'])$(id).onclick=()=>setGraphicsProfile(graphicsProfile==='detail'?'smooth':'detail');
 
-window.addEventListener('resize',resize)
+let landscape=innerWidth>innerHeight;
+window.addEventListener('resize',()=>{
+ const nextLandscape=innerWidth>innerHeight;
+ // An orientation switch replaces the touch coordinate frame. Do not
+ // reuse a held stick vector or a drag origin measured before rotation.
+ if(nextLandscape!==landscape){landscape=nextLandscape;resetTouch();resetLook()}
+ resize()
+})
 
 async function load(){
  const tag=$('data'),embedded=tag.textContent.trim()
@@ -438,6 +463,8 @@ async function load(){
    }
   }
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
+  if(blockIndex===0&&!plant&&!skip)correctCampusClockAppearance(geo,blockIndex,data.subarray(off-count*10,off));
+  if(blockIndex===30&&!plant&&!skip)refineStandCanopy(T,scene,blockIndex,data.subarray(off-count*10,off),col);
   if(blockIndex===5&&count===48110&&!plant&&!skip)detailCampusFrontage(scene,pos,col,data.subarray(off-count*10,off));
   if(!plant&&!skip&&(blockIndex===2||blockIndex===12||blockIndex===37||blockIndex===39))tilePaintEdges(geo,blockIndex,data.subarray(off-count*10,off));
   if(!plant&&!skip&&blockIndex===6){
@@ -458,6 +485,8 @@ async function load(){
   }
   if(plant){geos[plant]=geo;continue}
   const o=new T.Mesh(geo,worldmat);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true;geo.computeBoundingSphere();scene.add(o)
+  if(blockIndex===31&&!plant&&!skip)useCourtFloorShadows(o,blockIndex,data.subarray(off-count*10,off));
+  if(blockIndex===40&&!plant&&!skip)useCampusEastWalkShadow(o,blockIndex,data.subarray(off-count*10,off));
   if(oldPlinthPaving){
    oldPlinthPaving.computeBoundingSphere();
    campusPlinthSurfaces={mesh:o,inside:geo,outside:oldPlinthPaving};
@@ -466,9 +495,12 @@ async function load(){
   if(blockIndex===43&&count===33718&&!plant&&!skip)legacyStreet=o;
   if(!plant&&!skip&&(blockIndex===5||blockIndex===37||blockIndex===45)){
    const raw=data.subarray(off-count*10,off);
-   if(prepareExteriorParkLegacy(geo,blockIndex,raw)||prepareExteriorFitnessLegacy(geo,blockIndex,raw)||
-      prepareExteriorScreenPlanter(geo,blockIndex,raw))
-    exteriorLegacyOverlays.push({mesh:o,full:worldmat,filtered:[worldmat]});
+   const overlay=prepareExteriorParkLegacy(geo,blockIndex,raw)||prepareExteriorFitnessLegacy(geo,blockIndex,raw)||
+      prepareExteriorScreenPlanter(geo,blockIndex,raw);
+   if(blockIndex===45&&overlay)syncArenaOverlap=prepareArenaOverlap(geo,blockIndex,raw);
+   const banks=prepareExteriorBrickBridgeBanks(T,geo,blockIndex,raw,roadY,worldmat);
+   if(banks)scene.add(banks);
+   if(overlay||banks)exteriorLegacyOverlays.push({mesh:o,full:worldmat,filtered:[worldmat],banks});
   }
  }
  for(const [name,rows] of Object.entries(meta.plants)){
@@ -545,12 +577,18 @@ function locationName(){
  return py<15?'钟楼前庭':'校园北路'
 }
 
+let activeEndHint='';
 function draw(){
  if(showDistrict&&districtView){districtView.render(renderer);dirty=false;return}
  if(hypot(px-lastX,py-lastY)>(exteriorActive?28:5.6))tiles()
- if(exteriorActive)exteriorMesh?.userData.update(px,py)
+ if(exteriorActive&&exteriorMesh){
+  exteriorMesh.userData.update(px,py);
+  syncArenaOverlap?.(exteriorMesh.userData.arenaVisible());
+ }
  cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ');sky.position.copy(cam.position);paint()
  $('hand').style.transform='rotate('+(yaw+.20159)+'rad)';$('loc').textContent=exteriorActive?exteriorRouteLocation(px,py):locationName();dirty=false
+ const nearEnd=exteriorActive?exteriorEndHint(px,py,activeEndHint,exteriorAllowed):'';
+ if(nearEnd!==activeEndHint){activeEndHint=nearEnd;$('routeEndHint').textContent=nearEnd?'复原步道终点 · 折返':'';}
  if(!$('sheet').hidden&&!$('guide').hidden)plan()
 }
 let timer,prev=0,bob=0
@@ -657,7 +695,11 @@ function sheet(id){
  key.clear();release();$('ui').hidden=false;$('sheet').scrollTop=0;$('sheetname').textContent=id==='guide'?'校园导览':'漫游说明'
  if(id==='guide')plan()
 }
-function toggle(id){sheet(!$('sheet').hidden&&!$(id).hidden?null:id)}
+function toggle(id){
+ const next=!$('sheet').hidden&&!$(id).hidden?null:id;
+ if(next)supersedePendingDistrict();
+ sheet(next);
+}
 const P=$('plan'),ctx=P.getContext('2d'),markers=[]
 function plan(){
  const c=ctx;c.save();c.scale(2,2)
@@ -714,7 +756,7 @@ function release(){resetTouch();resetLook();if(document.pointerLockElement)docum
 function toggleFull(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('可按 F11 切换浏览器全屏'))}
 $('full').onclick=toggleFull;$('map').onclick=()=>toggle('guide');$('help').onclick=()=>toggle('info');$('close').onclick=()=>sheet();
 $('time').onclick=()=>setTime((day+1)%3)
-$('home').onclick=()=>{if(exteriorActive)toggleExterior();sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续漫游'}
+$('home').onclick=()=>{if(exteriorActive)toggleExterior();supersedePendingDistrict();sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续漫游'}
 function enter(){if(!ready)return;opened=true;$('cover').hidden=true;$('ui').hidden=false;dirty=true;cv.focus()}
 $('start').onclick=()=>{if(ready)enter();else void boot(true)}
 const album=JSON.parse($('photoList').textContent)
@@ -737,6 +779,7 @@ $('visitpic').onclick=()=>{
  $('viewer').hidden=true;enter();jump(to);setTime(photoNum===6?2:0);draw()
 }
 function showPhoto(i){
+ if($('viewer').hidden)supersedePendingDistrict();
  endWalk();release();key.clear();sheet()
  photoNum=(i+album.length)%album.length
  const link=checkedRefs[photoNum]
@@ -748,9 +791,11 @@ $('exitviewer').onclick=()=>{$('viewer').hidden=true}
 $('photos').onclick=$('prefoto').onclick=()=>showPhoto(0)
 $('nextpic').onclick=$('photo').onclick=()=>showPhoto(photoNum+1)
 $('backpic').onclick=()=>showPhoto(photoNum-1)
+function supersedePendingDistrict(){if(districtPending)districtIntentEpoch++;}
 async function toggleDistrict(){
  if(!ready||!opened||districtPending||exteriorActive)return;
  if(!districtView){
+  const requestedAt=districtIntentEpoch;
   districtPending=true;
   $('districtOpen').disabled=true;$('districtOpen').textContent='载入周边…';
   try{
@@ -762,7 +807,8 @@ async function toggleDistrict(){
    districtView=district(scene,data,url,geometry);districtView.onChange(()=>dirty=true);
   }catch(e){console.error(e);tell('周边地图暂未载入，校园仍可使用');return}
   finally{districtPending=false;$('districtOpen').disabled=false;$('districtOpen').textContent='周边';}
-  if(!opened||!$('viewer').hidden)return;
+  // A later view choice takes priority even if the player has returned to campus.
+  if(!opened||exteriorActive||requestedAt!==districtIntentEpoch||!$('viewer').hidden)return;
  }
  endWalk();release();key.clear();sheet();showDistrict=!showDistrict;
  $('districtPanel').hidden=!showDistrict;$('ui').hidden=showDistrict;
@@ -779,6 +825,7 @@ function beginExteriorGuide(){
 }
 function toggleExterior(){
  if(!ready||!opened||showDistrict)return;
+ supersedePendingDistrict();
  endWalk();endExteriorGuide();release();sheet();key.clear();
  if(!exteriorMesh)exteriorMesh=makeExteriorRoute(scene,veget,{onVisualReady:()=>{
   if(!exteriorActive)return;
@@ -795,8 +842,12 @@ function toggleExterior(){
   mesh.geometry=exteriorActive?outside:inside;
  }
 
- for(const {mesh,full,filtered} of exteriorLegacyOverlays)mesh.material=exteriorActive?filtered:full;
+ for(const {mesh,full,filtered,banks} of exteriorLegacyOverlays){
+  mesh.material=exteriorActive?filtered:full;
+  if(banks)banks.visible=exteriorActive;
+ }
  $('exteriorWalk').textContent=exteriorActive?'返回校园':'校外步行';
+ $('locationEra').textContent=exteriorActive?'校外 · 参考历年资料':'善高　2025';
  $('exteriorGuide').hidden=$('exteriorStops').hidden=$('exteriorCredit').hidden=!exteriorActive;$('tips').hidden=exteriorActive;
  for(const name of ['walk','districtOpen','photos','map','help'])$(name).hidden=exteriorActive;
  setTime(exteriorActive?0:exteriorDay);tiles();
@@ -832,7 +883,11 @@ const walkCheckpoints=[
  ['罗星路东南廊柱',-343.296,635,1.2812],['罗星路口对街',-365.301,637.5,1.5586],
  ['嘉善塘北岸东步道',-381.1,1006,-.071],
  ['净云路口北侧东步道',-388.75,1104,-.079],['施家路桥南西步道',-430.5,1372,-.12],
- ['解放东路西桥头旧底商',-750,1290.7545120633645,3.105]];
+ ['解放东路西桥头旧底商',-750,1290.7545120633645,3.105],
+ // Append manual spur starts without changing old option IDs or the guide.
+ // Both positions are on the original sidewalk, facing the extension.
+ ['体育中心南幅站 · 起点',-339,westRoadY(-339)-20.6,Math.atan2(-1,-.227),0],
+ ['财富广场南侧步道 · 起点',-370,682.5,Math.atan2(-1,-.095),3]];
 const landmarkPicker=$('exteriorStops');
 const landmarkGroups=['人民大道 · 北校门','柳洲公园与书院','体育中心与健身中心',
  '晋阳东路 · 罗星路','嘉善塘与康济公园','北段、解放东路与市场'].map(label=>{
@@ -840,9 +895,9 @@ const landmarkGroups=['人民大道 · 北校门','柳洲公园与书院','体�
  landmarkPicker.append(group);return group;
 });
 const landmarkRows=landmarkGroups.map(()=>[]);
-for(const [i,[label,x,y]] of walkCheckpoints.entries()){
- const area=/^(北校门|高级中学|人民大道|砖桥港)/.test(label)?0:
-  /^(柳洲|徐家港)/.test(label)?1:y<260?2:y<814?3:y<1030?4:5;
+for(const [i,[label,x,y,_,group]] of walkCheckpoints.entries()){
+ const area=group??(/^(北校门|高级中学|人民大道|砖桥港)/.test(label)?0:
+  /^(柳洲|徐家港)/.test(label)?1:y<260?2:y<814?3:y<1030?4:5);
  const progress=area===0?-x:area===1?x:y;
  landmarkRows[area].push({i,label,progress});
 }
@@ -892,7 +947,7 @@ addEventListener('keydown',e=>{
  if(walkIndex&&e.code!=='KeyG'&&e.code!=='KeyT'&&e.code!=='KeyF'&&e.code!=='KeyH')endWalk('已切换自由行走')
  if(/^Digit[1-5]$/.test(e.code)){toLevel(+e.code.slice(-1)-1);return}
  switch(e.code){
- case 'Escape':sheet();$('ui').hidden=false;break
+ case 'Escape':if(!document.pointerLockElement)supersedePendingDistrict();sheet();$('ui').hidden=false;break
  case 'KeyM':toggle('guide');break
  case 'KeyC':toggleDistrict();break
  case 'KeyG':$('walk').click();break

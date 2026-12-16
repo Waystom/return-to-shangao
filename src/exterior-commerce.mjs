@@ -1,3 +1,6 @@
+import {FORTUNE_NORTH,fortuneNorthReference,fortuneNorthResidence} from './fortune-north-residence.mjs';
+import {fortuneSouthEdge,fortuneSouthOwnsBay,paintFortuneSouthEnd} from './exterior-fortune-plaza-south.mjs';
+import {drawLuoxingPlazaWest} from './exterior-luoxing-plaza-west.mjs';
 import {LUOXING_EAST_COLONNADE,paintLuoxingEastColonnade} from './exterior-luoxing-colonnade.mjs';
 import {JINYANG_WEST_VERGE,paintJinyangWestVerge} from './exterior-jinyang-west-verge.mjs';
 import {JINYANG_SE_CORNER,paintJinyangSoutheastCorner,jinyangSoutheastHasFace} from './exterior-jinyang-se-corner.mjs';
@@ -39,13 +42,14 @@ export const commerceEvidence = {
   pano:['0902450012221221114938752AI','0902450012221221114934439AI'],
   note:'大润发对街既有步面与行道树灰白树干，区分前后树列；没有新增栏杆、过街或其他入口。'
  },
+ northResidence:fortuneNorthReference,
  plaza: {
   title: '财富广场 · 大润发', way: 634190780, edited: '2024-11-13',
   source: 'https://zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn/jcms_files/jcms1/web3187/site/attach/0/0e749f2725d4488aafbcb84144abc717.pdf#page=6',
   address: 'https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1.pdf#page=182',
   streetscape:'https://map.baidu.com/poi/%E5%A4%A7%E6%B6%A6%E5%8F%91(%E5%98%89%E5%96%84%E5%BA%97)/@13463179.42,3590362.9,15z#panoid=0902450012221221114938752AI&panotype=street&heading=325.31&pitch=20.94',
   photoAlbum:'https://mfang.58.com/sh/xinfang/xq102347684/huxingtu/',
-  confidence: '2024 年嘉善县公示及 OSM 支持地块。2022 年 12 月街景可见弧形蓝玻璃、细竖框、屋缘红字及临街深色横格栅。非实测，2025 年外观和店招延续未核，未纳入街景图像或推定塔楼位置。'
+  confidence: '2024 年嘉善县公示及 OSM 支持地块。2022 年 12 月街景可见弧形蓝玻璃、细竖框、屋缘红字及临街深色横格栅。非实测，2025 年外观和店招延续未核，不内嵌街景图；北侧公寓使用独立住宅地块，见 northResidence。'
  },
  gymFront: {
   way:1271623043, photo:'https://sports.sohu.com/20180108/n527478333.shtml',
@@ -261,7 +265,8 @@ function batches(parent,finish){
   if(!floor)return;
   for(let i=0;i<p.length;i++){
    const j=(i+1)%p.length;
-   add(i,-.025);add(j,-.025);add(j,height(j));add(j,height(j));add(i,height(i));add(i,-.025);
+   const low=typeof floor==='number'?floor:-.025;
+   add(i,low);add(j,low);add(j,height(j));add(j,height(j));add(i,height(i));add(i,low);
   }
  }
  function flush(){
@@ -614,6 +619,25 @@ function historicMarket({box,face},plan,h){
   }
  }
 }
+// Shijia south fitness annex (2022-12 public street reference): use only the
+// north-middle terrace as an open crown. Geometry/count are approximate.
+function fitnessAnnexOpenCrown({box,face},polygon,h,wall,roof){
+ const expected=[[-286.2,143.4],[-264.4,145.6],[-258.4,85],[-280.2,82.8]];
+ if(polygon.length!==4||Math.abs(h-13)>.025)return null;
+ const corners=expected.map(([x,y])=>polygon.find(([a,b])=>Math.hypot(a-x,b-y)<.025));
+ if(corners.some(p=>!p))return null;
+ const [nw,ne,se,sw]=corners;
+ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),west=lerp(sw,nw,.45),east=lerp(se,ne,.45);
+ const sill=h-2.60;
+ face(corners,sill,wall,true);face(corners,sill+.021,roof);
+ face([west,east,se,sw],h,wall,sill);face([west,east,se,sw],h+.021,roof);
+ const dx=nw[0]-west[0],dy=nw[1]-west[1],length=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx);
+ const span=(t,z,w,height,d)=>box(...lerp(west,nw,t),z,w,height,d,0xe3e4dc,yaw);
+ span(.5,h-.20,length,.40,.42);
+ const bays=Math.round(length/3.7),inset=.20/length;
+ for(let i=0;i<=bays;i++)span(inset+(1-2*inset)*i/bays,(sill+h-.40)/2,.38,h-.40-sill,.45);
+ return {west,east,sill};
+}
 function buildBlocks(api){
  const {box,face,sign}=api;
  const wall=[0xd1c3a8,0xb6aea0,0xc3ac92,0xb6bab4,0xc6b8a3];
@@ -622,14 +646,18 @@ function buildBlocks(api){
  const plazaStone=0x776c64, edgeStone=0x8c7c72, windowStone=0x9f9086,
        nightBlue=0x294d66, blueMullion=0x7d8c90, shadowSlat=0x3d3936;
  for(const [id,kind,h,polygon] of district.footprints){
+  if(id===FORTUNE_NORTH){
+   const home=fortuneNorthResidence(polygon);
+   if(home){api.area(-home.position.z).group.add(home);continue}
+  }
   if(id===1271623043){sportHall(api,polygon,h);continue}
   if(id===commerceEvidence.oldMarket.way){historicMarket(api,polygon,h);continue}
   const mall=id===634190780,retail=kind===2,small=kind===4;
   const near=polygon.some(([x,y])=>Math.abs(x-commerceCenterX(y))<54);
   const color=mall?plazaStone:wall[id%wall.length];
   const p=T.ShapeUtils.isClockWise(polygon.map(q=>new T.Vector2(...q)))?[...polygon].reverse():polygon;
-  face(p,h,color,true);
-  face(p,h+.021,small?0x9d6551:0x7c8581);
+  const annex=id===1301943862?fitnessAnnexOpenCrown(api,p,h,color,0x7c8581):null;
+  if(!annex){face(p,h,color,true);face(p,h+.021,small?0x9d6551:0x7c8581);}
   const jinyang=paintJinyangSoutheastCorner(api,id,p,h);
   paintLuoxingEastColonnade(api,id,p);
   for(let i=0;i<p.length;i++){
@@ -638,11 +666,21 @@ function buildBlocks(api){
    const tx=dx/len,ty=dy/len;
    // Frontage-local position: t runs along a footprint edge; n is outward.
    const loc=(t,n)=>[x+t*tx+n*ty,y+t*ty-n*tx];
-   const strip=(t,n,z,w,height,d,c)=>box(...loc(t,n),z,w,height,d,c,yaw);
+   const strip=(t,n,z,w,height,d,c)=>{
+    if(!annex||z+height/2<=annex.sill+.001||
+      Math.max(y,by)<=Math.min(annex.west[1],annex.east[1])+.001)
+     return box(...loc(t,n),z,w,height,d,c,yaw);
+    if(Math.min(y,by)>=Math.max(annex.west[1],annex.east[1])-.001)return;
+    const edge=(Math.abs(x-annex.west[0])<Math.abs(x-annex.east[0])?annex.west:annex.east)[1];
+    const cut=(edge-y)/ty,lo=t-w/2,hi=t+w/2;
+    const l=ty>0?lo:Math.max(lo,cut),r=ty>0?Math.min(hi,cut):hi;
+    if(r-l>.01)box(...loc((l+r)/2,n),z,r-l,height,d,c,yaw);
+   };
    const [mx,my]=loc(len/2,0),side=Math.sign(mx-commerceCenterX(my));
    const facesRoad=-side*ty>.24;
    const facesSouth=tx>.47&&my>300&&my<460;
    const chamfer=mall&&Math.abs(my-706.45)<.5;
+   const plazaSouth=fortuneSouthEdge(id,p[i],p[(i+1)%p.length]);
    if(len<1.3)continue;
    if(id===commerceEvidence.luoxingWest.way&&Math.min(y,by)>=627.35&&Math.max(y,by)<=650.01&&Math.max(x,bx)>-391.5){
     // Dated low bow-front on the west side, not the taller portal across the intersection.
@@ -746,12 +784,14 @@ function buildBlocks(api){
     }
    }
    if(mall){
+    if(plazaSouth)paintFortuneSouthEnd(strip,len,n);
     // Continuous glazed shop bays below. Narrow window strips, recessed
     // mid-level panels and dark horizontal louvres above are visually distinct.
     if(facesRoad)for(let k=0;k<13;k++){
      strip(len/2,.56,5.28+k*.145,len-.37,.073,.29,shadowSlat);
     }
     for(let j=0;j<n;j++){
+     if(plazaSouth&&fortuneSouthOwnsBay(j,n))continue;
      const t=(j+.5)*pitch;
      strip(t,.155,11.02,pitch*.71,7.18,.27,shadowSlat);
      strip(t,.30,11.02,pitch*.61,6.32,.13,windowStone);
@@ -872,7 +912,9 @@ export function makeCommerce(scene,{finish,group=new T.Group()}={}){
  group.name='施家南路 · 体育中心至财富广场';
  group.visible=false;
  const api=batches(group,finish);
- buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);paintFitnessVerge(api,at,bearing);paintCommerceEastMid(api,at);gymWalk(api);marketWalk(api);paintJinyangWestVerge(api,at);api.flush();
+ buildStreet(api);buildBlocks(api);buildLuoxingGapLink(api);frontage(api);paintFitnessVerge(api,at,bearing);paintCommerceEastMid(api,at);gymWalk(api);marketWalk(api);paintJinyangWestVerge(api,at);drawLuoxingPlazaWest(api);api.flush();
+ const arenaRegion=api.area(0).group;
+ group.userData.arenaVisible=()=>arenaRegion.visible;
  if(group.parent!==scene)scene.add(group);
  return group;
 }

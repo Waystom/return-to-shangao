@@ -117,19 +117,23 @@ assert.ok(pos.every(Number.isFinite));
 const changed={};
 for(let i=0;i<pos.length;i+=3){
  if(pos[i]===before[i]&&pos[i+1]===before[i+1]&&pos[i+2]===before[i+2])continue;
- const mat=data[Math.floor(i/9)*10+9];
+ const tri=Math.floor(i/9),mat=data[tri*10+9];
  changed[mat]=(changed[mat]||0)+1;
  if(mat===36){
   assert.ok(Math.abs(pos[i+2]+wallY(pos[i]))<.027,'grille stays on the original wall');
   assert.ok(Math.abs(pos[i]-before[i])>.12,'diagonal, not a second row of vertical pickets');
  }else if(mat===32||mat===82)assert.ok(pos[i+1]<=.81,'detached bollard cap');
  else if(mat===74){
-  const tri=Math.floor(i/9),anchor=9*tri;
+  const anchor=9*tri;
   assert.ok(tri>=42852&&tri<42864,'only the signed buried west cap changes');
   assert.deepEqual(pos.subarray(i,i+3),before.subarray(anchor,anchor+3),'cap faces collapse to their original first vertex');
+ }else if(mat===0||mat===89||mat===94){
+  assert.ok(tri>=36108&&tri<36216,'only the signed pavilion bays change');
+  const group=Math.floor(((tri-36108)%36)/12);
+  assert.equal(mat,[0,89,94][group],'masonry, glass and fascia retain their signed face groups');
  }
 }
-assert.deepEqual(changed,{36:452*36,33:6*36,32:12*108,74:12*2,82:12*216});
+assert.deepEqual(changed,{0:54,36:452*36,33:6*36,32:12*108,74:12*2,82:12*216,89:108,94:72});
 // The school photo supports a finish correction, not changes to any shapes.
 const finishes=[
  [33488,188,[93,99,102]],

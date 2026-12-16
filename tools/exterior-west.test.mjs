@@ -40,7 +40,13 @@ assert.match(westLocation(-284.5,-150),/施家南路/);
 const scene=new T.Scene();
 const west=makeWest(scene);
 assert.ok(scene.children.includes(west));
-assert.ok(west.children.length<=8,'West corridor draw-call budget');
+const historicName='Pass27 · Renmin north historical frontage';
+const historic=west.children.filter(child=>child.name===historicName);
+assert.equal(historic.length,1,'exactly one street-only historical facade');
+assert.ok(historic[0].isMesh&&!historic[0].castShadow&&!historic[0].geometry.index);
+assert.equal(historic[0].geometry.getAttribute('position').count/3,2472);
+assert.ok(west.children.length-historic.length<=8,'Original west corridor draw-call budget');
+assert.ok(!makeWest(new T.Scene(),{includeBuildings:false}).getObjectByName(historicName),'no facade in overlay-only west group');
 const surfaces=west.getObjectByName('paving');
 scene.updateMatrixWorld(true);
 for(const part of west.children) {
@@ -196,6 +202,6 @@ for(const points of [branch,[...branch].reverse()]){
 assert.ok(branchSamples>350);
 console.log('West return via marked crossing: '+(branchLength/2).toFixed(1)+' m each way, '+branchSamples+' clear pavement rays.');
 const alt=makeWest(new T.Scene(),{includeBuildings:false,finish:()=>new T.MeshStandardMaterial()});
-assert.equal(alt.children.length,west.children.length-2);
+assert.equal(alt.children.length,west.children.length-historic.length-2);
 assert.ok(alt.getObjectByName('paving').geometry.attributes.uv.array.every(Number.isFinite));
 console.log('West corridor: '+length.toFixed(1)+' m, '+samples+' pavement rays; two-way movement, opposite walk, seams, OSM anchors and '+west.children.length+' draws pass.');

@@ -1,3 +1,4 @@
+import {makeRenminNorthBackdropPass27} from './exterior-renmin-north-front.mjs';
 import {RENMIN_SOUTH_VERGE,paintRenminSouthVerge} from './exterior-renmin-south-verge.mjs';
 import * as T from 'three';
 
@@ -508,14 +509,16 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       const v=-6.28*Math.sqrt(1-(u/9.2)**2);
       crowns.push([p(u,v),.43,.275,.275,.275,0xc7c9c1,yaw]);
     }
-    box(origin,1.04,12.8,.62,1.81,0xa9aba3,yaw);
-    box(p(0,.02),2.021,12.96,.73,.154,0xbcbeb4,yaw);
-    for(const u of [-6.89,6.89]){
-      box(p(u,.06),1.43,1,.98,2.58,0xbabbaf,yaw);box(p(u,.06),2.765,1.10,1.07,.12,0xc2c4ba,yaw);
-    }
-    for(let i=0;i<21;i++)for(let j=0;j<3;j++){
-      const u=(i-10)*.595+.10*(j%2);
-      box(p(u,-.323),.49+j*.565,.582,.035,.55,[0xaeb0a7,0xb0b1a9,0xa6aba0,0xb4b6ae,0x999f96][(i*2+j)%5],yaw);
+    // Renmin Avenue, looking north: the April 2025 report shows a flat
+    // freestanding stone slab. The tall pillar across the drive is separate.
+    // Fit the aligned joints inside the old width and overall height envelope.
+    const wallWidth=12.8,wallHeight=2.66,base=.14,cols=15,rows=4;
+    const tileWidth=wallWidth/cols,tileHeight=wallHeight/rows;
+    box(origin,base+wallHeight/2,wallWidth,.62,wallHeight,0x707b81,yaw);
+    const granite=[0xb8c1c7,0xb2bdc3,0xb6bfc6,0xb7c0c4,0xb3bfc6];
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+      const u=(i+.5)*tileWidth-wallWidth/2;
+      box(p(u,-.323),base+(j+.5)*tileHeight,tileWidth-.016,.035,tileHeight-.016,granite[(i*2+j)%5],yaw);
     }
     box(p(0,-.92),.267,12.56,.78,.246,0x96988c,yaw);
     box(p(0,-.92),.392,12.35,.55,.038,0x696d56,yaw);
@@ -524,10 +527,14 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
       const cv=document.createElement('canvas');cv.width=900;cv.height=126;
       const g=cv.getContext('2d');
       if(g){
-        g.font='bold 104px "Noto Sans CJK SC",sans-serif';g.fillStyle='#343d38';g.textAlign='center';g.textBaseline='middle';g.fillText('嘉善县体育中心',450,66);
+        g.font='bold 104px "Noto Sans CJK SC",sans-serif';
+        g.textAlign='center';g.textBaseline='middle';
+        const title='嘉善县体育中心';
+        g.fillStyle='#354957';g.fillText(title,452,68);
+        g.fillStyle='#c5d5e1';g.fillText(title,450,63);
         const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;
         const sign=new T.Mesh(new T.PlaneGeometry(9.04,1.27),new T.MeshBasicMaterial({map,transparent:true,alphaTest:.25,depthWrite:false}));
-        const [x,y]=p(0,-.35);sign.position.set(x,1.30,-y);sign.rotation.y=yaw;
+        const [x,y]=p(0,-.35);sign.position.set(x,1.57,-y);sign.rotation.y=yaw;
         sign.name='体育中心 · 2025 报道题字墙';group.add(sign);
       }
     }
@@ -692,6 +699,7 @@ export function makeWest(scene,{includeBuildings=true,finish,veget=[]}={}) {
     group.add(cornerMesh);
   }
 
+  if(includeBuildings) group.add(makeRenminNorthBackdropPass27(T));
   // Adapt the gate's pavement/asphalt textures to curving ribbons without copying them.
   function layer(points,kind) {
     const geo=new T.BufferGeometry();

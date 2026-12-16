@@ -14,7 +14,7 @@ import {cutMarketBackdrop,makeMarketLinkGeometry,attachMarketLinkBuildings} from
 import * as T from 'three';
 import { RIHUI_ROUTE,RIHUI_CLEAR,RIHUI_EVIDENCE,makeRihui } from './exterior-rihui.mjs';
 import { QINGLONG_ROUTE,QINGLONG_CLEAR,QINGLONG_EVIDENCE,makeQinglong } from './exterior-qinglong.mjs';
-import { JIEFANG_EVIDENCE,jiefangAllowed,jiefangLocation,makeJiefang } from './exterior-jiefang.mjs';
+import { JIEFANG_EVIDENCE,JIEFANG_ROAD_EAST_JOIN,jiefangAllowed,jiefangLocation,makeJiefang } from './exterior-jiefang.mjs';
 import { KANGJI_STREETVIEW,JUEWEI_STREETVIEW,kangjiStone,kangjiPaving,historicTurn } from './exterior-historic-d.mjs';
 
 /*
@@ -316,11 +316,21 @@ function parkAndBridge(b){
    }
   }
  }
+ // Join each offset edge at its intersection, not with a raised square
+ // across the edging. Keep both widths, end cuts and the estimated centreline.
  for(const path of ENDPOINT_PARK_PATHS){
-  line(path,.009,3.44,.091,0xcbbd9c);line(path,.051,3.03,.030,0xa87558);
-  for(const [x,y] of path.slice(1,-1)){
-   box(x,y,.03,2.86,2.86,.084,0xa87558);
-  }
+  const normals=path.slice(1).map(([x,y],i)=>{
+   const dx=x-path[i][0],dy=y-path[i][1],length=Math.hypot(dx,dy);
+   return [-dy/length,dx/length];
+  });
+  const joins=path.map(([x,y],i)=>{
+   const [a,b]=normals[i-1]??normals[0],[u,v]=normals[i]??normals.at(-1);
+   const scale=1/(1+a*u+b*v);
+   return offset=>[x+offset*(a+u)*scale,y+offset*(b+v)*scale];
+  });
+  const outline=w=>[...joins.map(p=>p(w/2)),...joins.map(p=>p(-w/2)).reverse()];
+  polygon(outline(3.44),.0545,0xcbbd9c,-.0365);
+  polygon(outline(3.03),.066,0xa87558,.036);
  }
  paintKangjiWestEntrance(b,ENDPOINT_PARK_PATHS[0]);
  let i=0;
@@ -397,8 +407,15 @@ function avenue(b){
  }
  const E=x=>jY+.112*(x+416.35);
  // Intersection: superimpose only on the sidewalk's outer crossings, not on the inner blocks.
- const EW=(a,z,h,w,c)=>span([a,E(a)],[z,E(z)],h,w,.056,c);
- EW(-425,-260,.106,13.06,asphalt);
+ const join=JIEFANG_ROAD_EAST_JOIN, angle=Math.atan(.112), half=6.53;
+ const east=-260, turn=join.x+2, dx=half*Math.sin(angle), dy=half*Math.cos(angle);
+ // The west road has a constant-x cap. Match that cap, then rejoin the
+ // original edges after two metres. The old rotated box's slanted cap left
+ // a triangular ground-colour tear and an equal-height overlap on the far side.
+ const end=(s)=>[east-s*dx,E(east)+s*dy];
+ const along=(s)=>[turn,E(turn)+s*half/Math.cos(angle)];
+ const start=(s)=>[join.x,join.y+s*join.halfWidth];
+ polygon([start(-1),along(-1),end(-1),end(1),along(1),start(1)],join.height,asphalt,join.height-.056);
  for(const [a,z] of [[-408,-260]]){
   for(const s of [-1,1])span([a,E(a)+s*8.01],[z,E(z)+s*8.01],.085,2.99,.139,walk);
   for(const s of [-1,1])span([a,E(a)+s*.14],[z,E(z)+s*.14],.144,.087,.012,0xe1b960);

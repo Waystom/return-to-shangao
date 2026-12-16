@@ -48,6 +48,9 @@ export const jiefangY=x=>{
  return y*(1-t)+oldY(x)*t;
 };
 const inner=6.41,outer=9.90,offset=8.12;
+export const JIEFANG_ROAD_EAST_JOIN=Object.freeze({
+ x:join, y:jiefangY(join), halfWidth:inner, height:.134
+});
 const endBridge=x=>x>=-746.6&&x<=-692.2;
 const rightWidth=x=>x< -728?1.32:1.40;
 // At either stop, the front of the shelter is beyond the playable strip.
@@ -95,7 +98,7 @@ function street({face,polygon,box,span,sign,tree}){
  for(let i=1;i<xs.length;i++){
   const a=xs[i-1],b=xs[i],mid=(a+b)/2,bridge=endBridge(mid);
   const strip=(l,r,h,c,lo=null)=>polygon([axis(a,l),axis(b,l),axis(b,r),axis(a,r)],h,c,lo);
-  strip(-inner,inner,.134,road,bridge?-.7:null);
+  strip(-inner,inner,JIEFANG_ROAD_EAST_JOIN.height,road,bridge?-.7:null);
   for(const s of [-1,1]){
    strip(s*inner,s*outer,.155,0xb1aea3,bridge?-.68:-.15);
    strip(s*inner,s*(inner+.21),.169,bridge?0xc7a756:stone,.105);
