@@ -1427,20 +1427,21 @@ function previewTime(n){
  if(live.motion.weather)live.motion.weather.choose(n)
  else {requestedLight=n;setTime(n)}
 }
-function arrive(i,time,air,cut,walk,wing=0){
+function arrive(i,time,air,cut,walk,wing=0,position){
  if(!locs[i])return
  if(live.page)live.close()
  if(showDistrict)toggleDistrict()
  if(exteriorActive)toggleExterior()
  $('viewer').hidden=true
  if(!ready||!live.active){
-  pendingPlace=[i,time,air,cut,walk,wing]
+  pendingPlace=[i,time,air,cut,walk,wing,position]
   if(!booting)live.start()
   return
  }
  enter()
  if(Number.isInteger(walk)&&guided[walk]){beginWalk(walk);draw();return}
  jump(i)
+ if(Number.isInteger(position))live.motion.lineUp(position)
  if(air!=null){
   bird.toggle()
   if(cut)bird.part(cut,wing)
@@ -2059,7 +2060,7 @@ const live=campusPhone({
  enter,day:()=>day,opened:()=>opened,rooms:()=>rooms,
  home:()=>$('home').click(),
  park:()=>{release();key.clear();opened=false;$('cover').hidden=false;$('ui').hidden=true;$('accounts').textContent='登录 / 注册'},
- busy:()=>$('findGame')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
+ busy:()=>$('sgRoute')?.open||$('findGame')?.open||$('sgBook')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
  labels:()=>!$('ui').hidden&&!live.page&&!tripod,
  invalidate:()=>dirty=true,go:placePlayer,
  stop:()=>{endWalk();endExteriorGuide();release();key.clear();sheet()},
@@ -2067,6 +2068,11 @@ const live=campusPhone({
  pose:()=>({x:px,y:py,z:exteriorActive?exteriorFloorHeight(px,py):height(px,py),yaw,pitch,u:up,
   zone:exteriorActive?'street':'campus',place:(exteriorActive?exteriorRouteLocation(px,py):locationName()).replace('＊','').slice(0,47)}),
  inside:p=>p.u>0,photo:localPhoto,photographing:()=>!!tripod?.freeze,portrait:()=>tripod?.party?tripod:null,
+ landingFloor:(x,y)=>!exteriorActive&&can(x,y,up)?height(x,y):NaN,
+ shiftAt(v){
+  if(exteriorActive||!can(v.x,v.y,up))return false
+  px=v.x;py=v.y;eye=height(px,py)+1.64;dirty=true;return true
+ },
  tracing:(x,y,p,seated)=>exteriorActive?exteriorAllowed(x,y):seated||can(x,y,p.u)
 })
 if(__LOCAL_TEST__)Object.assign(globalThis.__qa,{live,rooms:()=>rooms,tripod:()=>tripod})

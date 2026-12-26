@@ -30,7 +30,7 @@ const bundle=await build({
 const script=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const html=read('src/template.html')
  .replace('GUIDEBOOK',()=>read('src/guide.html'))
- .replace('LIVECSS',()=>read('src/live/live.css')+read('src/live/hoops.css')+read('src/live/room-life.css')+read('src/live/memories.css')+read('src/live/find.css')+read('src/live/notes.css')+read('src/live/radio.css'))
+ .replace('LIVECSS',()=>read('src/live/live.css')+read('src/live/hoops.css')+read('src/live/room-life.css')+read('src/live/memories.css')+read('src/live/find.css')+read('src/live/notes.css')+read('src/live/radio.css')+read('src/live/notebook.css')+read('src/live/route.css'))
  .replace('EDITIONCSS',()=>read('src/edition.css'))
  .replace('COVERPAGE',()=>read('src/cover.html').replace('WORDMARK',()=>read('src/wordmark.svg')))
  .replace('ALBUMVIEW',()=>read('src/album.html'))

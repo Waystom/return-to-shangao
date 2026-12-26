@@ -489,7 +489,7 @@ export function findGame(api,activity,here){
  }
  el.oncancel=e=>{e.preventDefault();overlay?dismiss():close()}
  window.addEventListener('keydown',e=>{
-  if(!el.open||$('photoNote')?.open||pictureKey(e))return
+  if(!el.open||$('photoNote')?.open||$('sgBook')?.open||pictureKey(e))return
   e.stopImmediatePropagation()
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(!overlay&&e.code.startsWith('Arrow'))$('findBoard')?.onkeydown?.(e)

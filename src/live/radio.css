@@ -169,7 +169,7 @@
 
 #recess footer [data-choice=radio] em{font-style:normal}
 #findGame .findInvite .findOptions button{padding-inline:7px}
-@media(max-width:387px),(min-width:500px) and (max-width:610px){
+@media(max-width:426px),(min-width:500px) and (max-width:610px){
  #recess footer [data-choice=radio] em{display:none}
 }
 @media(min-width:601px) and (max-height:880px){

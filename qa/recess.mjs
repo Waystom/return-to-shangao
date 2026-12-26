@@ -5,7 +5,7 @@ const choose=(p,k)=>p.click('#recess [data-choice="'+k+'"]')
 const panel=async p=>{
  await p.waitForSelector('#recess[open]')
  const links=await p.locator('#recess a').evaluateAll(list=>list.map(a=>a.hash))
- assert.deepEqual(links,['#quiz=today','#room=3-1-2','#room=3-1-2&board=1','#room=3-1-2&photo=1','#court=c1','#spot=2&time=1&sky=rain&write=1','#walk=14&time=0','#spot=2&time=2&sky=snow'])
+ assert.deepEqual(links,['#quiz=today','#room=3-1-2','#room=3-1-2&board=1','#room=3-1-2&photo=1','#court=c1','#spot=2&time=1&sky=rain&write=1','#route=15.83.74','#book','#walk=14&time=0','#spot=2&time=2&sky=snow'])
  assert.ok(await p.locator('#recess,.recessList').evaluateAll(all=>all.every(el=>el.scrollWidth<=el.clientWidth+1)))
 }
 const light=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(a=>/world(121)?\.bin|assets\/textures/.test(a.name)).length)

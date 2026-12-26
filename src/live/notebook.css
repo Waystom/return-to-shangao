@@ -1,0 +1,217 @@
+/* Page-local notebook, reachable without WebGL. */
+#photoNote .noteIntro h3{margin-right:auto;white-space:nowrap}
+#photoNote [data-note=book]{background:#e6ebdf;font-size:13px;padding:5px 11px;min-height:34px;gap:5px}
+#photoNote [data-note=book] svg{width:17px}
+#viewer header #bookpic{padding:7px 13px;color:#f5e7c7;font-size:13px;
+ border-radius:30px;white-space:nowrap;border:1px solid #f4d5a06e;letter-spacing:.05em}
+#viewer.overview #bookpic{margin-left:auto}
+#viewer.overview header #gridpic{margin-left:0}
+#viewer header #bookpic:hover{background:#efdfc11c}
+#sgBook{
+ --pine:#153f37;--gold:#ffe3a8;--light:#e3eadf;--sepia:#904024;
+ padding:0;border:0;background:#faf8ee;border-radius:22px;color:var(--pine);
+ position:fixed;inset:0;margin:auto;width:min(620px,95vw);height:fit-content;
+ max-width:96vw;max-height:94vh;max-height:94dvh;box-shadow:0 25px 98px #00191380;
+ line-height:1.55;overflow:hidden;text-align:left
+}
+#sgBook[open]{display:flex;flex-direction:column}
+#sgBook::backdrop{background:#071d1dc4;backdrop-filter:blur(10px)}
+#sgBook :focus-visible,#viewer #bookpic:focus-visible{outline:2px solid #ce852c;outline-offset:-3px}
+#sgBook header{flex:none;display:flex;align-items:center;gap:11px;padding:14px 21px;background:var(--pine);color:#fdf6df}
+#sgBook h2,#sgBook h3,#sgBook p{margin:0}
+#sgBook header h2{margin-right:auto;letter-spacing:.04em;font:700 21px/1.4 var(--book)}
+#sgBook header>span{display:flex;align-items:center;color:var(--gold)}
+#sgBook button{
+ display:flex;align-items:center;justify-content:center;gap:4px;
+ padding:10px 13px;min-height:40px;border-radius:11px;background:var(--light);
+ font:600 14px/1.45 sans-serif;letter-spacing:.01em;touch-action:manipulation
+}
+#sgBook button:disabled{opacity:.53;cursor:default}
+#sgBook button.go{background:var(--pine);color:#fff7df}
+#sgBook button.warn{background:#f1e3d4;color:#8f3720}
+#sgBook header button{background:#ffffff1b;color:#fff9eb}
+#sgBook header .bookX{min-height:36px;width:36px;flex:none;border-radius:50%;padding:0}
+#sgBook header .bookBack{padding:6px 10px;min-height:36px;font-size:13px}
+#bookScroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a5b5a2 transparent;min-height:0}
+#sgBook .shelfBand{
+ padding:27px 24px;min-height:160px;display:flex;flex-direction:column;justify-content:center;
+ color:#fff9ed;text-shadow:0 2px 15px #061a13;
+ background:linear-gradient(90deg,#0b2c28ec,#173a3269 62%,#16352c08),url('assets/photos/83d1.jpg') center 42%/cover
+}
+#sgBook .shelfBand small{font-size:13px;color:var(--gold);letter-spacing:.13em}
+#sgBook .shelfBand h3{margin:10px 0 9px;font:700 27px/1.4 var(--book);letter-spacing:.06em}
+#sgBook .shelfBand p{font-size:13px;color:#faf1da}
+#sgBook button.bookAdd{
+ background:#f3ebd9;min-height:48px;border:1px solid #d9c5a1;
+ margin:16px 22px;width:calc(100% - 44px);color:#774026
+}
+#sgBook .bookLine{
+ display:flex;align-items:center;gap:9px;justify-content:space-between;
+ padding:8px 22px 1px;font-size:13px;color:var(--sepia)
+}
+#sgBook .bookItem{
+ background:none;border-radius:0;display:flex;width:100%;align-items:center;gap:15px;
+ padding:13px 22px;text-align:left;border-top:1px solid #194e3422;cursor:pointer
+}
+#sgBook div.bookItem{cursor:default}
+#sgBook .bookItem img{width:119px;height:80px;object-fit:cover;border-radius:8px;flex:none}
+#sgBook .bookItem span{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+#sgBook .bookItem :is(b,small,i){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sgBook .bookItem strong{font-size:13px;color:#904522;white-space:nowrap}
+#sgBook .bookItem b{font:700 18px/1.5 var(--book)}
+#sgBook .bookItem small{font-size:12px;color:#92502e;font-weight:500}
+#sgBook .bookItem i{font:400 13px/1.55 sans-serif;color:#4b6459}
+#sgBook label.bookItem input{height:20px;width:20px;margin:0;flex:none;accent-color:#165143}
+#sgBook label.bookItem:has(:checked){background:#e8eee2}
+#sgBook label.bookItem:after{content:attr(data-order);font-size:15px;font-weight:600;color:var(--sepia)}
+#sgBook .shelfPlaces{padding:18px;display:grid;gap:15px 12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#sgBook .shelfPlaces button{
+ padding:0;align-items:flex-start;justify-content:flex-start;background:#f8f2e2;overflow:hidden;
+ flex-direction:column;text-align:left;position:relative;border:1px solid #27553e24
+}
+#sgBook .shelfPlaces span{font-size:13px;padding:3px 8px 9px}
+#sgBook .shelfPlaces img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover}
+#sgBook .shelfPlaces small{position:absolute;top:5px;right:6px;border-radius:6px;padding:3px 7px;background:var(--pine);color:#fff7da}
+#sgBook .shelfInfo{padding:28px;display:flex;flex-direction:column;gap:16px}
+#sgBook .shelfInfo h3{font:700 25px/1.45 var(--book)}
+#sgBook .shelfInfo p{line-height:1.9;font-size:15px;color:#3a574b}
+#sgBook .shelfInfo button{width:100%;min-height:48px}
+#sgBook[data-shelf=select] .shelfInfo{padding:14px 22px}
+#sgBook footer{border-top:1px solid #14423428;padding:14px 22px 22px;flex:none;background:#fbf9ef}
+#sgBook footer:has(#bookStatus:only-child:empty){display:none}
+#sgBook #bookStatus{font-size:13px;line-height:1.6;color:#54665d}
+#sgBook #bookStatus:empty{display:none}
+#sgBook #bookStatus:not(:empty)+.bookTools{margin-top:12px}
+#sgBook .bookTools{display:flex;gap:8px}
+#sgBook .bookTools button{flex:1;padding:12px 8px;min-height:46px}
+#sgBook[data-shelf=proof] .bookTools [data-book=print]{flex:1.7}
+#sgBook .bookPreview{
+ position:relative;background:#d9ddcf;overflow:hidden;height:clamp(125px,calc(94dvh - 199px),704px);width:100%
+}
+#sgBook .bookPreview .paperLeaf{
+ position:absolute;top:50%;left:50%;margin:0;
+ transform-origin:center;box-shadow:0 10px 36px #0d281833
+}
+@media(hover:hover){
+ #sgBook button:enabled:hover{filter:brightness(.96)}
+ #sgBook .bookItem:not(div):hover{background-color:var(--light)}
+}
+@media(max-width:615px){
+ #viewer header{gap:8px}
+ #sgBook .shelfPlaces{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px;gap:11px}
+ #sgBook .bookItem{gap:10px;padding:12px 14px}
+ #sgBook .bookItem img{width:84px;height:64px}
+ #sgBook .bookItem b{font-size:16px}
+ #sgBook .bookItem :is(i,small){font-size:12px}
+ #sgBook button.bookAdd{margin:13px 14px;width:calc(100% - 28px)}
+ #sgBook .shelfInfo{padding:19px;gap:13px}
+ #sgBook .shelfInfo h3{font-size:21px}
+ #sgBook .shelfInfo p{font-size:14px}
+ #sgBook footer{padding:12px 14px 15px}
+ #sgBook header{padding:11px 14px}
+ #sgBook header h2{font-size:19px}
+ #sgBook .bookTools{gap:6px}
+ #sgBook .bookTools button{padding:10px 6px;min-height:43px;font-size:13px}
+ #sgBook .shelfBand{padding:21px 17px;min-height:132px}
+ #sgBook .shelfBand h3{font-size:23px}
+}
+@media(max-width:450px){
+ #viewer header>span{display:none}
+ #viewer header #bookpic{padding:6px 8px}
+ #viewer header #writepic{margin-left:0}
+ #viewer header #exitviewer{margin-left:auto}
+ #viewer.overview header #bookpic{margin-left:0}
+}
+@media(max-width:365px){
+ #photoNote [data-note=book]{padding-inline:6px}
+ #photoNote .noteIntro{gap:5px}
+ #sgBook .bookTools button{font-size:12px;padding-inline:3px}
+ #sgBook .bookItem img{width:71px}
+ #sgBook .bookItem strong{font-size:12px}
+ #sgBook .bookTools{gap:4px}
+ #sgBook footer{padding-inline:11px}
+ #sgBook #bookStatus{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:455px){
+ #sgBook header{padding:5px 13px}
+ #sgBook .shelfBand{padding:10px 19px;min-height:95px}
+ #sgBook .shelfBand h3{font-size:18px;margin-block:4px}
+ #sgBook footer{padding:8px 12px}
+ #sgBook .bookTools button{min-height:37px;font-size:13px;padding-block:7px}
+ #sgBook #bookStatus:not(:empty)+.bookTools{margin-top:6px}
+ #sgBook #bookStatus{font-size:12px}
+ #sgBook .shelfInfo{padding:14px;gap:9px}
+ #sgBook .bookPreview{height:max(120px,calc(94dvh - 132px))}
+ #sgBook .shelfInfo h3{font-size:18px}
+ #sgBook .shelfPlaces{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Proofs are composed off-screen. Only the selected leaves can be printed. */
+#sgProof{position:fixed;left:-20000px;top:0;width:210mm;pointer-events:none;visibility:hidden}
+:is(#sgProof,#sgBook) .paperLeaf{
+ position:relative;display:flex;flex-direction:column;width:210mm;height:296mm;
+ flex:none;padding:15mm 18mm 14mm;color:#164338;background:#fffef9;
+ font:400 12pt/1.7 "Noto Sans CJK SC","PingFang SC","Microsoft Yahei",sans-serif;
+ text-align:left;letter-spacing:normal;margin:0;box-sizing:border-box;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact
+}
+.paperLeaf .paperMark,.paperLeaf .paperNumber{
+ display:flex;justify-content:space-between;align-items:center;flex:none;
+ border-bottom:1.1pt solid #184d3d;line-height:1.45;padding-bottom:4mm
+}
+.paperLeaf .paperMark b{font:700 17pt/1.3 var(--book);letter-spacing:2pt}
+.paperLeaf .paperMark span{font-size:10pt;letter-spacing:1pt}
+.paperLeaf .paperNumber{
+ order:3;padding:4mm 0 0;font-size:10pt;color:#52675b;
+ border-top:.65pt solid #819584;border-bottom:none;margin-top:6mm
+}
+.paperLeaf .paperNumber b{font:700 14pt/1.2 var(--book);color:#8e3d23}
+.paperLeaf .paperStory{margin-top:7mm;flex:1;min-height:0}
+.paperLeaf .paperStory img{width:100%;height:91mm;object-fit:cover;display:block;margin:0 0 5mm}
+.paperLeaf .paperLocation{display:flex;justify-content:space-between;gap:4mm;align-items:baseline;color:#974325}
+.paperLeaf .paperLocation b{font:500 12pt/1.4 sans-serif}
+.paperLeaf .paperLocation span{letter-spacing:.1em;font-size:10pt;white-space:nowrap}
+:is(#sgProof,#sgBook) .paperStory h2{
+ font:700 23pt/1.44 var(--book);margin:5mm 0 0;letter-spacing:.026em;
+ overflow-wrap:anywhere;white-space:pre-wrap;color:#123e36
+}
+:is(#sgProof,#sgBook) .paperStory p{
+ margin:5mm 0 0;color:#223d33;font:400 13pt/1.95 var(--book);letter-spacing:.014em;
+ white-space:pre-wrap;tab-size:3;overflow-wrap:anywhere;line-break:strict
+}
+.paperLeaf .bookFrontHero{margin-top:8mm;overflow:hidden;height:104mm;flex:none}
+.paperLeaf .bookFrontHero img{width:100%;height:100%;object-fit:cover;display:block}
+.paperLeaf .paperLead{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:7mm}
+.paperLeaf .paperLead small{font-size:11pt;letter-spacing:2pt;color:#8e3d23}
+:is(#sgProof,#sgBook) .paperLead h2{font:700 38pt/1.42 var(--book);margin:3mm 0;letter-spacing:3pt}
+.paperLeaf .paperLead span{font-size:12pt;color:#55685b;letter-spacing:1pt}
+.paperLeaf .paperStrip{display:flex;gap:4mm;align-items:flex-start;padding-bottom:3mm}
+.paperLeaf .paperStrip>div{flex:1;min-width:0}
+.paperLeaf .paperStrip img{width:100%;height:34mm;display:block;object-fit:cover}
+.paperLeaf .paperStrip span{display:block;font-size:9pt;color:#475f50;padding-top:2.5mm}
+@media print{
+ @page{size:A4 portrait;margin:0}
+ html:has(.printingNotes),body.printingNotes{
+  display:block!important;width:auto!important;height:auto!important;overflow:visible!important;
+  margin:0!important;padding:0!important;position:static!important;background:#fff!important;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%
+ }
+ body.printingNotes>:not(#sgProof),body.printingNotes dialog::backdrop{display:none!important}
+ body.printingNotes #sgProof{position:static;visibility:visible;display:block;pointer-events:auto}
+ #sgProof>.paperLeaf{break-inside:avoid}
+ #sgProof>.paperLeaf:not(:last-child){break-after:page}
+}
+#sgBook .bookStarts{display:flex;gap:10px;padding:16px 20px}
+#sgBook .bookStarts .bookAdd{flex:1;margin:0;width:auto;gap:6px;padding:7px;min-width:0}
+#sgBook .bookStarts [data-book=plan]{background:#e6eddf;border-color:#bfcfba;color:var(--pine)}
+#sgBook .shelfPlaces [aria-pressed=true]{border-color:#205642;box-shadow:0 0 0 2px #205642;background:#e0ebda}
+#sgBook .shelfPlaces small:empty{display:none}
+#sgBook [data-book=stop] small{display:grid;place-items:center;min-width:30px;min-height:30px;border-radius:50%;font-size:15px}
+#sgBook[data-shelf=plan] #bookStatus{max-height:13vh;max-height:13dvh;overflow:auto;font-size:13px}
+@media(max-width:510px),(max-height:460px){
+ #sgBook .bookStarts{padding:12px}
+ #sgBook .bookStarts button{font-size:14px}
+}
+@media(max-width:360px){
+ #sgBook .bookStarts button{font-size:13px}
+}

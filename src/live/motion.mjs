@@ -2,6 +2,7 @@ import {T} from '../vendor/district117.mjs'
 import {byId,fixtures,roomAt} from '../../shared/fixtures.mjs'
 import {distance,goods,store} from './session.mjs'
 import {roomLabel} from './seats.mjs'
+import {meetingSpots,nearby,vacancy} from './meeting-spots.mjs'
 import {createAmbient} from './ambient.mjs'
 import {createActors} from './actors.mjs'
 import {createWeather,weatherText} from './weather.mjs'
@@ -10,6 +11,7 @@ const {min,max,cos,sin,hypot,abs,PI}=Math
 
 export function createMotion(api,s,ui){
  const ambient=createAmbient()
+ let arriving=null
  let lastRender=-1,sound=false
  let weather,actors,clock=0,dt=0,start=-10,waved=-10,last=-1,frame=null,prev,here,away,chair,before,third=store.get('third',true)
  let playerAction='idle',motion=0,leap=0,crouch=false,short=0,hidden=true,corner=-1,selectAt=0,loaded=false
@@ -24,6 +26,33 @@ export function createMotion(api,s,ui){
   return p
  }
  const playerTarget=()=>[...s.players.values()].filter(w=>w.id!==s.id&&!s.blocked(w.id))
+ function lineUp(rank){
+  const p=api.pose()
+  if(p.zone!=='campus'||!s.ready)return
+  const spots=meetingSpots(p,api.landingFloor,api.rooms()?.boom)
+  const free=vacancy(p,spots,rank,playerTarget().map(w=>w.pose))
+  if(free&&free!==spots[0])api.shiftAt(free)
+  const now=performance.now()
+  arriving={p,spots,at:api.pose(),after:now+140,until:now+1750}
+ }
+ function settle(){
+  const t=performance.now(),a=arriving
+  if(t<a.after)return
+  const p=api.pose()
+  if(t>a.until||chair||crouch||leap||ui.on()||api.busy()||ui.court.playing||a.at.zone!==p.zone||
+     a.at.x!==p.x||a.at.y!==p.y||a.at.u!==p.u||a.at.yaw!==p.yaw||a.at.pitch!==p.pitch){
+   arriving=null;return
+  }
+  // Two simultaneous arrivals through a plain URL can still choose one
+  // mark before the first pose packets arrive. Keep the lower id still.
+  a.after=t+180
+  const peers=playerTarget()
+  if(!peers.some(w=>w.id<s.id&&nearby(p,w.pose,.19)))return
+  const free=vacancy(a.p,a.spots,0,peers.map(w=>w.pose))
+  if(free&&api.shiftAt(free)){
+   a.at=api.pose();sendLocation(true)
+  }
+ }
  function sendLocation(force=false,record=false){
   if(!loaded||!s.ready||!force&&(clock-mostRecent<.097))return
   const pose=getPose()
@@ -154,6 +183,7 @@ export function createMotion(api,s,ui){
  function tick(interval,off){
   if(!loaded)return false
   clock+=interval;dt=interval;hidden=off
+  if(arriving){if(off||!s.ready)arriving=null;else settle()}
   let active=weather.tick(dt,off,api.day())
   ui.life.tick(api.day(),off)
   const reading=api.reading()
@@ -238,7 +268,8 @@ export function createMotion(api,s,ui){
   audio(on){sound=ambient.enable(on);store.set('audio',sound);return sound},
   get loaded(){return loaded},get third(){return third},get seat(){return chair},
   get weather(){return weather},get eye(){return leap-short},get speed(){return crouch?.53:1},
-  arrival(){corner=-1;selectAt=0;start=-1;crouch=false;leap=0;waved=-10},
-  leave(){stand(true);actors?.hide();ambient.tick(0,null,weather,true,s.fixtures)},turn(){if(chair)stand(true)}
+  lineUp,
+  arrival(){arriving=null;corner=-1;selectAt=0;start=-1;crouch=false;leap=0;waved=-10},
+  leave(){arriving=null;stand(true);actors?.hide();ambient.tick(0,null,weather,true,s.fixtures)},turn(){if(chair)stand(true)}
  }
 }

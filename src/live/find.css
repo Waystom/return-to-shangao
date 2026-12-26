@@ -186,7 +186,9 @@
 #cover #coverPlay:hover{color:#fffdf5;border-color:#fffdf5}
 #cover .eyebrow:has(#coverPlay){gap:7px;letter-spacing:.18em}
 #recess{display:none;padding:0;border:none;border-radius:21px;color:#153d34;background:#f8f6ec;margin:auto;width:min(825px,95vw);max-width:95vw;max-height:min(95vh,95dvh);box-shadow:0 20px 90px #02141088;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#recess[open]{display:block}
+#recess[open]{display:flex;flex-direction:column;overflow:hidden}
+#recess header,#recess footer{flex:none}
+#recess .recessList{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #recess::backdrop{background:#081a1abb;backdrop-filter:blur(8px)}
 #recess header,#recess footer{display:flex;align-items:center;gap:9px;justify-content:space-between}
 #recess header{background:linear-gradient(90deg,#0c332ff7,#124c43a6,#0c322f36),url('./assets/photos/02d1.jpg') 50% 36%/cover;color:#fffbeb;padding:23px 25px 26px;border-bottom:4px solid #d2ae77}
@@ -222,17 +224,19 @@
 }
 @media(max-width:360px){#recess .recessList em{display:none}#recess .recessList span{display:none}}
 
-/* Keep all eight choices and sharing controls reachable on short phones. */
+/* Keep the activities and sharing controls reachable on short phones. */
 @media(max-width:770px) and (max-height:750px){
  #recess header{padding:10px 17px;align-items:center}
  #recess header small{display:none}
  #recess h2{font-size:21px;margin:0}
- #recess .recessList a{padding:clamp(5px,calc((95dvh - 482px)/16),12px) 0}
+ #recess .recessList a{padding:clamp(2px,calc((95dvh - 550px)/20),12px) 0}
  #recess footer{padding:9px 13px}
 }
 @media(max-width:360px) and (max-height:645px){
  #recess{max-height:98dvh}
- #recess .recessList a{padding:4px 0}
+ #recess .recessList a{padding:2px 0}
+ #recess .recessList b{line-height:1.32}
+ #recess .recessList small{line-height:1.36;margin-top:1px}
  #recess .recessList b{font-size:15px}
  #recess header{padding:5px 14px}
  #recess .recessShare{width:100%;justify-content:space-between}
@@ -274,7 +278,7 @@
  #recess h2{font-size:19px;margin:0}
  #recess #recessNick{width:156px;padding:8px 11px}
  #recess .recessList{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 14px;gap:0 20px}
- #recess .recessList a{padding:clamp(3px,calc((98dvh - 268px)/8),13px) 0;gap:9px}
+ #recess .recessList a{padding:clamp(1px,calc((98dvh - 316px)/10),13px) 0;gap:9px}
  #recess .recessList b{font-size:15px;line-height:1.38}
  #recess .recessList small{font-size:12px;line-height:1.35;margin-top:2px}
  #recess .recessList span{width:36px;height:36px;border-radius:11px}
@@ -316,7 +320,7 @@
 #recess footer .recessShare{min-width:0}
 @media(max-width:770px){
  #recess footer>span{display:none}
- #recess footer .recessShare{width:auto;flex:1;justify-content:flex-end}
+ #recess footer .recessShare{width:auto;flex:1 0 auto;justify-content:flex-end}
 }
 @media(max-width:499px){
  #recess footer [data-choice=place]{flex-direction:column;align-items:flex-start;gap:0;padding:4px 9px;background:transparent;font-size:12px}
@@ -363,4 +367,17 @@
  #classPicker .pickActions{padding-top:6px}
  #classPicker #pickHint{margin:4px 0}
  #classPicker button,#classPicker [data-pick=number]{min-height:37px}
+}
+@media(min-width:361px) and (max-width:770px) and (min-height:751px){
+ #recess .recessList a{padding:clamp(5px,calc((95dvh - 622px)/20),12px) 0}
+}
+@media(min-width:771px) and (min-height:551px){
+ #recess .recessList a{padding:clamp(7px,calc((94dvh - 470px)/10),20px) 0}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-height:350px){
+ #recess header{padding-block:3px}
+ #recess footer{padding-block:4px}
+ #recess .recessList b{line-height:1.2}
+ #recess .recessList small{line-height:1.28}
+ #recess .recessList button{width:36px;height:36px}
 }

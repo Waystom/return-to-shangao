@@ -1,3 +1,4 @@
+import {notebook} from './notebook.mjs'
 import {esc,icon} from './icons.mjs'
 import {passages} from './reading-view.mjs'
 import {showNote} from './note.mjs'
@@ -73,11 +74,16 @@ const memoryHash=n=>'#note='+n
 export function photoIndex(album,hash){
  return album.findIndex(row=>memoryHash(row[2])===hash)
 }
-// Text is kept only in this page's memory. Neither a link, a QR invitation,
-// a chat event nor a browser storage record contains any part of the draft.
-export function photoNotes(api,move){
+// The current drafts are page-local. A user may explicitly save or import a
+// device snapshot. Links, QR codes and chat events contain none of the text.
+export function photoNotes(api,move,openRoute){
  const drafts=new Map()
  let el,hideCard
+ const book=notebook(api.album,drafts,show,()=>{
+  label(api.albumIndex())
+  const grid=document.getElementById('contactSheet')
+  if(grid)Array.from(grid.children).forEach((b,j)=>b.classList.toggle('hasNote',has(j)))
+ },openRoute)
  const has=i=>drafts.has(api.album[i]?.[2])
  function label(i){
   const button=document.getElementById('writepic')
@@ -91,9 +97,10 @@ export function photoNotes(api,move){
   const returnHash=el.dataset.back||''
   if(el.open)el.close()
   el.remove();el=null
+  if(clear&&book.open())book.refresh()
   if(clear&&photoIndex(api.album,location.hash)>=0)history.replaceState(null,'',location.pathname+location.search+returnHash)
  }
- const opened=()=>!!el?.open
+ const opened=()=>!!el?.open||book.open()
  function show(i,back){
   if(!api.album[i])return false
   if(el)close(false)
@@ -104,8 +111,8 @@ export function photoNotes(api,move){
   if(back)box.dataset.back=back.hash
   box.setAttribute('aria-labelledby','notePlace')
   box.innerHTML='<div class="notePicture"><img alt="'+esc(place)+'" src="'+esc(src)+'"><div><small><span>初夏相册　/　</span>模型取景 '+String(n).padStart(2,'0')+'　·　'+periods[day+1]+'</small><h2 id="notePlace">'+esc(place)+'</h2></div></div>'+
-   '<button data-note="catalog">'+(back?'回成绩单':'换个地点')+'</button><button data-note="close" aria-label="关闭手记">'+icon('x')+'</button>'+
-   '<section><div class="noteIntro"><h3>写一页校园手记</h3><button data-note="clear">清空</button></div>'+
+   '<button data-note="catalog">'+(back?.book?'回手记本':back?.route?'回路线':back?'回成绩单':'换个地点')+'</button><button data-note="close" aria-label="关闭手记">'+icon('x')+'</button>'+
+   '<section><div class="noteIntro"><h3>校园手记</h3>'+(back?.book?'':'<button data-note="book">'+icon('book')+'手记本</button>')+'<button data-note="clear">清空</button></div>'+
    '<label>标题　<small>选填</small><input maxlength="40" id="noteTitle" autocomplete="off" placeholder="'+esc(place)+'"></label>'+
    '<label>正文<textarea maxlength="1500" id="noteBody" rows="4" placeholder="'+esc(back?.memory||prompt(n))+'"></textarea></label>'+
    '<p id="noteTip" role="status"></p><div class="noteActions"><button data-note="save">'+icon('camera')+' 留一页</button><button data-note="enter">进校继续写　›</button></div>'+
@@ -121,7 +128,7 @@ export function photoNotes(api,move){
    if(heading.value||body.value)drafts.set(n,values())
    else drafts.delete(n)
    find('[data-note=clear]').disabled=!drafts.has(n)
-   tip('刷新会丢失草稿。点「留一页」存图或下载全文。')
+   tip(back?.book?'本页有修改时，回手记本再手动保存。':'刷新会丢失草稿。点「手记本」存档，或「留一页」存图。')
   }
   heading.oninput=body.oninput=edit
   edit()
@@ -129,6 +136,7 @@ export function photoNotes(api,move){
   box.onclick=async e=>{
    const b=e.target.closest('[data-note]'),key=b?.dataset.note
    if(key==='close')return close()
+   if(key==='book'){close();book.show(back);return}
    if(key==='catalog'){
     close()
     if(!back)api.showPhoto(i,true)
@@ -178,5 +186,11 @@ export function photoNotes(api,move){
   return true
  }
  document.getElementById('writepic').onclick=()=>show(api.albumIndex())
- return {show,close,opened,label,has,offer:back=>show(photoIndex(api.album,location.hash),back)}
+ document.getElementById('bookpic').onclick=()=>book.show()
+ return {show,opened,label,has,book:entry=>book.show(null,entry),plan:(ids,back)=>book.show(back,null,ids),close(clear=true){close(clear);book.close(clear)},
+  offer(back){
+   if(location.hash==='#book'){book.show();return true}
+   return show(photoIndex(api.album,location.hash),back)
+  }
+ }
 }

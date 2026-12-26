@@ -1,7 +1,7 @@
 import {icon,esc} from './icons.mjs'
 const $=id=>document.getElementById(id)
 let current
-function download(blob,name){
+export function download(blob,name){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(blob);a.download=name
  document.body.append(a);a.click();a.remove()

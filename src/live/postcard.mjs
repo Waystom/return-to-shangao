@@ -30,6 +30,12 @@ function details(url,story){
  const args=new URLSearchParams(new URL(url).hash.slice(1))
  const id=args.get('room'),seat=Number(args.get('seat'))
  const place=meetingRoom(new URL(url).hash)
+ if(args.has('route')){
+  const group=args.has('trip'),n=args.get('route').split('.').length
+  return {scene:'bridge',kind:group?'同行邀请卡':'回校路线卡',title:group?'一起走完这条路吧。':'还记得这一路吗？',
+   where:'北校区　/　'+n+' 站　·　'+(group?'同看校园、各自集章。':'去老地方看看，写下自己的故事。'),
+   ref:'2025 · 初夏相册',tag:'同 行',small:group?'扫码选择加入，最多八人':'扫码看沿途风景，手机就能逛'}
+ }
  if(args.has('radio')||args.has('quiz')){
   const radio=args.has('radio'),group=/^[a-f0-9]{16}$/.test(args.get(radio?'radio':'quiz'))
   return {scene:radio?'floor':'school',kind:radio?'课间广播':'看图找校园',

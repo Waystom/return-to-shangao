@@ -70,6 +70,9 @@ function connect(ws,campus,limits,capacity,addr,closing) {
         return
       }
       requireThat(!authenticating,'正在登录，请稍候')
+      if(finder?.table.stops&&request==='find'&&message.op==='depart'){
+        campus.find.leave(finder,true);finder=null;close();return
+      }
       if(finder)return campus.find.handle(finder,message)
       if(request==='find'){
         finder=campus.find.join(message,send,addr)

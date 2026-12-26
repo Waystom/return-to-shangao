@@ -28,6 +28,15 @@ await run(async(A,second)=>{
    return [el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight,nick.x-left.right,back.x-nick.right,el.getBoundingClientRect().right-innerWidth]
   })
   assert.ok(bounds[0]<2&&bounds[1]<2&&bounds[2]>=0&&bounds[3]>=0&&bounds[4]<2,'overlap '+[w,h,bounds])
+  const feet=await B.locator('#recess footer button').evaluateAll(nodes=>nodes.map(b=>{
+   const r=b.getBoundingClientRect()
+   return [r.left,r.right,r.top,r.bottom,Math.min(r.right,innerWidth)-r.left,b.scrollWidth-b.clientWidth]
+  }))
+  for(let i=0;i<feet.length;i++){
+   const [l,r,t,b,wid,diff]=feet[i]
+   assert.ok(l>=0&&r<=w&&t>=0&&b<=h&&wid>=29&&diff<=1,'clipped '+[w,h,i,feet])
+   for(const [x,y,u,v]of feet.slice(i+1))assert.ok(r<=x||y<=l||b<=u||v<=t,'overlap '+[w,h,i,feet])
+  }
   console.log('SIZE',w,h,bounds.map(Math.round))
   if([320,390,568,844].includes(w))await B.shot('activities'+w,80)
  }

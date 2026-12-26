@@ -13,3 +13,5 @@ docs/assets/world.bin
 qa/stills/
 *.tmp
 .sound-originals/
+tmp/pdfs/
+output/pdf/
