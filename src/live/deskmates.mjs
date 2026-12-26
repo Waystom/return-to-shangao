@@ -49,12 +49,12 @@ export function deskPhoto(api,s,ui,motion){
  function html(){
   return '<canvas id="deskPrint" width="1500" height="1228" aria-label="同桌合影预览"></canvas>'+
    '<div class="segments">'+lenses.map((t,i)=>act('changeLens',t,'',i,'aria-pressed="'+(i===lens)+'"')).join('')+'</div>'+
-   '<label>给这一刻写一句话<input id="photoNote" type="text" maxlength="26" autocomplete="off" placeholder="'+title+'" value="'+esc(caption)+'"></label>'+
+   '<label>给这一刻写一句话<input id="deskCaption" type="text" maxlength="26" autocomplete="off" placeholder="'+title+'" value="'+esc(caption)+'"></label>'+
    act('printPhoto',icon('camera')+' 保存同桌照','major')+
    '<small>仅在本机生成，不显示昵称。分享照片前请先征得同桌同意。</small>'
  }
  function mount(){
-  const input=$('photoNote')
+  const input=$('deskCaption')
   input.oninput=()=>{caption=input.value;print($('deskPrint'),shot,caption)}
   input.oninput()
   inspectPicture($('deskPrint'),'同桌合影')

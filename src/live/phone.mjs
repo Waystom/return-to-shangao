@@ -51,7 +51,7 @@ export function campusPhone(api){
  const court=ui.court=hoopGame(api,s,ui,motion)
  const life=ui.life=classLife(api,s,ui,motion)
  const memoriesUI=memories(api,s,ui,motion,life)
- const finder=findGame(api)
+ const finder=findGame(api,activity,()=>api.opened()?life.here():null)
  let fromAlbum=null
  const notes=photoNotes(api,d=>{
   if(startup||court.playing||court.joining)return '等当前活动结束再进校，手记仍在。'
@@ -66,17 +66,19 @@ export function campusPhone(api){
   }
  })
  const lite=lightVisit(api,finder,notes)
- const menu=recess((key,hash)=>{
+ function activity(key,hash,back){
   if(startup||court.playing||court.joining)return
   if(page)close()
   history.replaceState(null,'',location.pathname+location.search+'#'+hash)
-  if(key==='quiz'){finder.offer();return}
+  if(key==='quiz'||key==='radio'){finder.offer();return}
+  if(key==='note'){if(api.opened())api.stop();notes.offer(back);return}
   if(s.active&&motion.loaded){
    if(!api.opened())api.enter()
    if(!life.offer()&&!court.offer()){api.followLink();writeHere()}
   }else if(key==='story'||key==='walk'||key==='snow')api.followLink()
   else start()
- },()=>api.opened()?life.here():null)
+ }
+ const menu=recess(activity,()=>api.opened()?life.here():null)
  function writeHere(){
   const p=new URLSearchParams(location.hash.slice(1))
   const spot=p.get('spot')
@@ -251,7 +253,7 @@ export function campusPhone(api){
   if(page==='compose'){
    const trying=guest||arg==='trial'
    const d=trying?trial||{}:store.get(draftKey(),{})
-   return '<div class="pillLocation">'+icon('pin')+' '+esc(here.place)+'</div><form id="postStory"><label>标题<input required name="title" maxlength="40" placeholder="给这段回忆取个名字" value="'+esc(d.title)+'"></label>'+
+   return '<div class="pillLocation">'+icon('pin')+' <span>'+esc(here.place)+'</span><small id="writeState" role="status" hidden></small></div><form id="postStory"><label>标题<input required name="title" maxlength="40" placeholder="给这段回忆取个名字" value="'+esc(d.title)+'"></label>'+
     '<label>正文<textarea name="text" rows="7" maxlength="1500" required placeholder="那天放学，我们在这里……">'+esc(d.text)+'</textarea></label>'+
     (guest?'':'<label>谁可以阅读<select name="visibility"><option value="private">仅自己</option><option value="public">全校可见</option></select></label>')+
     momentFields(w,d.moment)+tip(guest?'在现场预览时点「留一页」，可以存图和下载全文。试写只在本页，刷新会丢失。登录后可以继续编辑。':
@@ -349,21 +351,34 @@ export function campusPhone(api){
   if(page==='compose'){
    const form=$('postStory')
    form.oninput=()=>rememberDraft(form)
+   if(!s.ready)writerConnection()
   }
-  if(page==='read'&&s.ready){
-   const a=s.stories.get(arg)
-   if(a&&a.text==null&&!s.blocked(a.owner)&&!pendingReads.has(arg)&&!failedReads.has(arg)){
-    pendingReads.add(arg)
-    s.send({t:'read',id:arg})
-   }
-  }
+  if(page==='read')requestBody()
   if(page==='hoops')$('bbCourts').onchange=e=>{court.select(e.target.value);open('hoops',e.target.value)}
   if(page==='invite')$('meetingLink').onclick=e=>e.target.select()
   if(!['login','register','chat','compose','report'].includes(page))$q('button').focus({preventScroll:true})
  }
+ function writerConnection(){
+  const field=$('writeState')
+  if(page!=='compose'||!field)return false
+  field.hidden=false
+  field.textContent=!s.ready?'正在重连，可继续写':life.releasedSeat()?'已重连，原座已释放':'已重连，可继续写'
+  if(!s.guest)$('postStory').querySelector('[type=submit]').disabled=!s.ready
+  return true
+ }
+ function requestBody(){
+  const a=s.stories.get(arg)
+  if(s.ready&&a&&a.text==null&&!s.blocked(a.owner)&&!pendingReads.has(arg)&&!failedReads.has(arg)){
+   pendingReads.add(arg)
+   s.send({t:'read',id:arg})
+  }
+ }
  function refresh(){
   if(page==='journal'){memoriesUI.render();return}
-  if(page==='read'&&$('echoForm')&&document.activeElement===$('echoForm').elements.words&&s.stories.has(arg)&&!s.blocked(s.stories.get(arg).owner))return
+  if(page==='read'&&$('echoForm')&&document.activeElement===$('echoForm').elements.words&&s.stories.get(arg)?.visibility==='public'&&!s.blocked(s.stories.get(arg).owner)&&!failedReads.has(arg)){
+   requestBody()
+   return
+  }
   if(['home','roster','peer','buddies','blocked','bag','weather','shop','near','give','journal','read'].includes(page))open(page,arg,false)
  }
  function close(){
@@ -447,7 +462,15 @@ export function campusPhone(api){
   else notice(t,4100)
  }
  function onData(m){
-  reading.event(m);motion.event(m);court.event(m);life.event(m);memoriesUI.event(m);calls.event(m)
+  const released=m.t==='offline'&&motion.seat
+  reading.event(m);motion.event(m);court.event(m);life.event(m,released);memoriesUI.event(m);calls.event(m)
+  // Standing up on disconnect changes the actual writing location. Update the
+  // label in place so neither the text selection nor a Chinese IME is reset.
+  if(released&&page==='compose'){
+   const field=$q('.pillLocation span')
+   if(field)field.textContent=motion.getPose().place
+   if((s.guest||arg==='trial')&&trial)trial.pose=motion.getPose()
+  }
   if(m.t==='chalk'||m.t==='thread'||m.t==='photo'||m.t==='call')return
   if(m.t==='welcome'){pendingReads.clear();failedReads.clear()}
   if(m.t==='reading'){
@@ -465,11 +488,17 @@ export function campusPhone(api){
   if(m.t==='ended'){
    motion.leave();api.home();close();authError(m.message);return
   }
-  if(m.t==='offline'){notice(m.message||'网络连接中断，正在尝试重连…');return}
+  if(m.t==='offline'){
+   if(!writerConnection())notice(m.message||'网络连接中断，正在尝试重连…')
+   return
+  }
   if(m.t==='welcome'){
    if(m.reconnect){
     if(sessionId!==s.id){sessionId=s.id;chat=[];unread=0;chatMessages()}
-    notice('已重新连接北校区');refresh();return
+    $('accounts').textContent=s.me.name
+    const desk=life.releasedSeat()
+    if(!writerConnection())notice(!desk?'已重新连接北校区':s.fixtures[desk.id]?'已重连，原座位已有同学入座':'已重连，点「坐回原位」可以重新选座',4000)
+    refresh();return
    }
    const justCreated=page==='register',restoreDraft=carry&&trial&&!s.guest
    carry=false

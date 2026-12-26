@@ -15,7 +15,7 @@ import {campusTrails} from './trails.mjs'
 import {groundField} from './meadow.mjs'
 let meadow
 import {atmosphere} from './skylight.mjs'
-import {canopyMaterial,addCrowns,updateCrowns} from './canopy.mjs'
+import {canopyMaterial,addCrowns,bindStreetCanopies,updateCrowns} from './canopy.mjs'
 import {makeFurnishings} from './furnishings.mjs'
 import {campusVisibility} from './campus-visibility.mjs'
 import {canal} from './river.mjs'
@@ -1555,10 +1555,13 @@ function toggleExterior(){
 let streetShared=false,westStreet=false;
 function showStreet(visible,force=false){
  if(visible===streetShared&&!force)return
- if(!exteriorMesh)exteriorMesh=makeExteriorRoute(scene,veget,{onVisualReady:()=>{
-  if(!streetShared)return;
-  renderer.shadowMap.needsUpdate=true;dirty=true;
- }});
+ if(!exteriorMesh){
+  exteriorMesh=makeExteriorRoute(scene,veget,{onVisualReady:()=>{
+   if(!streetShared)return;
+   renderer.shadowMap.needsUpdate=true;dirty=true;
+  }})
+  bindStreetCanopies(exteriorMesh,veget)
+ }
  streetShared=visible;lastX=1e6;westStreet=false;
  exteriorMesh.visible=visible;
  canopyControl?.setExterior(visible);apronMode.value=+(visible&&apronOK);

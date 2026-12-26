@@ -169,6 +169,11 @@ export function readingView(api,s,ui,motion,goTo){
  }
  function event(m){
   if(!el)return
+  // A local preview and its camera are independent of the live connection.
+  // An ephemeral guest gets a new id on resume. Never carry a server story
+  // into a different session, even if that story used to be readable here.
+  if(proof&&m.t==='offline')return
+  if(proof&&m.t==='welcome'&&m.reconnect){proof.owner=s.id;return}
   if(m.t==='welcome'||m.t==='offline'||m.t==='ended'||!own()||s.blocked(own().owner))close()
  }
  return {show,close,key,event,current:()=>openId}

@@ -51,6 +51,10 @@ export function memories(api,s,ui,motion,life){
   if(!host||!box||!a)return
   if(!view){
    host.innerHTML=fine(s.ready?'在找同学的接写…':'正在重新连接…')
+   if($('echoForm')){
+    $('echoForm').querySelector('button').disabled=true
+    $('echoForm').elements.words.readOnly=false
+   }
    return
   }
   if(view.gone||view.failed){
@@ -105,7 +109,15 @@ export function memories(api,s,ui,motion,life){
  function event(m){
   if(m.t==='welcome'){
    book.load()
-   view=null;sent='';thread=''
+   view=null;sent=''
+   // Subscriptions belong to a single socket. Only resume the current public
+   // story if the fresh index still authorizes it. Never auto-send the draft.
+   if(m.reconnect&&thread&&ui.on()==='read'&&find(thread)?.visibility==='public'){
+    s.send({t:'thread',op:'open',id:thread})
+    paint()
+   }else{
+    thread='';draft=''
+   }
   }
   if(m.t==='offline'){view=null;sent='';paint()}
   if(m.t==='thread'&&m.id===thread){

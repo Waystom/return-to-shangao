@@ -101,7 +101,8 @@ await run(async(A,second)=>{
   await A.do('takePair');await page(A,'classPhoto')
   for(const i of [0,1,2]){
    if(i)await btn(A,'changeLens',i)
-   if(i===0)await A.fill('#photoNote','放学后，一起去食堂。')
+   if(i===0)await A.fill('#deskCaption','放学后，一起去食堂。')
+   assert.equal(await A.inputValue('#deskCaption'),'放学后，一起去食堂。')
    const done=A.waitForEvent('download',{timeout:7500})
    await A.do('printPhoto')
    await (await done).saveAs('qa/stills/pair'+i+'.png')

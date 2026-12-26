@@ -103,15 +103,38 @@ await run(async(A,second,path)=>{
   assert.equal(await B.innerText('.storySheet h3'),title)
   assert.equal(await B.locator('#echoForm').count(),0)
   await width(B);await B.shot('storyGuest')
+  // Only this local browser's story connection is interrupted. Keep the
+  // textarea focused while the new socket rebuilds the index and thread.
+  await B.evaluate(()=>{
+   window.hellos=0
+   window.WebSocket=class extends WebSocket{
+    constructor(...args){
+     super(...args)
+     if(!this.url.endsWith('/live'))return
+     window.testSocket=this
+     this.addEventListener('message',e=>{
+      if(typeof e.data==='string'&&JSON.parse(e.data).t==='welcome')window.hellos++
+     })
+    }
+   }
+  })
   await B.do('echoLogin');await page(B,'login');await B.do('register')
   await account(B,reader);await page(B,'read');await B.waitForSelector('#echoForm')
   await B.fill('#echoForm textarea','我记得，还画了一只小船。')
+  await B.evaluate(()=>window.testSocket.close(4000,'test interruption'))
+  await B.waitForFunction(()=>document.querySelector('#echoForm button:disabled'))
+  await B.waitForFunction(()=>window.hellos===2&&document.querySelector('#echoForm button:enabled'))
+  assert.equal(await B.inputValue('#echoForm textarea'),'我记得，还画了一只小船。')
+  assert.equal(await B.evaluate(()=>document.activeElement===document.querySelector('#echoForm textarea')),true)
+  assert.equal(await A.locator('.echo').count(),0)
   await A.fill('#echoForm textarea','还记得是谁画的吗？')
   await A.click('#echoForm button')
   await B.waitForSelector('.echo')
   assert.equal(await B.inputValue('#echoForm textarea'),'我记得，还画了一只小船。')
   await B.click('#echoForm button');await A.waitForSelector('.echo:nth-child(2)')
   await B.waitForSelector('.echo:nth-child(2)')
+  assert.equal(await B.locator('.echo').count(),2)
+  console.log('✓ Socket renewed, focused reply retained, incoming replies live, nothing sent without pressing send')
   await B.shot('storyEcho',2550);await width(B);await A.shot('storyEchoDesk')
   assert.equal(await B.inputValue('#echoForm textarea'),'')
   await B.do('readHere');await B.waitForSelector('#readScene[open]')

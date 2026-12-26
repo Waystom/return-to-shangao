@@ -10,7 +10,7 @@ export function meetingRoom(hash){
  const id=hash.slice(6)
  return rooms.has(id)?id:''
 }
-export function chooseClassroom(id,here,confirm){
+export function chooseClassroom(id,here,confirm,group=false){
  let [wing,floor,number]=(rooms.has(id)?id:defaultRoom).split('-').map(Number)
  const el=document.createElement('dialog')
  el.id='classPicker'
@@ -18,7 +18,7 @@ export function chooseClassroom(id,here,confirm){
  const row=(key,heading,labels)=>'<div class="pickLine" role="group" aria-label="'+heading+'">'+labels.map((t,i)=>
   '<button data-pick="'+key+'" data-value="'+(i+1)+'" aria-pressed="false">'+t+'</button>').join('')+'</div>'
  el.innerHTML='<header><h2 id="pickerTitle">在哪间教室集合？</h2><button data-pick="cancel" aria-label="取消换教室">'+icon('x')+'</button></header>'+
-  '<p>同桌、黑板和毕业合影都从这间教室出发。</p>'+
+  '<p>'+(group?'先确认的教室会固定在本局成绩单上。同学可自行决定是否进校。':'同桌、黑板和毕业合影都从这间教室出发。')+'</p>'+
   row('wing','教学楼',['一号楼','二号楼','三号楼'])+row('floor','楼层',['1 层','2 层','3 层','4 层','5 层'])+
   '<div class="pickEnds"><span>办公室</span><i></i><span>河边楼梯</span></div>'+
   row('number','沿走廊从办公室向河边数',['第 1 间','第 2 间','第 3 间','第 4 间'])+
@@ -38,7 +38,7 @@ export function chooseClassroom(id,here,confirm){
    b.setAttribute('aria-pressed',String(n===({wing,floor,number})[k]))
   }
   el.querySelector('#pickHint').textContent=floor===1?
-   '一楼部分位置没有普通教室，灰色位置暂不可选。':'从办公室往河边数。选好后，把活动单发给同学。'
+   '一楼部分位置没有普通教室，灰色位置暂不可选。':group?'从办公室往河边数，选好后所有答完题的同学都能看到。':'从办公室往河边数。选好后，把活动单发给同学。'
   const reset=button('reset')
   reset.value=rooms.has(here)&&here!==current()?here:defaultRoom
   reset.textContent=reset.value===here&&here!==current()?'用我所在的教室':'恢复默认'

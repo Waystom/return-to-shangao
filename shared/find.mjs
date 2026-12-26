@@ -1,5 +1,6 @@
 // Each point is the camera in the Blender export (east, north), in metres.
 // The 5 bands cover different parts of the campus. No identifying players.
+import {listenDeck} from './listen.mjs'
 import {points} from './find-spots.mjs'
 export const chart={left:-238,top:330,width:348,height:460}
 export const clues=[
@@ -11,7 +12,7 @@ export const clues=[
 ]
 export const jerseys=['松绿','砖红','湖蓝','乌梅','橘黄','青瓷','石墨','蔷薇']
 export const inks=['#086451','#af412c','#1f659a','#765182','#ac590c','#0e7776','#4a5358','#a13664']
-export const isRoom=code=>typeof code==='string'&&/^[a-f0-9]{16}$/.test(code)
+export const isRoom=code=>typeof code==='string'&&/^(?:snd)?[a-f0-9]{16}$/.test(code)
 export const limit=5
 export function dailyCode(at=Date.now()){return new Date(at+28800000).toISOString().slice(0,10).replaceAll('-','')}
 export function findDeck(code){
@@ -24,6 +25,7 @@ export function findDeck(code){
   a=(a+Math.imul(a^a>>>7,61|a))^a
   return ((a^a>>>14)>>>0)%n
  }
+ if(String(code).startsWith('snd'))return listenDeck(roll,limit)
  const list=clues.map(group=>group[roll(group.length)])
  for(let i=4;i>1;i--){const j=1+roll(i);[list[i],list[j]]=[list[j],list[i]]}
  return list.map(([spot,hint])=>({spot,hint,point:points[spot]}))

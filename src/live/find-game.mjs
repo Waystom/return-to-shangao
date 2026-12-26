@@ -1,13 +1,17 @@
 import {isRoom,chart,findDeck,dailyCode,evaluatePin,sumPoints,limit,jerseys,inks} from '../../shared/find.mjs'
+import {evaluatePick,validPick} from '../../shared/listen.mjs'
+import {broadcast,makePlayer,startingNotice,todaysNotice,radioIcon,station,listening,soundTitle} from './radio.mjs'
+import {chooseClassroom,defaultRoom} from './meeting-room.mjs'
+import {roomLabel} from './seats.mjs'
 import {icon,esc} from './icons.mjs'
-import {invitationCode} from './postcard.mjs'
+import {invitationCode,invitationCard} from './postcard.mjs'
 import {pictureKey} from './keep.mjs'
 import {saveImage} from './slate.mjs'
 import {store} from './session.mjs'
 
 const $=id=>document.getElementById(id)
 const b=(cmd,label,cls='',extra='')=>'<button type="button" class="'+cls+'" data-find="'+cmd+'" '+extra+'>'+label+'</button>'
-const xbutton=b('close',icon('x'),'findX','aria-label="收起寻景"')
+const xbutton=b('close',icon('x'),'findX','aria-label="关闭游戏"')
 const num=n=>String(n).padStart(2,'0')
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const color=i=>'<span class="findChip" style="--team:'+inks[i]+'">'+jerseys[i]+'</span>'
@@ -17,13 +21,18 @@ const randomCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toS
 const local=()=>['127.0.0.1','[::1]','localhost'].includes(location.hostname)
 const svg='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>'
 const label=(u,v,s,cls='')=>'<span class="'+cls+'" style="left:'+u+'%;top:'+v+'%">'+s+'</span>'
-const savedKey='find.daily'
+function link(){
+ const p=new URLSearchParams(location.hash.slice(1)),radio=p.has('radio'),value=p.get(radio?'radio':'quiz')
+ if(radio&&!value)return 'snd'
+ if(!value||!(/^(?:today|\d{8}|[a-f0-9]{16})$/.test(value)))return ''
+ return (radio?'snd':'')+value
+}
 const jerseyText=n=>n===0?'未作答':n===5?'已完成':n+' / 5'
 const finalTitle=n=>n>=460?'闭着眼也能回班。':n>=365?'那条路，你还记得。':n>=240?'好几个地方，还和记忆里一样。':'沿着照片，再走一遍吧。'
 
 // The board can be played before entering the campus, even without WebGL.
 // Only a friends' table opens its own WebSocket. No profile or chat is sent.
-export function findGame(api){
+export function findGame(api,activity,here){
  const album=new Map(api.album.map(row=>[row[2],row]))
  const el=document.createElement('dialog')
  el.id='findGame';el.setAttribute('aria-label','看图找校园')
@@ -34,10 +43,17 @@ export function findGame(api){
  let ws=null,timer=0,deadline=0,retries=0,net='',pending=false,openInvite=false,revealed=-1,sessionKey=''
  let info='',loaded=false,drawCount=0
  const sharing=()=>isRoom(code)
- const address=()=>location.origin+'/#quiz='+code
+ const player=makePlayer()
+ let radio=false,notice=0,showText=false,meeting=null,hideChoice,hideCard
+ const prefix=()=>radio?'snd':''
+ const day=()=>prefix()+dailyCode()
+ const route=()=>radio?'#radio='+code.slice(3):'#quiz='+code
+ const address=()=>location.origin+'/'+route()
  const iNow=()=>phase==='reveal'?revealed:rows.length
- const link=()=>new URLSearchParams(location.hash.slice(1)).get('quiz')
- const title=()=>sharing()?'同学局':code===dailyCode()?'今日五张':'换一组'
+ const title=()=>sharing()?'同学局':code===day()?(radio?'今日五段':'今日五张'):'换一组'
+ const savedKey=()=>radio?'listen.daily':'find.daily'
+ const heading=()=>radio?'听声猜校园':'看图找校园'
+ const verdict=n=>radio?soundTitle(n):finalTitle(n)
  const story=card=>album.get(card.spot)
  const image=card=>story(card)?.[1]
  const savePin=value=>{
@@ -49,13 +65,14 @@ export function findGame(api){
  const getKey=()=>{try{return sessionStorage.getItem('sg123.find.'+code)||''}catch{return ''}}
  const active=()=>el.open
  function stop(){
+  player.stop()
   clearTimeout(timer);clearTimeout(deadline)
   const socket=ws;ws=null
   if(socket&&socket.readyState<2)socket.close()
   pending=false
  }
  function close(clear=true){
-  overlay='';stop()
+  hideCard?.();hideCard=null;hideChoice?.();hideChoice=null;overlay='';stop()
   drawCount++;if(el.open)el.close()
   el.innerHTML=''
   if(clear&&link())history.replaceState(null,'',location.pathname+location.search)
@@ -64,28 +81,33 @@ export function findGame(api){
  function open(){
   if(el.open)return
   if(api.opened())api.stop()
-  el.showModal()
   const k=link()
-  if(k==='today'||/^\d{8}$/.test(k||''))return launch(k==='today'?dailyCode():k)
+  radio=k.startsWith('snd')
+  notice=startingNotice()
+  el.classList.toggle('onAir',radio)
+  el.setAttribute('aria-label',radio?'课间广播 · 听声猜校园':'看图找校园')
+  el.showModal()
+  if(k===prefix()+'today'||/^\d{8}$/.test(k.slice(prefix().length)))return launch(k===prefix()+'today'?day():k)
   reset(isRoom(k)?k:'')
   phase=code?'join':'menu'
   draw()
  }
  function reset(id){
-  stop();code=id;deck=code?findDeck(id):[];rows=[];me=-1;people=[];hint=false;pin=null;info='';overlay='';pointer=null
+  stop();showText=false;meeting=null;code=id;deck=code?findDeck(id):[];rows=[];me=-1;people=[];hint=false;pin=null;info='';overlay='';pointer=null
   retries=0;net='';openInvite=false;revealed=-1;sessionKey=isRoom(id)?getKey():''
  }
  function launch(id,invite=false){
   reset(id)
   if(sharing()){
-   history.replaceState(null,'',location.pathname+location.search+'#quiz='+id)
+   history.replaceState(null,'',location.pathname+location.search+route())
    openInvite=invite;phase='connecting';connect();draw()
   }else{
-   if(link()&&!(link()==='today'&&id===dailyCode())&&link()!==id)history.replaceState(null,'',location.pathname+location.search)
+   if(radio&&link()==='snd'&&id===day())history.replaceState(null,'',location.pathname+location.search+'#radio=today')
+   else if(link()&&!(link()===prefix()+'today'&&id===day())&&link()!==id)history.replaceState(null,'',location.pathname+location.search)
    phase='pin'
-   const saved=store.get(savedKey)
-   if(id===dailyCode()&&saved?.day===id&&Array.isArray(saved.rows)&&saved.rows.length<limit&&saved.rows.every(r=>r&&Number.isFinite(r.x)&&Number.isFinite(r.y))){
-    rows=saved.rows.map((r,i)=>evaluatePin(deck[i],r.x,r.y,!!r.hint))
+   const saved=store.get(savedKey())
+   if(id===day()&&saved?.day===id&&Array.isArray(saved.rows)&&saved.rows.length<limit&&saved.rows.every(r=>r&&(radio?validPick(r.pick):Number.isFinite(r.x)&&Number.isFinite(r.y)))){
+    rows=saved.rows.map((r,i)=>radio?evaluatePick(deck[i],r.pick,!!r.hint):evaluatePin(deck[i],r.x,r.y,!!r.hint))
     hint=!!saved.hint
    }
    draw()
@@ -125,7 +147,9 @@ export function findGame(api){
    }
    if(m.t!=='find'||m.code!==code)return
    people=m.people
-   if(m.op==='peers'){ranking();return}
+   meeting=m.gather||null
+   if(meeting||m.op==='welcome'){hideChoice?.();hideChoice=null}
+   if(m.op==='peers'){ranking();gather();return}
    pending=false;net='ok';retries=0;clearTimeout(deadline)
    const old=rows.length,oldKey=sessionKey
    if(m.key){sessionKey=m.key;savePin(m.key)}
@@ -139,22 +163,22 @@ export function findGame(api){
     }
     if(openInvite){openInvite=false;overlay='invite'}
     draw()
-   }else if(m.op==='pin'){
+   }else if(m.op==='pin'||m.op==='pick'){
     revealed=rows.length-1;phase='reveal';pin=rows.at(-1);overlay='';draw()
    }else{draw()}
   }
  }
  function save(){
-  if(code!==dailyCode())return
-  const saved=store.get(savedKey)
+  if(code!==day())return
+  const saved=store.get(savedKey())
   const best=Math.max(saved?.day===code&&Number.isFinite(saved.best)?saved.best:0,rows.length===limit?sumPoints(rows):0)
-  store.set(savedKey,{day:code,rows,hint,best})
+  store.set(savedKey(),{day:code,rows,hint,best})
  }
  function submit(){
   if(!pin||phase!=='pin'||pending||!loaded)return
-  if(sharing())return send('pin',{x:pin.x,y:pin.y})
+  if(sharing())return radio?send('pick',{pick:pin.pick}):send('pin',{x:pin.x,y:pin.y})
   revealed=rows.length
-  rows.push(evaluatePin(deck[revealed],pin.x,pin.y,hint))
+  rows.push(radio?evaluatePick(deck[revealed],pin.pick,hint):evaluatePin(deck[revealed],pin.x,pin.y,hint))
   hint=false;save();phase='reveal';draw()
  }
  function useClue(){
@@ -164,20 +188,21 @@ export function findGame(api){
  }
  function top(){
   const group=sharing()&&me>=0
-  return '<header class="findHead"><h2>'+svg+' 看图找校园</h2>'+
+  return '<header class="findHead"><h2>'+(radio?radioIcon+(['join','menu'].includes(phase)?' 课间广播':' 听声猜校园'):svg+' 看图找校园')+'</h2>'+
    (phase==='pin'||phase==='reveal'?'<span class="findRound">'+num(iNow()+1)+' / 05</span><b class="findScore">'+sumPoints(rows)+' 分</b>':'<span class="findSpace"></span>')+
-   (group?b('invite',icon('share')+'<span> 邀同学</span>','findJoin','aria-label="邀请同学"'):'')+xbutton+'</header>'
+   (group?b('invite',icon('share')+'<span> 邀同学</span>','findJoin','aria-label="邀请同学"'):phase==='menu'?b('card',icon('qr')+'<span> 邀请卡</span>','findJoin','aria-label="保存邀请卡"'):'')+xbutton+'</header>'
  }
  function intro(){
-  const invited=phase==='join',saved=store.get(savedKey)
-  const record=saved?.day===dailyCode()&&Number.isFinite(saved.best)&&saved.best>0?'今日最高 '+saved.best+' 分':'每天一组新题'
-  const again=saved?.day===dailyCode()&&saved.rows?.length>0&&saved.rows.length<limit
+  const invited=phase==='join',saved=store.get(savedKey())
+  const record=saved?.day===day()&&Number.isFinite(saved.best)&&saved.best>0?'今日最高 '+saved.best+' 分':'每天一组新题'
+  const again=saved?.day===day()&&saved.rows?.length>0&&saved.rows.length<limit
+  if(radio)return station(notice,invited,again,record)
   return '<section class="findWelcome"><div class="findPanorama"><span>嘉善高级中学　／　北校区</span></div>'+
     '<div class="findIntro"><h3>'+(invited?'和同学一起，认认老地方。':'这张照片，站在哪儿拍的？')+'</h3>'+
     '<p>看校园模型里的五个画面，在地图上点出拍摄位置。离得越近，分数越高。每张满分 100，10 米内算全对。</p>'+
     (invited?b('join','加入同学局','findPrimary')+'<p>最多 8 人，各答各的。只显示颜色、进度和分数。即使同学先离开，也可以继续答题。</p>':
     '<div class="findOptions">'+b('today','<b>'+(again?'继续今天的题':'今日五张')+'</b><small>'+record+'</small>','findPrimary')+b('create','<b>约同学比一局</b><small>发链接　·　最多 8 人</small>','findFriend')+'</div>')+
-    '<small>不需要注册或下载三维校园。答案以模型中的机位为准。</small></div></section>'
+    '<small>不需要注册或下载三维校园。答案以模型中的机位为准。</small>'+(invited?'':b('switch',radioIcon+' 去广播站听声猜校园','airSub'))+'</div></section>'
  }
  function ranking(){
   const panel=$('findRank')
@@ -188,23 +213,37 @@ export function findGame(api){
  }
  function invitation(){
   return '<header class="findHead"><h2>同学局</h2>'+color(me)+b('dismiss',icon('x'),'findX','aria-label="回到本局"')+'</header>'+
-    '<section class="findInvite"><h3>同一片校园，谁记得更准？</h3><p>大家各自作答，五张图都一样。你是'+jerseys[me]+'，可以先开始。</p>'+
+    '<section class="findInvite"><h3>同一片校园，谁记得更准？</h3><p>大家各自作答，'+(radio?'五段声音':'五张图')+'都一样。你是'+jerseys[me]+'，可以先开始。</p>'+
     '<div id="findQR"></div>'+
     '<input readonly aria-label="同学局邀请链接" id="findURL" value="'+esc(address())+'">'+
-    '<div class="findOptions">'+b('copy','复制链接','findFriend')+b('dismiss',rows.length?'返回本局':'我先开始','findPrimary')+'</div>'+
+    '<div class="findOptions">'+b('copy','复制链接','findFriend')+b('card','邀请卡','findFriend')+b('dismiss',rows.length?'返回本局':'我先开始','findPrimary')+'</div>'+
     '<p id="findCopyTip">'+(local()?'当前是本机地址。跨设备请先使用公网或局域网地址。':'分享给想邀请的人。')+'成绩在全员离开两小时后或服务器重启时清空。</p>'+
     '<div id="findRank"></div></section>'
  }
+ function gather(){
+  const row=$('findClass')
+  if(!row)return
+  const waiting=net!=='ok'||pending
+  const state=meeting?meeting.room:waiting?'waiting':'choose'
+  if(row.dataset.for===state)return
+  row.dataset.for=state
+  row.innerHTML=meeting?
+   '<div><b>'+roomLabel(meeting.room)+'</b><small>'+(meeting.i===me?'你':jerseys[meeting.i])+'约大家来这里。教室对全校开放。</small></div>'+b('gatherGo','进教室','findPrimary'):
+   '<div><b>答完了，回班见？</b><small>选一间教室，和同学一起回去选座。</small></div>'+
+    b('gather',waiting?(pending?'确认中…':'重连中…'):'约大家回班','findPrimary',waiting?'disabled':'')
+ }
  function results(){
   const score=sumPoints(rows)
-  return '<section class="findEnd"><div class="findStamp"><small>'+title()+'　/　完成</small><div><strong>'+score+'</strong> / 500</div><h3>'+finalTitle(score)+'</h3></div>'+
-   (sharing()?'<div id="findRank"></div>':'')+
-   '<p>去任一现场逛逛，在那里写下你的故事。</p>'+
+  return '<section class="findEnd"><div class="findStamp"><small>'+title()+'　/　完成</small><div><strong>'+score+'</strong> / 500</div><h3>'+verdict(score)+'</h3></div>'+
+   (sharing()?'<div id="findRank"></div><div id="findClass" aria-live="polite"></div>':'')+
+   '<p>点「写手记」给那天留一句话，或去现场看看。</p>'+
    '<div class="findPlaces">'+rows.map((r,i)=>{
     const card=deck[i],photo=story(card)
+    if(radio)return '<div><img alt="" src="'+photo[1]+'"><div><b>'+card.name+'</b><small>'+(r.correct?'答对':'错过')+' · '+r.points+' 分</small></div>'+
+     b('note'+i,'写手记','airStory')+b('go'+i,'去现场','findFriend')+'</div>'
     return '<div><img alt="" src="'+photo[1]+'"><div><b>'+esc(clean(photo[0]))+'</b><small>相差 '+r.metres+' 米　·　'+r.points+' 分'+(r.hint?'　用过提示':'')+'</small></div>'+
-    b('go'+i,'去现场','findFriend')+'</div>'
-   }).join('')+'</div><div class="findOptions">'+b('keep','保存纪念图','findPrimary')+b(sharing()?'create':'another',sharing()?'新开同学局':'再来五张','findFriend')+'</div>'+
+    b('note'+i,'写手记','airStory')+b('go'+i,'去现场','findFriend')+'</div>'
+   }).join('')+'</div><div class="findOptions">'+b('keep','保存纪念图','findPrimary')+b(sharing()?'create':'another',sharing()?'新开同学局':radio?'再听五段':'再来五张','findFriend')+'</div>'+
     (!sharing()?b('create','约同学比一局','findWide'):'')+
     '<small>使用模型机位，部分教室和建筑内部为估建。</small></section>'
  }
@@ -226,16 +265,18 @@ export function findGame(api){
   buttons()
  }
  function buttons(){
+  gather()
   const button=$('findConfirm'),sync=net==='wait'||pending
   if(button){
    button.disabled=!pin||sync||!loaded
-   button.textContent=sync?(pending?'正在确认…':'等候重连…'):!loaded?'等图片载入…':pin?'就选这里':'先在图上点一下'
+   button.textContent=sync?(pending?'正在确认…':'等候重连…'):!loaded?'等图片载入…':pin?'就选这里':radio?'先选一个地点':'先在图上点一下'
   }
   const clue=$('findHint')
   if(clue)clue.disabled=sync
  }
  function game(){
   const index=iNow(),card=deck[index],photo=story(card),show=phase==='reveal',r=rows[index]
+  if(radio)return listening(card,index,image,{shared:sharing(),hint,pick:pin?.pick,row:r})
   const guide=show?'<div class="findVerdict"><div><b>'+esc(clean(photo[0]))+'</b><p>距离机位 '+r.metres+' 米'+(r.hint?'　·　用过提示':'')+'</p></div><strong>+'+r.points+'</strong></div>':
    '<div class="findPrompt"><b>'+(hint?'线索':'拍照的人站在哪儿？')+'</b><p>'+(hint?esc(card.hint):'点一下地图放置标记，拖动可微调。')+'</p></div>'
   const action=show?b('next',index===4?'看成绩单':'下一张　→','findPrimary'):(hint?'':b('hint','提示 · 八折','findFriend','id="findHint"'))+
@@ -255,6 +296,13 @@ export function findGame(api){
   showMap()
  }
  function bindGame(){
+  if(radio){
+   loaded=true
+   const sub=$('tuneSub')
+   if(sub&&showText){sub.setAttribute('aria-expanded','true');$('tuneText').hidden=false}
+   buttons()
+   return
+  }
   const map=$('findBoard'),photo=$('findImage'),base=$('findPlan')
   const current=drawCount
   loaded=false
@@ -293,7 +341,7 @@ export function findGame(api){
 
  function draw(){
   if(!el.open)return
-  pointer=null;drawCount++
+  player.stop();pointer=null;drawCount++
   const panel=el.dataset.phase=overlay||phase
   if(panel==='zoom'){
    el.innerHTML='<button class="findZoom" data-find="dismiss" aria-label="返回地图"><img alt="放大的校园画面" src="'+image(deck[iNow()])+'"><span>点一下回到地图</span></button>'
@@ -309,9 +357,9 @@ export function findGame(api){
   }else if(panel==='connecting'||panel==='error'){
    const fail=panel==='error'
    el.innerHTML=top()+'<div class="findStatus" role="status"><h3>'+(fail?'还没连上同学局':'正在和同学碰头…')+'</h3>'+
-    (fail?'<p>'+esc(info)+'</p><div class="findOptions">'+b('retry','重试','findPrimary')+b('today','先玩今日五张','findFriend')+'</div>':'<p>正在同步这一局的成绩。</p>')+'</div>'
+    (fail?'<p>'+esc(info)+'</p><div class="findOptions">'+b('retry','重试','findPrimary')+b('today',radio?'先玩今日五段':'先玩今日五张','findFriend')+'</div>':'<p>正在同步这一局的成绩。</p>')+'</div>'
   }else el.innerHTML=top()+(panel==='finish'?results():intro())
-  el.scrollTop=0;ranking()
+  el.scrollTop=0;ranking();gather()
  }
  // The souvenir deliberately omits the five place names and map pins. A
  // classmate can play the same set of pictures without seeing the answers.
@@ -335,17 +383,21 @@ export function findGame(api){
    rect(0,0,1080,240,ink)
    type('重返善高',55,62,38,'#fbe7b6',true,serif)
    type('嘉善高级中学　／　北校区',278,63,26,'#c8d6c7')
-   type('看图找校园',55,157,66,'#fff9ea',true,serif)
+   type(heading(),55,157,66,'#fff9ea',true,serif)
    type(sumPoints(rows),720,140,99,'#fbe7b6',true)
    type('/ 500',924,158,34,'#fbe7b6')
-   type(finalTitle(sumPoints(rows)),53,303,46,ink,true,serif,695)
+   type(verdict(sumPoints(rows)),53,303,46,ink,true,serif,695)
    type(title(),817,303,30,rust,true)
    shots.forEach((a,i)=>{
     const y=366+i*188,r=rows[i]
     rect(53,y-14,970,2,'#d7ddcd')
-    g.drawImage(a,55,y,282,159)
-    type(num(i),384,y+40,30,muted,true)
-    type('相差 '+r.metres+' 米',384,y+94,39,ink,true)
+    if(radio){
+     // Do not give the answers away on the card that invites the next player.
+     rect(55,y,282,159,'#17483e')
+     type('第 '+num(i+1)+' 段',104,y+76,46,'#feebb9',true,serif)
+    }else g.drawImage(a,55,y,282,159)
+    type(num(i+1),384,y+40,30,muted,true)
+    type(radio?(r.correct?'听出来了':'再听一听'):'相差 '+r.metres+' 米',384,y+94,39,ink,true)
     type(r.hint?'看过提示':'独立作答',645,y+95,24,muted)
     type('+'+r.points,821,y+68,57,rust,true)
     rect(385,y+138,615,8,'#e3e4d8')
@@ -354,11 +406,11 @@ export function findGame(api){
    rect(53,1300,970,2,'#c6d0bc')
    type('换你来认认这五个地方。',56,1380,47,ink,true,serif)
    type(sharing()?'扫码加入这局，看看谁记得更准。':'扫一下，试试我做过的这组题。',56,1460,31,muted)
-   type(local()?'本地测试　·　仅这台设备可用':'三维校园里的机位　·　手机也能玩',56,1534,25,muted)
+   type(local()?'本地测试　·　仅这台设备可用':radio?'校园拟音　·　手机也能玩':'三维校园里的机位　·　手机也能玩',56,1534,25,muted)
    const qr=invitationCode(link)
    g.imageSmoothingEnabled=false
    g.drawImage(qr,765,1336,252,252)
-   saveImage(card,'看图找校园',s=>{
+   saveImage(card,heading(),s=>{
     if(!btn.isConnected)return
     btn.textContent=s.includes('重试')?'再试一次':'再看成绩卡'
     btn.disabled=false
@@ -375,12 +427,47 @@ export function findGame(api){
   if(cmd==='close')return close()
   if(cmd==='dismiss')return dismiss()
   if(cmd==='copy')return copy()
+  if(cmd==='card'){
+   player.stop()
+   const url=sharing()?address():location.origin+(radio?'/#radio':'/#quiz=today')
+   hideCard=invitationCard(url);return
+  }
   if(cmd==='invite'){overlay='invite';draw();return}
-  if(cmd==='today')return launch(dailyCode())
-  if(cmd==='create')return launch(randomCode(),true)
+  if(cmd==='today')return launch(day())
+  if(cmd==='create')return launch(prefix()+randomCode(),true)
   if(cmd==='join'||cmd==='retry')return launch(code)
   if(cmd==='retryPic')return draw()
-  if(cmd==='another')return launch(String(10000000+Math.floor(Math.random()*9000000)))
+  if(cmd==='another')return launch(prefix()+String(10000000+Math.floor(Math.random()*9000000)))
+  if(cmd==='switch'){close(false);activity('radio','radio');return}
+  if(cmd==='gather'&&phase==='finish'&&sharing()&&!meeting){
+   hideChoice=chooseClassroom(here()||defaultRoom,here(),room=>send('gather',{room}),true)
+   return
+  }
+  if(cmd==='gatherGo'&&phase==='finish'&&meeting){
+   const room=meeting.room
+   close(false);activity('room','room='+room);return
+  }
+  if(cmd==='listen')return player.play(phase==='pin'?deck[iNow()].sound:'bell')
+  if(cmd==='tuneNext'){$('airBulletin').innerHTML=broadcast(++notice);return}
+  if(cmd==='tuneGo'){
+   const [,,,hash,k]=todaysNotice(notice)
+   close(false);activity(k,hash);return
+  }
+  if(cmd==='caption'){
+   showText=$('tuneText').hidden
+   $('tuneText').hidden=!showText;btn.setAttribute('aria-expanded',String(showText))
+   return
+  }
+  if(/^pick[0-2]$/.test(cmd)&&phase==='pin'&&radio&&!pending){
+   pin={pick:Number(cmd.at(-1))}
+   for(const a of el.querySelectorAll('.airChoice'))a.setAttribute('aria-pressed',String(a===btn))
+   buttons()
+   return
+  }
+  if(/^note[0-4]$/.test(cmd)&&phase==='finish'){
+   const card=deck[Number(cmd.at(-1))]
+   activity('note','note='+card.spot,{hash:location.hash,memory:card.memory,leave:()=>close(false)});return
+  }
   if(cmd==='hint')return useClue()
   if(cmd==='pin')return submit()
   if(cmd==='zoom'){overlay='zoom';draw();return}
@@ -402,7 +489,7 @@ export function findGame(api){
  }
  el.oncancel=e=>{e.preventDefault();overlay?dismiss():close()}
  window.addEventListener('keydown',e=>{
-  if(!el.open||pictureKey(e))return
+  if(!el.open||$('photoNote')?.open||pictureKey(e))return
   e.stopImmediatePropagation()
   if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(!overlay&&e.code.startsWith('Arrow'))$('findBoard')?.onkeydown?.(e)
@@ -414,8 +501,7 @@ export function findGame(api){
  addEventListener('pagehide',stop)
  addEventListener('pageshow',e=>{if(e.persisted&&el.open&&sharing()&&me>=0){connect();buttons()}})
  function offer(){
-  const k=link()
-  if(k!=='today'&&!/^\d{8}$/.test(k||'')&&!isRoom(k))return false
+  if(!link())return false
   if(!el.open)open()
   return true
  }

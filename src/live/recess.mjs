@@ -1,4 +1,5 @@
 import {invitationCard} from './postcard.mjs'
+import {radioIcon} from './radio.mjs'
 import {icon} from './icons.mjs'
 import {roomLabel} from './seats.mjs'
 import {defaultRoom,meetingRoom,meetingHash,chooseClassroom} from './meeting-room.mjs'
@@ -40,8 +41,8 @@ export function recess(run,here){
    ($('guestLine').hidden?'':'<input id="recessNick" aria-label="可选访客昵称" autocomplete="off" enterkeyhint="done" placeholder="昵称（选填）" maxlength="8" spellcheck="false">')+
    '<button data-choice="back" aria-label="关闭">'+icon('x')+'</button></header>'+
    '<div class="recessList"></div>'+
-   '<footer><button data-choice="place" aria-haspopup="dialog"></button><span>点纸飞机复制单项链接</span>'+
-   '<div class="recessShare"><button data-copy-choice="all">复制活动单</button><button data-choice="card">'+icon('qr')+'邀请卡</button></div>'+
+   '<footer><button data-choice="place" aria-haspopup="dialog"></button><button data-choice="radio" aria-label="课间广播，听声猜校园">'+radioIcon+'<strong>课间广播 · </strong>听声<em>猜校园</em></button>'+
+   '<div class="recessShare"><button data-copy-choice="all" aria-label="复制活动单">复制<i>活动单</i></button><button data-choice="card">'+icon('qr')+'邀请卡</button></div>'+
    '<input id="recessAddress" readonly hidden aria-label="活动链接"><div role="status" id="recessStatus"></div></footer>'
   update()
   const nick=$('recessNick')
@@ -106,6 +107,7 @@ export function recess(run,here){
    return
   }
   close()
+  if(id==='radio'){run('radio','radio');return}
   const item=options.find(it=>it[0]===id)
   if(item)run(id,item[4])
  }

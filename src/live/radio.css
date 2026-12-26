@@ -1,0 +1,186 @@
+/* Pocket radio. Controls work before the 3D scene starts. */
+#recess footer [data-choice=radio]{
+ background:#fff1d7;color:#8b4826;gap:2px;white-space:nowrap;padding:9px 12px
+}
+#recess footer [data-choice=radio]:hover{background:#ffe4b9}
+#recess [data-choice=radio] svg{margin-right:4px;width:20px}
+#recess footer [data-copy-choice=all]{gap:0}
+#recess footer [data-copy-choice=all] i{font-style:normal}
+@media(max-width:770px){
+ #recess footer [data-choice=radio] strong{display:none}
+ #recess footer [data-choice=radio]{padding:6px 9px}
+}
+@media(max-width:540px){
+ #recess footer [data-copy-choice=all] i{display:none}
+ #recess footer [data-choice=radio]{font-size:12px;gap:0;padding-inline:8px}
+ #recess footer [data-choice=radio] svg{width:16px}
+ #recess footer .recessShare button{min-width:0;flex:none}
+}
+@media(max-width:385px){
+ #recess footer [data-choice=radio]{padding-inline:7px}
+ #recess footer .recessShare button{padding-inline:9px}
+}
+@media(max-width:355px){
+ #recess footer [data-choice=radio] svg{display:none}
+ #recess footer .recessShare button{padding-inline:7px}
+}
+#findGame .airSub{min-height:34px;background:transparent;color:var(--dark);font-size:13px;padding:0}
+#findGame .findIntro .airSub{background:#ede7d6;color:#804a2d;border-radius:12px;min-height:42px}
+#findGame.onAir{width:min(540px,95vw)}
+#findGame.onAir:is([data-phase=pin],[data-phase=reveal]){width:min(602px,95vw)}
+.airStation,.airListen,.airReveal{padding:19px 23px 23px;display:flex;flex-direction:column;gap:16px}
+#findGame .airStation .findIntro{padding:0;gap:9px}
+.airBox{background:linear-gradient(156deg,#b4814d,#ebc491 34%,#9e623e 96%);border:1px solid #925e36;border-bottom:4px solid #79432c;box-shadow:0 5px 12px #37170430;padding:6px;border-radius:17px}
+.airCase{
+ display:flex;align-items:center;gap:18px;padding:16px 17px 16px 19px;
+ border:2px solid #d4aa73;border-radius:12px;
+ background:linear-gradient(135deg,#376459,#143f38 59%,#143630);box-shadow:inset 0 1px 4px #04261999
+}
+.airSpeaker{
+ width:23%;aspect-ratio:1;border-radius:50%;flex:none;
+ background:radial-gradient(circle,#0d2724 1.7px,#1b393700 2.5px) center / 6px 6px,linear-gradient(138deg,#b3aa83,#538077);
+ border:4px solid #203c35;box-shadow:inset 0 5px 8px #132826b8,1px 1px 0 #e4c28999,-1px -1px 2px #082622
+}
+.airDial{flex:1;min-width:0}
+.airScale{
+ position:relative;background:linear-gradient(#0c2724,#193630);
+ border:1px solid #b09c70;border-radius:6px;padding:3px 1px;
+ box-shadow:0 2px 1px #f8e3b117,inset 0 2px 7px #1119;overflow:hidden
+}
+.airScale:before{content:"";display:block;background:repeating-linear-gradient(90deg,#c4d7b68f 1px,transparent 2px 3.2%);height:7px}
+#tuneLine{display:block;width:100%;height:36px;background:linear-gradient(transparent 48%,#ffe3ae57 49% 51%,transparent 52%)}
+#tuneHand{position:absolute;left:0;top:0;bottom:0;width:3px;transform:translateX(-1px);background:#ef8056;box-shadow:0 0 7px #fea15eb3}
+.airMeter{display:flex;align-items:center;justify-content:space-between;color:#ecd195;margin:7px 2px 0;font-size:12px;letter-spacing:.12em;line-height:1}
+.airMeter span{font:700 11px/1.1 monospace;letter-spacing:.21em}
+#findGame .airSwitch{
+ flex:none;flex-direction:column;color:#f9eaca;background:none;
+ font-size:13px;width:79px;padding:2px 0;gap:9px;white-space:nowrap
+}
+.airKnob{
+ border:3px solid #dbb677;border-radius:50%;display:grid;place-items:center;width:65px;height:65px;
+ background:conic-gradient(from 39deg,#eec894,#fae6bf,#d9af75,#fcebc3,#ebc892);
+ box-shadow:0 4px 0 #8a572f,0 7px 10px #011815b8,0 0 0 3px #1a2e29
+}
+.airKnob i{border-left:16px solid #1a493d;border-block:10px solid transparent;margin-left:5px}
+#tune:is([data-state=playing],[data-state=loading]) i{border:0;width:16px;height:16px;margin:0;background:#843f24;border-radius:2px}
+#tune:is(:active,[data-state=playing]) .airKnob{box-shadow:0 2px 0 #8a572f,0 3px 5px #011815b8,0 0 0 3px #1a2e29;transform:translateY(2px)}
+#tuneWarning:empty{display:none}
+#findGame #tuneWarning:not(:empty){color:var(--brown)}
+.airNews{background:#ece7d6;padding:10px 13px;border-radius:12px}
+.airNews>div,.airQuestion{display:flex;align-items:center;justify-content:space-between;gap:11px}
+.airNews b{font:700 17px/1.4 var(--book)}
+#findGame .airNews button{padding:5px 8px;color:#854024;white-space:nowrap;min-height:33px;background:none;font-size:13px}
+#findGame .airNews [data-find=tuneGo]{background:#fff9eb;padding-inline:11px;border-radius:10px}
+#findGame .airNews p{font-size:13px;line-height:1.6}
+.airQuestion b{font:700 22px/1.4 var(--book)}
+#findGame #tuneSub{border-radius:8px;padding-inline:11px;background:#e3eae0;white-space:nowrap}
+#findGame #tuneSub[aria-expanded=true]{color:#fff9ea;background:#1d5247}
+#findGame #tuneText{margin-top:-7px}
+.airChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#findGame .airChoice{
+ flex-direction:column;gap:0;overflow:hidden;border:2px solid #d9e0d3;color:var(--dark);
+ background:#fffaf0;padding:0;border-radius:14px
+}
+#findGame .airChoice img{width:100%;aspect-ratio:7/5;object-fit:cover}
+#findGame .airChoice span{padding:12px 0}
+#findGame .airChoice[aria-pressed=true]{color:#fff7e4;border-color:var(--dark);background:var(--dark)}
+#findGame .airChoice[aria-pressed=true] img{opacity:.82}
+#findGame .airClue,#findGame .airMemory{background:#ece7d6;border-radius:10px;padding:10px 14px}
+#findGame .airClue small{color:var(--brown)}
+.airReveal>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+#findGame .airReveal .findVerdict{min-height:48px}
+#findGame .findPlaces .airStory{background:#f3e6d0;color:#773b21}
+#findGame .findPlaces .airStory+button{margin-left:0}
+@media(max-width:525px),(max-height:680px){
+ .airStation,.airListen,.airReveal{padding:14px 15px 16px;gap:11px}
+ .airCase{gap:12px;padding:11px 10px}
+ .airChoices{gap:6px}
+ #findGame .airChoice{border-radius:11px;font-size:13px}
+ #findGame .airChoice span{padding:10px 0}
+ #findGame .airSwitch{width:69px;gap:7px;font-size:12px}
+ .airKnob{width:50px;height:50px}
+ .airKnob i{border-left-width:13px;border-block-width:8px}
+ .airMeter{font-size:10px;letter-spacing:0}
+ .airMeter span{font-size:9px}
+ .airQuestion b{font-size:18px}
+ #findGame.onAir .findPlaces img{width:17%;height:44px}
+ #findGame.onAir .findPlaces button{padding-inline:9px}
+ #findGame .airNews p,#findGame #tuneText,#findGame .airClue{font-size:13px;line-height:1.55}
+}
+@media(max-width:390px){
+ .airMeter span{letter-spacing:0}
+ .airCase{gap:9px;padding-inline:9px}
+ #findGame .airChoice{font-size:12px}
+ .airNews>div{gap:6px}
+ #findGame.onAir .findPlaces>div{gap:6px}
+ #findGame.onAir .findPlaces button{padding-inline:7px}
+}
+@media(max-width:360px){
+ .airMeter span{display:none}
+ .airSpeaker{width:19%}
+ #findGame.onAir .findPlaces img{display:none}
+ #findGame.onAir .findHead{gap:6px;padding-inline:9px}
+ #findGame.onAir .findHead h2{font-size:15px;gap:3px}
+ #findGame.onAir .findHead h2 svg{display:none}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-height:545px){
+ #findGame.onAir{max-height:98dvh;width:min(690px,96vw)}
+ #findGame.onAir:is([data-phase=pin],[data-phase=reveal]){width:min(810px,96vw)}
+ .airStation,.airListen,.airReveal{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:9px 16px;padding:12px}
+ .airStation .findIntro,.airReveal>img{grid-column:2;grid-row:1/span 3}
+ .airBox{grid-column:1}
+ .airChoices{grid-column:2;grid-row:1/span 2}
+ .airListen .findCommands{grid-column:2}
+ .airListen #findRank,.airReveal #findRank{grid-column:1/-1}
+ .airListen #tuneText,.airListen .airClue,.airQuestion,.airListen #tuneWarning,.airReveal .findVerdict,.airReveal .airMemory,.airReveal .findCommands{grid-column:1}
+ .airCase{padding:8px;gap:9px}
+ .airMeter span{display:none}
+ #findGame.onAir .findHead{height:43px}
+ #findGame.onAir .airNews{padding:5px 10px}
+ #findGame.onAir .airNews p{font-size:12px}
+ #findGame.onAir .airStation .findIntro{gap:5px}
+ #findGame.onAir .airStation p{line-height:1.4}
+ #findGame.onAir .airStation .findOptions button{padding:10px 4px}
+ #findGame.onAir .airChoice{font-size:12px}
+}
+#findClass{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;background:#efe9d7;padding:12px 14px}
+#findClass small{display:block;margin-top:4px}
+#findClass b{font:700 17px/1.4 var(--book)}
+#findGame #findClass button{padding:10px 14px;border-radius:11px;min-height:40px}
+#findGame .findPlaces>div>div{min-width:0}
+#findGame .findPlaces button{white-space:nowrap;flex:none}
+#findGame .findPlaces img{flex:none}
+#findGame .airReveal .findVerdict,#findGame .findEnd #findRank{order:0}
+@media(max-width:530px){
+ #findGame:not(.onAir) .findPlaces>div{gap:6px}
+ #findGame:not(.onAir) .findPlaces img{width:16%;height:45px}
+ #findGame:not(.onAir) .findPlaces button{padding-inline:7px}
+ #findGame #findClass{padding:9px 10px}
+ #findGame #findClass button{font-size:13px;padding-inline:10px}
+ #findClass b{font-size:15px}
+}
+@media(max-width:380px){
+ #findGame:not(.onAir) .findPlaces img{display:none}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-height:365px){
+ #findGame .airListen{padding-block:7px;row-gap:7px}
+ .airListen .airQuestion b{font-size:16px}
+}
+
+#recess footer [data-choice=radio] em{font-style:normal}
+#findGame .findInvite .findOptions button{padding-inline:7px}
+@media(max-width:387px),(min-width:500px) and (max-width:610px){
+ #recess footer [data-choice=radio] em{display:none}
+}
+@media(min-width:601px) and (max-height:880px){
+ #findGame .findEnd{gap:8px;padding-bottom:15px}
+ #findGame .findStamp{padding-block:12px}
+ #findGame .findStamp strong{font-size:46px}
+ #findGame .findPlaces{gap:6px}
+ #findGame .findPlaces img{width:76px;height:44px}
+ #findGame .findPlaces button{padding-inline:9px}
+}
+@media(max-width:370px){
+ #findGame .findInvite .findOptions{gap:5px}
+ #findGame .findInvite .findOptions button{font-size:12px}
+}

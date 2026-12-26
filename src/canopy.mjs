@@ -331,6 +331,30 @@ export function addCrowns(name,list,veget,geos,scene,materials){
   veget.push({name,list:subset,small,meshes})
  }
 }
+// The avenue reuses tree shapes from the campus, but its plantings have
+// different counts and locations. A campus patch's wall clearance is a
+// dynamic *instance* attribute, not part of the shared prototype. Keep the
+// indexed hedge subsets and custom trunk colours, without duplicating their
+// vertex arrays. Street trees grow freely, with no campus wall clipping.
+export function bindStreetCanopies(group,veg){
+ const depth=veg[0]?.meshes[0]?.customDepthMaterial
+ group.traverse(o=>{
+  if(!o.isInstancedMesh||!o.geometry.attributes.wallSide)return
+  const src=o.geometry,dest=new T.BufferGeometry()
+  for(const [name,attr] of Object.entries(src.attributes)){
+   if(name!=='wallSide')dest.setAttribute(name,attr)
+  }
+  dest.setIndex(src.index)
+  for(const part of src.groups)dest.addGroup(part.start,part.count,part.materialIndex)
+  dest.setDrawRange(src.drawRange.start,src.drawRange.count)
+  dest.boundingBox=src.boundingBox?.clone()||null
+  dest.boundingSphere=src.boundingSphere?.clone()||null
+  dest.setAttribute('wallSide',new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3),3))
+  o.geometry=dest
+  if(depth&&dest.attributes.sprig)o.customDepthMaterial=depth
+ })
+}
+
 export function updateCrowns(veg,x,y,exclude,smooth,air=false){
  for(const {list,meshes,small} of veg){
   const c=[0,0,0]

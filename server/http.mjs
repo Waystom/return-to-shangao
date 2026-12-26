@@ -11,7 +11,7 @@ const docs = fileURLToPath(new URL('../docs/', import.meta.url))
 const types = {
   'bin':'application/octet-stream', 'jpg':'image/jpeg','webp':'image/webp','png':'image/png',
   'json':'application/json', 'svg':'image/svg+xml', 'js':'text/javascript', 'mjs':'text/javascript',
-  'css':'text/css', 'woff2':'font/woff2', 'ogg':'audio/ogg', 'wav':'audio/wav', 'glb':'model/gltf-binary'
+  'css':'text/css', 'woff2':'font/woff2', 'mp3':'audio/mpeg', 'ogg':'audio/ogg', 'wav':'audio/wav', 'glb':'model/gltf-binary'
 }
 
 // Cache the compressed shell and its inline script hashes together. Re-read after a build.

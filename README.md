@@ -1,8 +1,18 @@
 # 重返善高 123 · 回班
 
-[打开课间活动单](https://shangao-121-production.up.railway.app/#play)　[走进校园](https://shangao-121-production.up.railway.app/)　[看图找校园](https://shangao-121-production.up.railway.app/#quiz=today)
+[打开课间活动单](https://shangao-121-production.up.railway.app/#play)　[课间广播](https://shangao-121-production.up.railway.app/#radio)　[走进校园](https://shangao-121-production.up.railway.app/)　[看图找校园](https://shangao-121-production.up.railway.app/#quiz=today)
 
 嘉善高级中学北校区的校友复原游戏。下课以后，和当年的同桌再见一面。可以先用访客昵称，页面上的学生都是实时在线的玩家。
+
+## 听一段声音，再回到同一间教室
+
+[打开课间广播](https://shangao-121-production.up.railway.app/#radio)　[直接玩今日五段](https://shangao-121-production.up.railway.app/#radio=today)
+
+1. 点收音机听下课铃，或者读一条活动播报。广播的第一条按北京时间每十分钟轮换，点「换一条」也能自己翻。
+2. 从八种校园声响抽五题，每题对应三个地点。重听或读声音字幕都能拿满分，点「提示」后该题最高 80 分。铃声与音效来自 Sound 生成的游戏拟音，未使用善高原声录音。按需播放，不使用麦克风。
+3. 想一起比，点「约同学比一局」再发弹窗里的链接或邀请卡。普通广播链接只打开广播站。同学局最多八人，各自答题，共享颜色、进度和总分，未进三维校园也能玩。
+4. 最先答完的同学可以先选一间公共教室，其他人答完后会在成绩单上看到。每局按第一位确认的选择固定教室，谁点「进教室」谁才会进入。原链接还能回到同一局，离开期间保留成绩约两小时，服务重启会清空。
+5. 在成绩单上点「写手记」可以写一段自己的回忆，关掉手记回成绩单。手记草稿仅在当前页保留。选择「进校继续写」才会带到对应位置。看图找校园也支持这两种玩法。
 
 ## 在你记得的地方写一页
 
@@ -46,6 +56,7 @@ npm start
 | 课间活动单、回班和邀请 | [交互入口](src/live/phone.mjs)、[活动单](src/live/recess.mjs)、[教室](src/live/room-life.mjs) |
 | 校园手记、地点链接和本地存图 | [相册手记](src/live/photo-note.mjs)、[手记画面](src/live/note.mjs)、[保存](src/live/keep.mjs) |
 | 故事、接写与地图 | [阅读](src/live/reading-view.mjs)、[地图](src/live/story-atlas.mjs)、[接写](server/echoes.mjs) |
+| 课间广播与听声猜校园 | [收音机和字幕](src/live/radio.mjs)、[题库](shared/listen.mjs)、[同学局](server/find.mjs)、[浏览器验证](qa/radio.mjs) |
 | 看图找校园、合影、投篮 | [出题和计分](shared/find.mjs)、[合影排位](src/live/yearbook-stage.mjs)、[投篮](shared/shot.mjs) |
 | 建筑和还原依据 | [校园场景](src/main.js)、[北校区核对记录](REFERENCES-119.md)、[周边估建](REFERENCES-117.md) |
 | 多人联机 | [服务入口](server/start.mjs)、[同步](server/campus.mjs)、[协议](PROTOCOL.md) |
@@ -53,6 +64,8 @@ npm start
 每次修改后重新运行 npm run build。可用 npm run dev 在本机临时开启测试入口，分发前请构建正式版。浏览器验证需要本机 Chrome，支持设置 CHROME 环境变量。可分别运行 npm run test:find、test:class、test:stories、test:basket。试验过的搭配是桌面和触屏模拟各一个窗口。qa/upgrade.mjs 与 qa/classroom-web.mjs 是跨版本工具，另需原始版本目录。
 
 欢迎用校友自己的记忆和可公开的照片帮助校正。建议写明年份、大致楼层、从哪儿朝哪儿看。请不要提交真实玩家的账号、存档和邀请密钥，也请先取得照片中人物的同意或去掉可识别内容。
+
+在已经安装 Playwright 的 Firefox 和 WebKit 的环境里，还可以运行 npm run test:engines。它分别检查触屏或鼠标操作、课间广播、手记和教室。
 
 ## 进校资源
 

@@ -30,6 +30,14 @@ function details(url,story){
  const args=new URLSearchParams(new URL(url).hash.slice(1))
  const id=args.get('room'),seat=Number(args.get('seat'))
  const place=meetingRoom(new URL(url).hash)
+ if(args.has('radio')||args.has('quiz')){
+  const radio=args.has('radio'),group=/^[a-f0-9]{16}$/.test(args.get(radio?'radio':'quiz'))
+  return {scene:radio?'floor':'school',kind:radio?'课间广播':'看图找校园',
+   title:radio?'听，还记得这是哪儿吗？':'你认得这五个地方吗？',
+   where:group?'同学局　/　各答五道，答完约好教室再回班。':radio?'从一声下课铃开始，听五段声音，认五个地方。':'在善高的平面图上，点出照片里的位置。',
+   ref:group?'课间 · 同学局':'2025 · 北校区',tag:radio?'回 声':'寻 景',
+   small:group?'扫码进同一局，最多八人':radio?'扫码听声猜校园，手机就能玩':'扫码认一认，今天的五张'}
+ }
  if(place)return {scene:'school',kind:'课间活动单',title:'下课了，回班吗？',where:roomLabel(place)+' 集合　/　做同桌、猜画、拍毕业照',ref:'2025 · 校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
  if(story){
   const name=story.pose.place

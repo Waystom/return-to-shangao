@@ -88,24 +88,26 @@ export function photoNotes(api,move){
   hideCard?.();hideCard=null
   dismissPicture()
   label(api.albumIndex())
+  const returnHash=el.dataset.back||''
   if(el.open)el.close()
   el.remove();el=null
-  if(clear&&photoIndex(api.album,location.hash)>=0)history.replaceState(null,'',location.pathname+location.search)
+  if(clear&&photoIndex(api.album,location.hash)>=0)history.replaceState(null,'',location.pathname+location.search+returnHash)
  }
  const opened=()=>!!el?.open
- function show(i){
+ function show(i,back){
   if(!api.album[i])return false
   if(el)close(false)
   const [title,src,n,,,day]=api.album[i],place=title.replaceAll('＊','')
   const href=location.origin+location.pathname+memoryHash(n)
   const box=el=document.createElement('dialog')
   box.id='photoNote'
+  if(back)box.dataset.back=back.hash
   box.setAttribute('aria-labelledby','notePlace')
   box.innerHTML='<div class="notePicture"><img alt="'+esc(place)+'" src="'+esc(src)+'"><div><small><span>初夏相册　/　</span>模型取景 '+String(n).padStart(2,'0')+'　·　'+periods[day+1]+'</small><h2 id="notePlace">'+esc(place)+'</h2></div></div>'+
-   '<button data-note="catalog">换个地点</button><button data-note="close" aria-label="关闭手记">'+icon('x')+'</button>'+
+   '<button data-note="catalog">'+(back?'回成绩单':'换个地点')+'</button><button data-note="close" aria-label="关闭手记">'+icon('x')+'</button>'+
    '<section><div class="noteIntro"><h3>写一页校园手记</h3><button data-note="clear">清空</button></div>'+
    '<label>标题　<small>选填</small><input maxlength="40" id="noteTitle" autocomplete="off" placeholder="'+esc(place)+'"></label>'+
-   '<label>正文<textarea maxlength="1500" id="noteBody" rows="4" placeholder="'+esc(prompt(n))+'"></textarea></label>'+
+   '<label>正文<textarea maxlength="1500" id="noteBody" rows="4" placeholder="'+esc(back?.memory||prompt(n))+'"></textarea></label>'+
    '<p id="noteTip" role="status"></p><div class="noteActions"><button data-note="save">'+icon('camera')+' 留一页</button><button data-note="enter">进校继续写　›</button></div>'+
    '<footer><p>邀同学在这里写　·　只分享地点</p><div class="noteActions"><button data-note="copy">'+icon('share')+' 复制地点链接</button><button data-note="card">'+icon('qr')+' 邀请卡</button></div>'+
    '<input id="noteLink" aria-label="不含草稿的地点链接" readonly hidden></footer></section>'
@@ -129,7 +131,7 @@ export function photoNotes(api,move){
    if(key==='close')return close()
    if(key==='catalog'){
     close()
-    api.showPhoto(i,true)
+    if(!back)api.showPhoto(i,true)
     return
    }
    if(key==='clear'){
@@ -156,7 +158,7 @@ export function photoNotes(api,move){
    if(key==='enter'){
     const go=move({n,day,...values(),title:heading.value.trim()||place})
     if(typeof go!=='function')return tip(go)
-    close();go()
+    close();back?.leave();go()
    }
    if(key==='save'){
     if(!body.value.trim()){body.focus();tip('写下第一句话，就能把它和眼前的校园存成手记。');return}
@@ -176,5 +178,5 @@ export function photoNotes(api,move){
   return true
  }
  document.getElementById('writepic').onclick=()=>show(api.albumIndex())
- return {show,close,opened,label,has,offer:()=>show(photoIndex(api.album,location.hash))}
+ return {show,close,opened,label,has,offer:back=>show(photoIndex(api.album,location.hash),back)}
 }

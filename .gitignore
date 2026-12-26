@@ -12,3 +12,4 @@ node_modules/
 docs/assets/world.bin
 qa/stills/
 *.tmp
+.sound-originals/

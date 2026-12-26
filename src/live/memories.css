@@ -1,6 +1,7 @@
 /* The reading room and the campus story plate. */
 #journalHead,#journalResults,#storyEchoes,#echoList{display:flex;flex-direction:column;gap:12px;min-width:0}
 #journalResults>*{flex:none}
+#writeState:not([hidden]){display:inline-block;padding:3px 7px;margin:2px 0 2px 7px;color:#1b5345;font-size:12px;background:#e2eddf;border-radius:8px}
 .storyActions,.storySearch,.storySummary,.echoTools,.mapKey{display:flex;gap:8px;align-items:center;min-width:0}
 .phoneSheet .storyActions button{flex:1;white-space:nowrap;padding:12px 6px;font-size:14px;letter-spacing:.015em}
 .phoneSheet .storyActions .major{flex:1.25}

@@ -1,9 +1,11 @@
 import {randomBytes} from 'node:crypto'
 import {requireThat} from './validate.mjs'
 import {limiter} from './http.mjs'
+import {rooms} from '../shared/rooms.mjs'
+import {evaluatePick,validPick} from '../shared/listen.mjs'
 import {isRoom,findDeck,evaluatePin,sumPoints,inChart,jerseys,limit} from '../shared/find.mjs'
 
-// Independent, ephemeral tables. Each link is a shared set of five photos.
+// Independent, ephemeral tables. Each link is a shared set of five photos or sounds.
 // A visitor sees the others' scores but receives only their own markers.
 const keep=2*3600000
 export class FindTables{
@@ -13,8 +15,8 @@ export class FindTables{
   this.admit=limiter(Math.max(90,capacity*2),60000)
  }
  join(m,send,addr){
-  requireThat(m.op==='join'&&isRoom(m.code),'这份寻景邀请无效')
-  requireThat(this.count<this.capacity,'寻景人数已满，可以先单人玩')
+  requireThat(m.op==='join'&&isRoom(m.code),'这份同学局邀请无效')
+  requireThat(this.count<this.capacity,'同学局人数已满，可以先单人玩')
   requireThat(this.admit(addr),'加入太频繁，请稍后再试')
   const code=m.code,now=this.clock()
   let table=this.tables.get(code)
@@ -28,7 +30,7 @@ export class FindTables{
   if(m.key!==undefined){
    requireThat(typeof m.key==='string'&&/^[\w-]{24}$/.test(m.key),'请重新加入')
    for(const p of table.seats.values())if(p.key===m.key){seat=p;break}
-   requireThat(!seat?.send,'你正在另一页找校园，请先关闭那一页')
+   requireThat(!seat?.send,'你正在另一页玩这一局，请先关闭那一页')
   }
   if(!seat){
    let index=0
@@ -46,7 +48,8 @@ export class FindTables{
   const people=[...table.seats.values()].map(p=>({i:p.index,n:p.rows.length,score:sumPoints(p.rows),online:!!p.send}))
   for(const p of table.seats.values())if(p.send){
    const direct=p===seat&&op
-   p.send({t:'find',op:direct||'peers',code,people,...(direct?{me:p.index,rows:p.rows,hint:p.hint,...(op==='welcome'?{key:p.key}:{})}:{})})
+   const gather=table.gather&&p.rows.length===limit?{gather:table.gather}:{}
+   p.send({t:'find',op:direct||'peers',code,people,...gather,...(direct?{me:p.index,rows:p.rows,hint:p.hint,...(op==='welcome'?{key:p.key}:{})}:{})})
   }
  }
  leave(session){
@@ -61,10 +64,22 @@ export class FindTables{
   requireThat(m.t==='find'&&session.send===seat.send&&session.pace('pin'),'请稍后再试')
   const n=seat.rows.length
   if(m.op==='ping'){this.sync(session,'state');return}
+  if(m.op==='gather'){
+   requireThat(n===limit&&m.round===limit&&rooms.has(m.room),'答完五题再选择集合教室')
+   // First confirmed classroom wins, including simultaneous choices. No account,
+   // automatic world join or player position is linked to a quiz table.
+   table.gather??={room:m.room,i:seat.index}
+   table.last=this.clock()
+   this.sync(session,'gather');return
+  }
   requireThat(m.round===n&&n<limit,'题目已经变化，请重新确认')
   if(m.op==='hint'){
    requireThat(!seat.hint,'已经用过提示')
    seat.hint=true
+  }else if(table.deck[n].sound){
+   requireThat(m.op==='pick'&&validPick(m.pick),'请先选择一个地点')
+   seat.rows.push(evaluatePick(table.deck[n],m.pick,seat.hint))
+   seat.hint=false
   }else{
    requireThat(m.op==='pin'&&inChart(m.x,m.y),'请在地图上点一个位置')
    seat.rows.push(evaluatePin(table.deck[n],m.x,m.y,seat.hint))

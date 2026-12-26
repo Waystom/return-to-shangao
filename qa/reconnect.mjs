@@ -1,0 +1,113 @@
+// Two separate browsers on the disposable server from basic.mjs. Close
+// only our own guest's local WebSocket. No network or account changes.
+import {run} from './basic.mjs'
+import assert from 'node:assert/strict'
+const id='3-1-2:s20'
+const sit=p=>p.waitForFunction(()=>document.querySelector('#interact span')?.textContent.startsWith('起身'))
+const wait=(p,n)=>p.waitForFunction(n=>window.events.length===n&&window.sessionSocket.readyState===1,n)
+const turnoff=p=>p.evaluate(()=>window.sessionSocket.close(4001,'test interruption'))
+await run(async(A,other)=>{
+ const B=await other('',false),base=new URL(B.url()).origin
+ const health=async()=>await (await fetch(base+'/health')).json()
+ const packets=[]
+ A.on('websocket',ws=>ws.on('framesent',m=>{if(typeof m.payload==='string')packets.push(m.payload)}))
+ await A.addInitScript(()=>{
+  window.events=[]
+  window.WebSocket=class extends WebSocket{
+   constructor(...args){
+    super(...args)
+    if(!this.url.endsWith('/live'))return
+    window.sessionSocket=this
+    this.addEventListener('message',e=>{
+     if(typeof e.data!=='string')return
+     const msg=JSON.parse(e.data)
+     if(msg.t==='welcome'){
+      const me=msg.players.find(p=>p.id===msg.id)
+      window.events.push({n:msg.players.length,look:me.look,name:me.name})
+     }
+    })
+   }
+  }
+ })
+ await A.goto(base+'/index.html#room=3-1-2')
+ await A.fill('#guestNick','清泠')
+ await A.tap('#start')
+ await A.play()
+ await wait(A,1)
+ await A.locator('[data-do=classSeat][data-arg="'+id+'"]').first().tap()
+ await sit(A)
+ await B.goto(base+'/#room=3-1-2')
+ await B.fill('#guestNick','小远')
+ await B.click('#start');await B.play()
+ const seat=B.locator('#liveModal [data-arg="'+id+'"]').first()
+ await B.waitForSelector('#liveModal[data-page=homeroom]:visible')
+ await B.waitForSelector('#liveModal .deskPlan .taken:disabled')
+ assert.equal(await B.locator('#liveModal .deskPlan .taken').count(),1)
+ console.log('Seat first taken, peer sees disabled')
+ assert.equal((await health()).online,2)
+ await A.do('journal');await A.do('compose')
+ const line='不管是到操场，还是去看河边的树。'
+ await A.fill('#postStory [name=title]','视线')
+ await A.fill('#postStory textarea',line)
+ const place=await A.label()
+ const coords=await A.textContent('.pillLocation')
+ await turnoff(A)
+ await wait(A,2)
+ assert.equal(await A.inputValue('#postStory textarea'),line)
+ assert.equal(await A.inputValue('#postStory [name=title]'),'视线')
+ assert.match(await A.label(),/三号/)
+ assert.equal((await health()).online,2)
+ const [one,two]=await A.evaluate(()=>window.events)
+ assert.deepEqual(one.look,two.look)
+ assert.equal(one.name,two.name)
+ assert.equal(two.n,2)
+ assert.ok(!packets.some(f=>f.includes(line)))
+ await A.shot('continuedStory')
+ assert.match(coords,/4座/)
+ assert.doesNotMatch(await A.textContent('.pillLocation'),/4座/)
+ assert.match(await A.innerText('#writeState'),/已重连/)
+ assert.ok(await A.locator('#liveToast').isHidden())
+ assert.match(await A.textContent('.pillLocation'),/三号楼/)
+ assert.equal(place,await A.label())
+ await A.waitForFunction(()=>document.getElementById('classQuick')?.textContent==='坐回原位')
+ await seat.waitFor()
+ assert.ok(await seat.isEnabled())
+ await seat.click();await sit(B)
+ await A.click('#postStory button[type=submit]')
+ await A.waitForSelector('#readScene[open]')
+ assert.equal(await A.textContent('#sceneParagraph'),line)
+ await A.shot('continuedReader')
+ console.log('✓ Two guests, 1 socket drop, no duplicate, preserved look/nickname/draft, peer took released seat')
+ await turnoff(A);await wait(A,3)
+ assert.equal((await health()).online,2)
+ assert.ok(await A.isVisible('#readScene[open]'))
+ assert.equal(await A.textContent('#sceneParagraph'),line)
+ await A.tap('[data-read=print]')
+ await A.waitForFunction(()=>document.querySelector('#keepPic img')?.naturalWidth===1200)
+ await A.tap('[data-keep=close]')
+ await A.tap('#readScene header [data-read=return]')
+ assert.equal(await A.inputValue('#postStory textarea'),line)
+ await A.closePage()
+ await A.do('myClass')
+ await A.waitForSelector('#liveModal[data-page=homeroom]')
+ await A.getByText('断线前的第3排 4座',{exact:false}).waitFor()
+ assert.equal(await A.locator('[data-do=classSeat][data-arg="'+id+'"]').count(),0)
+ await A.shot('backSeatTaken')
+ await B.close()
+ await A.waitForFunction(()=>document.querySelector('#onlineCount')?.textContent==='1 人在线')
+ const back=A.locator('#liveModal [data-do=classSeat].major')
+ await back.waitFor()
+ assert.equal(await back.getAttribute('data-arg'),id)
+ await A.shot('backSeatFree')
+ await back.tap()
+ await sit(A)
+ assert.equal((await health()).online,1)
+ await A.do('myClass')
+ await turnoff(A)
+ await wait(A,4)
+ await back.waitFor()
+ await back.tap()
+ await sit(A)
+ console.log('✓ Kept a local preview through a new guest identity. Occupied desk declined, free desk resumed after tapping, once per drop.')
+ assert.ok(!packets.some(f=>f.includes(line)))
+},true)

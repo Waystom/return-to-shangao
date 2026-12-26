@@ -22,7 +22,7 @@ const initials=['一','二','三','四']
 export function classLife(api,s,ui,motion){
  const board=blackboard(api,s,ui),photo=deskPhoto(api,s,ui,motion),album=yearbook(api,s,ui,motion)
  let last='',offeredDesk=null,lastJoin=0,lastCheck=0,gameList=new Map(),lastCount='',lastHint='',pending='',nextList=0
- let wing=3,floor=1,shareView=null
+ let wing=3,floor=1,shareView=null,returnDesk=null
  const here=()=>motion.loaded?roomOf(motion.getPose()):''
  const nameOf=id=>id===s.id?'我':s.blocked(id)?'同学':s.players.get(id)?.name||'同学'
  const people=id=>[...s.players.values()].filter(p=>!s.blocked(p.id)&&p.id!==s.id&&roomOf(p.pose)===id)
@@ -64,7 +64,11 @@ export function classLife(api,s,ui,motion){
   enter(dest.id,dest)
   return true
  }
+ function releasedSeat(){
+  return returnDesk&&returnDesk.room===here()&&!motion.seat?returnDesk:null
+ }
  function seatGo(f){
+  if(!s.ready)return ui.notice('正在重连。恢复后可以重新选座。')
   if(!f||f.room!==here()||f.kind!=='seat'||pending&&performance.now()-lastJoin<4000)return
   if(s.fixtures[f.id]){
    if(motion.seat?.id===f.id){motion.stand();ui.open('homeroom',f.room,false);return}
@@ -104,6 +108,12 @@ export function classLife(api,s,ui,motion){
    const f=offeredDesk
    return s.fixtures[f.id]?tip('同学旁边的位置刚被选走了，可以换张桌子。'):
     act('classSeat','坐到同桌旁边　·　'+f.label,'major',f.id)
+  }
+  const previous=releasedSeat()
+  if(previous){
+   if(!s.ready)return tip('已离开原座位。重连后可以重新选座。')
+   if(s.fixtures[previous.id])return tip('断线前的'+previous.label+'已有同学入座。可以另选一个空位。')
+   return act('classSeat','坐回刚才的座位　·　'+previous.label,'major',previous.id)
   }
   return ''
  }
@@ -194,7 +204,9 @@ export function classLife(api,s,ui,motion){
   if(page==='classPhoto')photo.mount()
   if(page==='chalk')board.mount()
  }
- function event(m){
+ function event(m,released){
+  if(m.t==='offline'&&released)returnDesk=released
+  if(m.t==='ended'||m.t==='welcome'&&!m.reconnect||m.t==='fixture'&&m.value===s.id&&motion.seat)returnDesk=null
   album.event(m);board.event(m)
   const page=ui.on()
   if(m.t==='chalk'&&m.op==='list'){
@@ -206,6 +218,7 @@ export function classLife(api,s,ui,motion){
   if(m.t==='welcome'||m.t==='ended'||m.t==='offline'){
    pending='';last='';offeredDesk=null;gameList.clear()
    if(m.t!=='welcome'&&page==='chalk')ui.close()
+   if(page==='homeroom'&&(m.t==='offline'||m.t==='welcome'&&m.reconnect))ui.open(page,here(),false)
    if(m.t==='welcome'&&m.reconnect&&motion.loaded){motion.sendLocation(true);board.connect(here(),true)}
   }
   if(m.t==='error'&&m.request==='use')pending=''
@@ -221,6 +234,7 @@ export function classLife(api,s,ui,motion){
    if(id!==last){
     last=id
     if(offeredDesk?.room!==id)offeredDesk=null
+    if(returnDesk?.room!==id)returnDesk=null
    }
    motion.sendLocation(true);board.connect(id)
   }
@@ -236,11 +250,12 @@ export function classLife(api,s,ui,motion){
    lastCount=count
   }
   const tag=board.game?.phase
-  const hint=id+(tag||'')+(off?1:0)
+  const back=!!returnDesk&&id===returnDesk.room&&!s.fixtures[returnDesk.id]&&!offeredDesk
+  const hint=id+(tag||'')+(off?1:0)+(back?'seat':'')
   if(lastHint===hint)return
   lastHint=hint
   if($('classQuick')){
-   $('classQuick').textContent=id?'班级座位':'回到教室'
+   $('classQuick').textContent=back?'坐回原位':id?'班级座位':'回到教室'
    $('inkQuick').hidden=!id
    $('courtQuick').hidden=!!id
    $('boardQuick').textContent=tag==='lobby'?'猜画等人':tag?'你画我猜':'写黑板'
@@ -250,8 +265,8 @@ export function classLife(api,s,ui,motion){
  function pause(){
   if(board.room&&s.ready)s.send({t:'chalk',op:'unwatch',room:board.room})
   album.leave();board.reset()
-  last='';lastHint='';pending='';offeredDesk=null
+  last='';lastHint='';pending='';offeredDesk=returnDesk=null
  }
- return {action,card,html,event,enter,photoLine:album.members,mount,back,pause,resetPhoto:photo.reset,leavePhoto:album.leave,setup:board.setup,tick,finish:board.finish,guess:board.guess,offer,here,linked,
+ return {action,card,html,event,enter,releasedSeat,photoLine:album.members,mount,back,pause,resetPhoto:photo.reset,leavePhoto:album.leave,setup:board.setup,tick,finish:board.finish,guess:board.guess,offer,here,linked,
   heading:()=>{const dest=linked();return dest?dest.photo?'去拍毕业照':dest.board?'去黑板前':dest.seat?'去找同桌':'回到教室':''}}
 }
