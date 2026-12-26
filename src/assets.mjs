@@ -20,7 +20,7 @@ function report(s){
  s.progress(pct,{bytes,total,retrying})
 }
 export function loading(progress,selected){
- const include=key=>!selected||!/^assets\/(?:daylight|contact)/.test(key)||selected.includes(key.slice(7))
+ const include=key=>!selected||!/^assets\/(?:daylight|contact|paper)/.test(key)||selected.includes(key.slice(7))
 
  tracking=progress?{progress,bytes:0,last:-1,retrying:0,assets:new Map(),
   total:Object.keys(manifest).reduce((n,k)=>n+(include(k)?manifest[k].bytes:0),0)}:null
@@ -37,7 +37,7 @@ function backoff(attempt,after){
 }
 async function download(key,path,meta,s){
  const url=path+'?v='+meta.hash
- const type=key.endsWith('.png')?'image/png':'application/octet-stream'
+ const type=key.endsWith('.png')?'image/png':key.endsWith('.webp')?'image/webp':'application/octet-stream'
  const controllers=new Set()
  let failed=false
  async function part(i){

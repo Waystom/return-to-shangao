@@ -233,7 +233,7 @@ export function createMotion(api,s,ui){
  }
  const lerp=(a,b,k)=>a+(b-a)*k
  return {event,setup,tick,render,action,near,interact,stand,sendLocation,getPose,
-  parkActors(){actors.hide();ui.court.hide();weather.tick(0,true,api.day())},
+  parkActors(keepWeather=false){actors.hide();ui.court.hide();weather.tick(0,!keepWeather,api.day())},
   get sound(){return sound},
   audio(on){sound=ambient.enable(on);store.set('audio',sound);return sound},
   get loaded(){return loaded},get third(){return third},get seat(){return chair},

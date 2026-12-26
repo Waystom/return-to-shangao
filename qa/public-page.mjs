@@ -26,7 +26,7 @@ try{
  assert.equal(pieces.size,4)
  const hash=b=>createHash('sha256').update(b).digest('hex')
  for(const [name,items] of pieces){
-  assert.ok(/^\/assets\/[a-z0-9]+\.(bin|png)$/.test(name))
+  assert.ok(/^\/assets\/[a-z0-9]+\.(bin|png|webp)$/.test(name))
   assert.equal(hash(Buffer.concat(items)),hash(readFileSync('docs'+name)))
  }
  assert.equal(await page.inputValue('#bbCourts'),'c1')

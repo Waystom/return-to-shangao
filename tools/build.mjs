@@ -8,23 +8,29 @@ const album=JSON.parse(read('src/album.json'))
 const files={}
 const {boundaries}=await import('./pack-world.mjs')
 await import('./lite.mjs')
+await import('./fields.mjs')
+await import('./atlas.mjs')
 const manifest={}
-for(const name of ['world121.bin','daylight.bin','daylight2.bin','daylight4.bin','contact.bin','contact2.bin','paper.png']){
+for(const name of ['world121.bin','daylightp.bin','daylightp2.bin','daylightp4.bin','contactp.bin','contactp2.bin','paper.webp','paper2.webp']){
  const key='assets/'+name,b=readFileSync('docs/'+key)
  manifest[key]={bytes:b.length,hash:createHash('sha256').update(b).digest('hex').slice(0,16)}
 }
 for(const [day,contact] of [['',''],['2','2'],['4','2']]){
- const total=['daylight'+day+'.bin','contact'+contact+'.bin','world121.bin','paper.png'].reduce((sum,k)=>sum+manifest['assets/'+k].bytes,0)
+ const total=['daylightp'+day+'.bin','contactp'+contact+'.bin','world121.bin','paper'+contact+'.webp'].reduce((sum,k)=>sum+manifest['assets/'+k].bytes,0)
  console.log('Boot assets',day||'full',total,'bytes')
 }
+const worker=await build({
+ entryPoints:['src/fields.worker.mjs'],target:'chrome114',minify:!local,
+ bundle:true,write:false,charset:'utf8'
+})
 const bundle=await build({
  entryPoints:['src/main.js'],target:'chrome114',minify:!local,
- bundle:true,write:false,legalComments:'inline',charset:'utf8',define:{__LOCAL_TEST__:String(local),__SG_PACK__:JSON.stringify(manifest),__SG_STREAMS__:JSON.stringify(boundaries)}
+ bundle:true,write:false,legalComments:'inline',charset:'utf8',define:{__SG_FIELD_WORKER__:JSON.stringify(worker.outputFiles[0].text),__LOCAL_TEST__:String(local),__SG_PACK__:JSON.stringify(manifest),__SG_STREAMS__:JSON.stringify(boundaries)}
 })
 const script=bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const html=read('src/template.html')
  .replace('GUIDEBOOK',()=>read('src/guide.html'))
- .replace('LIVECSS',()=>read('src/live/live.css')+read('src/live/hoops.css')+read('src/live/room-life.css')+read('src/live/memories.css')+read('src/live/find.css'))
+ .replace('LIVECSS',()=>read('src/live/live.css')+read('src/live/hoops.css')+read('src/live/room-life.css')+read('src/live/memories.css')+read('src/live/find.css')+read('src/live/notes.css'))
  .replace('EDITIONCSS',()=>read('src/edition.css'))
  .replace('COVERPAGE',()=>read('src/cover.html').replace('WORDMARK',()=>read('src/wordmark.svg')))
  .replace('ALBUMVIEW',()=>read('src/album.html'))

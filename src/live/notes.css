@@ -1,0 +1,106 @@
+#keepPic .keepPages{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#keepPic .keepPages button{
+ display:grid;place-items:center;width:35px;height:35px;padding:0;border-radius:50%;color:#194335;background:#e4eee4;cursor:pointer
+}
+#keepPic .keepPages button:disabled{opacity:.4}
+#keepPic:has(.keepPages) header{gap:8px}
+@media(max-width:375px),(max-height:510px) and (orientation:landscape){
+ #keepPic:has(.keepPages) header{padding-inline:9px;gap:4px}
+ #keepPic:has(.keepPages) h2{font-size:15px}
+ #keepPic .keepPages{gap:2px;font-size:12px}
+}
+#viewer #writepic{margin-left:auto;color:#15382b;background:#f4d9a0;font-size:13px;padding:8px 16px;border-radius:18px;white-space:nowrap;letter-spacing:.03em}
+#viewer #writepic:hover{background:#fff1d6}
+#viewer:not(.overview) #gridpic{margin-left:0}
+#viewer.overview #writepic{display:none}
+@media(max-width:490px){
+ #viewer header span i{display:none}
+ #viewer header span{font-size:0;letter-spacing:0}
+ #viewer header span:before{content:'初夏相册';font-size:13px}
+ #viewer #writepic,#viewer #gridpic{font-size:12px;padding-inline:10px;white-space:nowrap}
+}
+#photoNote{
+ position:fixed;inset:0;display:none;margin:auto;width:min(950px,94vw);max-width:94vw;max-height:94dvh;overscroll-behavior:contain;
+ border:none;padding:0;background:#fbf8ee;color:#143f35;border-radius:23px;box-shadow:0 24px 90px #061f1bb5;
+ text-align:left;font:400 14px/1.45 sans-serif;overflow:auto
+}
+#photoNote[open]{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(372px,1fr)}
+#photoNote::backdrop{background:#071e1fca;backdrop-filter:blur(10px)}
+#photoNote .notePicture{position:relative;background:#294339;isolation:isolate;min-height:100%}
+#photoNote .notePicture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#photoNote .notePicture>div{
+ position:absolute;bottom:0;left:0;right:0;color:#fffaf1;padding:96px 26px 29px;
+ background:linear-gradient(transparent,#042320e6);text-shadow:0 1px 7px #05261e88
+}
+#photoNote .notePicture small{font-size:13px;letter-spacing:.1em;color:#ffe6b6}
+#photoNote h2,#photoNote h3{margin:0;font:700 27px/1.4 var(--book)}
+#photoNote h2{margin-top:6px}
+#photoNote h3{font-size:24px}
+#photoNote button{display:flex;align-items:center;justify-content:center;gap:7px;background:#e5ecdf;cursor:pointer;color:#185045;min-height:42px;border-radius:14px;padding:10px 12px;border:0;font:500 14px/1.3 sans-serif;white-space:nowrap;touch-action:manipulation}
+#photoNote button:enabled:hover{filter:brightness(.94)}
+#photoNote [data-note=save]{background:#184e41;color:#fff6dc}
+#photoNote [data-note=catalog]{position:absolute;top:12px;left:14px;min-height:35px;color:white;background:#163a34d4;border:1px solid #fffbef77;border-radius:17px;padding:6px 13px;font-size:12px}
+#photoNote [data-note=close]{position:absolute;top:14px;right:16px;min-height:38px;width:38px;padding:0;background:#173a34;color:white;border-radius:50%}
+#photoNote section{padding:27px 25px 25px}
+#photoNote .noteIntro,#photoNote .noteActions{display:flex;align-items:center;gap:10px}
+#photoNote .noteIntro{margin:0 40px 19px 0;justify-content:space-between}
+#photoNote [data-note=clear]{background:transparent;color:#895230;min-height:34px;font-size:13px;padding:4px 9px}
+#photoNote [data-note=clear]:disabled{visibility:hidden}
+#photoNote label{display:block;font-size:13px;font-weight:600;margin:13px 0 0}
+#photoNote label small{font-size:12px;font-weight:400;color:#65756a}
+#photoNote input,#photoNote textarea{
+ display:block;margin-top:6px;font:400 16px/1.55 sans-serif;border:1px solid #ced5c9;user-select:text;touch-action:auto;
+ padding:9px 12px;min-width:0;width:100%;background:#fffefa;color:#192f25;border-radius:11px;resize:vertical;outline-offset:1px;letter-spacing:.015em
+}
+#photoNote input::placeholder,#photoNote textarea::placeholder{color:#758076}
+#photoNote :focus-visible{outline:2px solid #b4773b;outline-offset:2px}
+#photoNote textarea{height:134px;min-height:70px}
+#photoNote p{font-size:13px;color:#596c60;line-height:1.6;margin:10px 0}
+#photoNote .noteActions button{flex:1}
+#photoNote footer{margin-top:17px;border-top:1px solid #c9d2c5}
+#photoNote footer p{font-size:12px;margin:12px 0 5px}
+#photoNote footer button{font-size:13px;border:1px solid #bfd1c2;background:transparent}
+#photoNote footer svg{width:18px}
+#photoNote input[hidden]{display:none}
+@media(max-width:755px) and (orientation:portrait){
+ #photoNote[open]{display:block;width:min(500px,95vw);border-radius:18px;max-height:96dvh}
+ #photoNote .notePicture{height:clamp(117px,24dvh,232px);min-height:0}
+ #photoNote .notePicture>div{padding:48px 18px 14px}
+ #photoNote .notePicture small{font-size:12px}
+ #photoNote h2{font-size:21px;margin-top:3px}
+ #photoNote h3{font-size:19px}
+ #photoNote section{padding:14px 17px 17px}
+ #photoNote .noteIntro{margin:0 0 6px}
+ #photoNote label{margin-top:8px}
+ #photoNote textarea{height:clamp(78px,13dvh,130px)}
+ #photoNote p{font-size:12px}
+ #photoNote footer{margin-top:13px}
+ #photoNote .noteActions{gap:7px}
+ #photoNote button{font-size:13px;padding-inline:8px}
+}
+@media(max-width:360px) and (orientation:portrait),(max-height:655px){
+ #photoNote .notePicture>div{padding:43px 13px 10px}
+ #photoNote .notePicture small{letter-spacing:.03em;font-size:11px}
+ #photoNote h2{font-size:19px}
+ #photoNote h3{font-size:17px}
+ #photoNote [data-note=close]{top:8px;right:8px;min-height:34px;width:34px}
+ #photoNote section{padding:8px 12px 11px}
+ #photoNote label{margin-top:4px}
+ #photoNote input,#photoNote textarea{margin-top:4px;padding:6px 9px}
+ #photoNote textarea{height:78px}
+ #photoNote p{margin:6px 0}
+ #photoNote footer{margin-top:9px}
+ #photoNote footer p{margin-top:6px}
+ #photoNote button,#photoNote footer button{min-height:37px;font-size:12px;gap:4px;padding:6px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #photoNote[open]{grid-template-columns:38% minmax(269px,1fr);height:96dvh;max-height:96dvh}
+ #photoNote section{overflow:auto;overscroll-behavior:contain}
+ #photoNote [data-note=catalog]{left:54px;top:8px}
+ #photoNote [data-note=close]{left:9px;right:auto}
+ #photoNote .noteIntro{margin:0}
+ #photoNote .notePicture small span{display:none}
+ #photoNote .notePicture h2{line-height:1.28}
+}
+#contactSheet button.hasNote{position:relative}
+#contactSheet button.hasNote:after{content:'有手记';position:absolute;top:10px;right:10px;background:#f8dfaa;color:#164238;font-size:12px;padding:3px 9px;border-radius:14px}

@@ -1,5 +1,6 @@
 import {T} from './vendor/district117.mjs'
 import {getAsset} from './assets.mjs'
+import {readField} from './field-reader.mjs'
 // A 2-channel field sampled in world space, 0.5 m at full density.
 // Red stores diffuse sky visibility, green stores the irradiance of nearby lamps.
 // Filtering in 3D keeps the lighting continuous across editable mesh batches.
@@ -11,18 +12,18 @@ function texture(bytes,w,h,d){
  t.needsUpdate=true
  return t
 }
-export async function readLighting(renderer,file='daylight.bin'){
+export async function readLighting(renderer,file='daylightp.bin'){
  const gl=renderer.getContext(),max=gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)
  lighting.field.value=texture(new Uint8Array([225,0]),1,1,1)
  if(max<216)return
  try{
   const input=await getAsset('./assets/'+file)
-  if(!input.ok)throw Error('Missing daylight.bin')
-  const buf=await new Response(input.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [w,h,d]=new Uint32Array(buf,0,3)
-  if(!w||!h||!d||buf.byteLength!==12+2*w*h*d)throw Error('Invalid light volume')
+  if(!input.ok)throw Error('Missing '+file)
+  const field=await readField(input,false),buf=field.buffer
+  const [w,h,d]=new Uint32Array(buf,field.byteOffset,3)
+  if(!w||!h||!d||field.byteLength!==12+2*w*h*d)throw Error('Invalid light volume')
   if(Math.max(w,h,d)>max)return
-  lighting.field.value=texture(new Uint8Array(buf,12),w,h,d)
+  lighting.field.value=texture(field.subarray(12),w,h,d)
   lighting.fallback.value=0
  }catch(error){ console.warn('光照数据未载入，使用基础光照。',error) }
 }

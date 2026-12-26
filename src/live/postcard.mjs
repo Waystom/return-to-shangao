@@ -4,6 +4,7 @@ import {inspectPicture} from './keep.mjs'
 import {saveImage} from './slate.mjs'
 import {icon} from './icons.mjs'
 import {roomLabel} from './seats.mjs'
+import {meetingRoom} from './meeting-room.mjs'
 import {when} from './session.mjs'
 const green='#123f38',rust='#9f4026',ivory='#fbf7e9'
 const stock={school:'02d1',room:'69',floor:'76d1',night:'29d2',hall:'83d1',bridge:'74',hoops:'15'}
@@ -28,7 +29,8 @@ export function invitationCode(url){
 function details(url,story){
  const args=new URLSearchParams(new URL(url).hash.slice(1))
  const id=args.get('room'),seat=Number(args.get('seat'))
- if(args.has('play'))return {scene:'school',kind:'课间活动单',title:'下课了，回班吗？',where:'做同桌　/　猜画　/　投篮　/　拍毕业照',ref:'2025　·　校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
+ const place=meetingRoom(new URL(url).hash)
+ if(place)return {scene:'school',kind:'课间活动单',title:'下课了，回班吗？',where:roomLabel(place)+' 集合　/　做同桌、猜画、拍毕业照',ref:'2025 · 校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
  if(story){
   const name=story.pose.place
   const scene=/桥|砖桥港/.test(name)?'bridge':/教室|号楼/.test(name)?'room':/篮球|操场/.test(name)?'hoops':'school'
@@ -79,20 +81,21 @@ function print(canvas,qr,picture,d){
  g.font='bold 52px '+serif;g.textAlign='center';g.fillText(d.tag,0,0)
  g.restore()
  g.fillStyle=green;g.font='bold 39px '+serif;g.fillText(d.small,58,1250,590)
- g.fillStyle='#527065';g.font='27px monospace';g.fillText(d.ref,57,1328)
- g.font='22px sans-serif';g.textAlign='right';g.fillText(local()?'本机测试链接':location.hostname,636,1328,340);g.textAlign='left'
+ g.fillStyle='#527065';g.font='24px monospace';g.fillText(d.ref,57,1328,204)
+ g.font='21px sans-serif';g.textAlign='right';g.fillText(local()?'本机测试链接':location.hostname,648,1328,359);g.textAlign='left'
  const n=qr.width/10,step=Math.max(1,Math.floor(346/n)),w=step*n
  g.imageSmoothingEnabled=false;g.drawImage(qr,Math.round(857-w/2),Math.round(1190-w/2),w,w)
  g.imageSmoothingEnabled=true
 }
-export function invitationCard(url,story){
- const d=details(url,story),qr=invitationCode(url)
+export function invitationCard(url,story,spot){
+ const d=spot?{kind:'地点邀请卡',title:'还记得这里吗？',where:spot.place+'　/　'+spot.day,ref:'初夏相册 · '+spot.n,tag:'再 会',small:'扫码回来，写下你的一页'}:details(url,story)
+ const qr=invitationCode(url)
  const el=document.createElement('dialog'),touch=matchMedia('(pointer:coarse)').matches
  el.className='phoneSheet';el.id='sendCard';el.setAttribute('aria-label',d.kind)
  document.body.append(el)
  el.innerHTML='<header><h2>'+d.kind+'</h2><button class="round" aria-label="关闭卡片" data-card="close">'+icon('x')+'</button></header>'+
   '<div class="cardSample"></div><div class="shareFoot"><p class="fine">'+(local()?'这是本机测试地址。跨设备请用公网或局域网地址进校。':'可直接扫码，或保存后发给同学。')+'</p>'+
-  '<div class="storyActions"><button data-card="switch" class="soft">换张风景</button><button data-card="save" class="major">保存邀请卡</button></div></div>'
+  '<div class="storyActions">'+(spot?'':'<button data-card="switch" class="soft">换张风景</button>')+'<button data-card="save" class="major">保存邀请卡</button></div></div>'
  const paper=canvas(1080,1400)
  paper.setAttribute('aria-label','带有二维码的校园邀请卡')
  el.querySelector('.cardSample').appendChild(paper)
@@ -109,7 +112,7 @@ export function invitationCard(url,story){
    inspectPicture(paper,d.kind,'请只把邀请卡交给想邀请的同学。')
    btn.disabled=false
   }
-  img.onload=finish;img.onerror=finish;img.src=scene(scenes[i])
+  img.onload=finish;img.onerror=finish;img.src=spot?.src||scene(scenes[i])
   setTimeout(finish,8500)
  }
  function close(){if(el.open)el.close();el.remove()}

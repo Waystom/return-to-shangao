@@ -34,8 +34,8 @@ import {openWorld,flatNormals} from './blocks.mjs'
 import {collectBoom} from './live/classroom-boom.mjs'
 import {getAsset,loading} from './assets.mjs'
 const campusPrint={value:null}
-async function readPrints(){
- const res=await getAsset('./assets/paper.png')
+async function readPrints(file){
+ const res=await getAsset('./assets/'+file)
  if(!res.ok)throw Error('校园印刷品图集未载入')
  const source=URL.createObjectURL(await res.blob())
  try{
@@ -60,7 +60,7 @@ let syncArenaOverlap;
 let districtIntentEpoch=0;
 let campusPlinthSurfaces;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
-let effects,graphicsProfile='detail',lightingFiles
+let effects,graphicsProfile='detail',bootFiles
 const initialSmooth=navigator.connection?.saveData||(matchMedia('(pointer:coarse)').matches&&
   ((navigator.deviceMemory??4)<=4||(navigator.hardwareConcurrency??8)<=4))
 let waterClock=0,waterFrame=0
@@ -867,7 +867,7 @@ async function load(meter){
  let clockSource;
  const soil=groundField()
  const reflectOK=!matchMedia("(pointer:coarse)").matches && renderer.extensions.has("EXT_color_buffer_float")
- const contactsReady=loadContacts(lightingFiles[1])
+ const contactsReady=loadContacts(bootFiles[1])
  const res=await getAsset('./assets/world121.bin')
  if(!res.ok)throw Error('校园模型下载失败，请刷新页面。')
  const raw=new Uint8Array(await res.arrayBuffer())
@@ -1467,14 +1467,18 @@ function gridMode(yes){
    b.append(img,tag);b.onclick=()=>showPhoto(j);$('contactSheet').append(b)
   }
  }
- Array.from($('contactSheet').children).forEach((b,j)=>b.setAttribute('aria-current',String(j===photoNum)))
+ Array.from($('contactSheet').children).forEach((b,j)=>{
+  b.setAttribute('aria-current',String(j===photoNum))
+  b.classList.toggle('hasNote',live.notes.has(j))
+ })
  $('contactSheet').children[photoNum]?.scrollIntoView({block:'nearest'})
 }
 $('gridpic').onclick=()=>gridMode($('contactSheet').hidden)
-function showPhoto(i){
+function showPhoto(i,catalog=false){
  if($('viewer').hidden)supersedePendingDistrict()
  endWalk();release();key.clear();sheet();gridMode(false)
  photoNum=(i+album.length)%album.length
+ live.notes.label(photoNum)
  const [title,path,n,url,note,time]=album[photoNum]
  $('sourcepic').hidden=!url
  if(url){$('sourcepic').href=url;$('sourcepic').title=note}
@@ -1484,6 +1488,10 @@ function showPhoto(i){
  $('photoName').textContent=title+'　·　'+lights[time][0]
  $('photoStory').textContent=note
  $('viewer').hidden=false
+ if(catalog){
+  gridMode(true)
+  $('contactSheet').children[photoNum]?.focus({preventScroll:true})
+ }
 }
 $('exitviewer').onclick=()=>{$('viewer').hidden=true;if(opened)cv.focus();else $('prefoto').focus()}
 $('photos').onclick=$('prefoto').onclick=()=>showPhoto(0)
@@ -1776,10 +1784,12 @@ async function boot(open=false){
   const before=new Set(scene.children)
   const meter=entryMeter()
   const gl=renderer.getContext(),max=gl.getParameter(gl.MAX_3D_TEXTURE_SIZE),smooth=graphicsProfile==='smooth'
-  lightingFiles=[max<432?'daylight4.bin':smooth||max<864?'daylight2.bin':'daylight.bin',
-   smooth||renderer.capabilities.maxTextureSize<4096?'contact2.bin':'contact.bin']
-  loading(meter.network,lightingFiles)
-  try{await Promise.all([load(meter),readLighting(renderer,lightingFiles[0]),readPrints()])}finally{loading(null)}
+  const compact=smooth||renderer.capabilities.maxTextureSize<4096
+  bootFiles=[max<432?'daylightp4.bin':smooth||max<864?'daylightp2.bin':'daylightp.bin',
+   compact?'contactp2.bin':'contactp.bin',compact?'paper2.webp':'paper.webp']
+  if(max<216)bootFiles[0]=null
+  loading(meter.network,bootFiles)
+  try{await Promise.all([load(meter),readLighting(renderer,bootFiles[0]),readPrints(bootFiles[2])])}finally{loading(null)}
   meter.complete();meter.model('布置街景',56)
   await breathe()
   channelMirror=canal(renderer,scene,sky,cam,glsl);pondMirror=canal(renderer,scene,sky,cam,glsl,true);
@@ -1835,7 +1845,7 @@ async function graduationFrame(data,progress=()=>true){
 }
 if(__LOCAL_TEST__)globalThis.__qa={
  graduationFrame,
- T,contactSettings,bird,getStreet:()=>exteriorMesh,guided,walk:()=>({walkIndex,still,tourDistance}),
+ T,contactSettings,campusPrint,bird,getStreet:()=>exteriorMesh,guided,walk:()=>({walkIndex,still,tourDistance}),
  manualStep,settle:()=>effects.finishNow(),lighting,jump,locs,move,can,steps,height,draw,setTime,toggleExterior,toggleDistrict,walkCheckpoints,beginWalk,advanceWalk,
  get:()=>({px,py,up,yaw,pitch,eye,day,flight,opened,ready,exteriorActive,showDistrict,location:locationName(),stats:renderer?.info.render}),
  scene:()=>scene,cam:()=>cam,renderer:()=>renderer,
@@ -1904,6 +1914,28 @@ function drawReading(){
  if(reflection)reflection.visible=false
  paint(outside);dirty=false
 }
+// Expose just the scenery to a private journal page. No DOM, name tags,
+// bystanders or other students' live blackboard drawings enter the frame.
+function readingFrame(){
+ if(!reading||renderer.getContext().isContextLost())throw Error('No active camera')
+ const out=document.createElement('canvas')
+ const w=out.width=1296,h=out.height=864
+ const omit=scene.children.filter(o=>o.visible&&o.userData.omitFromNote)
+ try{
+  live.motion.parkActors(true)
+  for(const o of omit)o.visible=false
+  renderer.setDrawingBufferSize(w,h,1)
+  effects.resize(w,h,RENDER_PROFILES[graphicsProfile].ambientOcclusion)
+  cam.aspect=w/h;cam.updateProjectionMatrix()
+  drawReading()
+  effects.finishNow(3)
+  out.getContext('2d',{alpha:false}).drawImage(cv,0,0)
+  return out
+ }finally{
+  for(const o of omit)o.visible=true
+  resize();dirty=true
+ }
+}
 function endReading(){
  if(!reading)return
  cam.fov=reading.fov;cam.updateProjectionMatrix()
@@ -1966,7 +1998,7 @@ function placePlayer(p,exact=false,beside=false){
  return true
 }
 const live=campusPhone({
- album,arrive,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,reading:()=>reading,
+ album,albumIndex:()=>photoNum,arrive,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,readingFrame,reading:()=>reading,
  unloadedSpot(){
   const number=pendingPlace?pendingPlace[0]+1:0
   pendingPlace=null;requestedSky='';requestedLight=-1
@@ -2024,7 +2056,7 @@ const live=campusPhone({
  enter,day:()=>day,opened:()=>opened,rooms:()=>rooms,
  home:()=>$('home').click(),
  park:()=>{release();key.clear();opened=false;$('cover').hidden=false;$('ui').hidden=true;$('accounts').textContent='登录 / 注册'},
- busy:()=>$('findGame')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
+ busy:()=>$('findGame')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
  labels:()=>!$('ui').hidden&&!live.page&&!tripod,
  invalidate:()=>dirty=true,go:placePlayer,
  stop:()=>{endWalk();endExteriorGuide();release();key.clear();sheet()},

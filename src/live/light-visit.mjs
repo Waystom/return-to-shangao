@@ -13,7 +13,7 @@ export function canDraw(canvas,portrait=false){
  }catch{return false}
 }
 
-export function lightVisit(api,find){
+export function lightVisit(api,find,notes){
  let el
  const close=()=>{
   if(el?.open)el.close()
@@ -37,6 +37,7 @@ export function lightVisit(api,find){
     '这个浏览器没能开启三维画面。你可以先看相册、玩寻景。要进校走动，请用支持 WebGL 2 的浏览器打开原链接。')+'</p>'+
    '<button data-light="photo" class="lightImage"><img src="'+esc(path)+'" alt=""><span>'+esc(title)+'　↗</span></button>'+
    '<button data-light="photos" class="major">从这张看起　·　相册共 '+api.album.length+' 张</button>'+
+   '<button data-light="note" class="soft wide">在这张照片上写手记</button>'+
    '<button data-light="quiz" class="soft wide">看图找校园　·　单人或同学局</button></div>'
   el.oncancel=close
   el.onclick=e=>{
@@ -44,6 +45,7 @@ export function lightVisit(api,find){
    if(!k&&e.target!==el)return
    close()
    if(k==='photos'||k==='photo')api.showPhoto(selected)
+   if(k==='note')notes.show(selected)
    if(k==='quiz')find.open()
   }
   el.showModal()

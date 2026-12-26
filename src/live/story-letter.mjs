@@ -56,7 +56,7 @@ export function storyLetter(id,token,continueTo){
     return
    }
    paint('<div class="letterSky" aria-hidden="true"></div><article class="storySheet"><small>'+esc(a.place)+'</small><h3>'+esc(a.title)+'</h3><p>'+esc(a.text)+'</p><footer>'+esc(a.name)+'　'+when(a.at)+'</footer></article>',
-    '<p class="fine">选择进校后，首次约需载入 20 至 28 MB 的校园资源。</p><div class="storyActions">'+enter+
+    '<p class="fine">选择进校后，首次约需载入 13 至 21 MB 的校园资源。</p><div class="storyActions">'+enter+
     '<button class="soft" data-letter="visit">'+icon('pin')+' 去故事现场</button></div>')
   }
  }catch{failed()}

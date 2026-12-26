@@ -1,3 +1,5 @@
+import {statSync} from 'node:fs'
+import {chunkBytes} from '../shared/chunk.mjs'
 import {run} from './basic.mjs'
 import {Store} from '../server/store.mjs'
 import {authenticate} from '../server/auth.mjs'
@@ -12,6 +14,14 @@ await run(async(p,another,path)=>{
    db.addStory({owner:u.id,id:randomUUID(),visibility:i===34?'private':'public',at:Date.now()-10000+i,pose:u.pose,title:'夏天的球场 '+i,text:'体育课后的下午 '+i})
   }
  }finally{db.close()}
+ const smooth=process.argv.includes('--mobile')
+ if((await p.getAttribute('#coverGraphics','aria-pressed')==='true')!==smooth)await p.click('#coverGraphics')
+ const suffix=smooth?'2':''
+ const expected=['world121.bin','contactp'+suffix+'.bin','daylightp'+suffix+'.bin','paper'+suffix+'.webp'].map(name=>statSync('docs/assets/'+name).size)
+ const expectedBytes=expected.reduce((a,b)=>a+b,0)
+ const expectedParts=expected.reduce((a,b)=>a+Math.ceil(b/chunkBytes),0)
+ assert.ok(expectedBytes<(smooth?15000000:21000000))
+ console.log(smooth?'smooth':'detail',expectedBytes,expectedParts)
  const reads=[]
  p.on('websocket',socket=>socket.on('framesent',e=>{
   const m=JSON.parse(e.payload)
@@ -23,8 +33,8 @@ await run(async(p,another,path)=>{
   await p.click('#start');await p.play()
   const assets=await p.evaluate(()=>performance.getEntriesByType('resource').filter(v=>v.name.includes('?v=')).map(v=>[v.name.split('/').at(-1).replace(/\?v=[a-f0-9]+&part=/,' #'),v.transferSize,v.encodedBodySize]))
   console.log(k?'Revisit':'First visit',Math.round(performance.now()-start),'ms',assets)
-  assert.equal(assets.length,11)
-  assert.equal(assets.reduce((n,r)=>n+r[2],0),27908194)
+  assert.equal(assets.length,expectedParts)
+  assert.equal(assets.reduce((n,r)=>n+r[2],0),expectedBytes)
   assert.ok(assets.every(([,bytes])=>k?bytes===0:bytes>1000))
   await p.key('y')
   await p.waitForSelector('#liveModal[data-page=journal] .entry')

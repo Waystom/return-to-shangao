@@ -4,7 +4,7 @@ const sky=(p,k)=>p.click('[data-do=sky][data-arg="'+k+'"]')
 const hour=(p,k)=>p.click('[data-do=hour][data-arg="'+k+'"]')
 const line=p=>p.locator('#weatherLine').textContent()
 const profile=(p)=>p.locator('#coverGraphics').getAttribute('aria-pressed')
-const used=p=>p.evaluate(()=>[...new Set(performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname.split('/').pop()).filter(n=>/^(contact|daylight)/.test(n)))].sort())
+const used=p=>p.evaluate(()=>[...new Set(performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname.split('/').pop()).filter(n=>/^(contact|daylight|paper)/.test(n)))].sort())
 async function cover(p,w,h){
  await p.setViewportSize({width:w,height:h})
  await p.waitForTimeout(115)
@@ -37,8 +37,8 @@ await run(async(A,second)=>{
  await B.waitForFunction(()=>document.querySelector('#onlineCount')?.textContent==='2 人在线')
  assert.doesNotMatch(await line(B),/预览/)
  console.log('light variants',await used(A),await used(B))
- assert.deepEqual(await used(A),['contact.bin','daylight.bin'])
- assert.deepEqual(await used(B),['contact2.bin','daylight2.bin'])
+ assert.deepEqual(await used(A),['contactp.bin','daylightp.bin','paper.webp'])
+ assert.deepEqual(await used(B),['contactp2.bin','daylightp2.bin','paper2.webp'])
  await B.click('#weatherLine');await sky(B,'mist');await hour(B,1)
  await B.shot('skyPhone')
  await B.do('skyDone');await B.shot('skyFog',800)
@@ -63,12 +63,13 @@ await run(async(A,second)=>{
  await A.closePage();await B.close()
  const L=await second('',true)
  await L.addInitScript(()=>{
+  window.Worker=class{constructor(){throw Error("WebView denies Workers")}}
   const get=WebGL2RenderingContext.prototype.getParameter
   WebGL2RenderingContext.prototype.getParameter=function(k){return k===this.MAX_3D_TEXTURE_SIZE?256:get.call(this,k)}
  })
  await L.reload()
  await L.click('#start');await L.play()
- assert((await used(L)).includes('daylight4.bin'))
- if(details)assert.deepEqual(await L.evaluate(()=>[__qa.lighting.fallback.value,__qa.lighting.field.value.image.height]),[0,216])
+ assert((await used(L)).includes('daylightp4.bin'))
+ if(details)assert.deepEqual(await L.evaluate(()=>[__qa.lighting.fallback.value,__qa.lighting.field.value.image.height,__qa.contactSettings.contactStrength.value>0]),[0,216,true])
  console.log('✓ Independent light and sky presets, live update and restoration, retained quality, compact lighting on limited 3D texture units')
 })

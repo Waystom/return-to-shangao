@@ -5,6 +5,7 @@ import {readingView,sceneLink,momentFields,formMoment} from './reading-view.mjs'
 import {storyLetter} from './story-letter.mjs'
 import {directCalls} from './calls.mjs'
 import {canDraw,lightVisit} from './light-visit.mjs'
+import {photoNotes} from './photo-note.mjs'
 import {recess} from './recess.mjs'
 import {findGame} from './find-game.mjs'
 import {memories} from './memories.mjs'
@@ -51,7 +52,20 @@ export function campusPhone(api){
  const life=ui.life=classLife(api,s,ui,motion)
  const memoriesUI=memories(api,s,ui,motion,life)
  const finder=findGame(api)
- const lite=lightVisit(api,finder)
+ let fromAlbum=null
+ const notes=photoNotes(api,d=>{
+  if(startup||court.playing||court.joining)return '等当前活动结束再进校，手记仍在。'
+  if(!motion.loaded&&!canDraw($('render')))return '这个浏览器无法启动三维校园。仍可点「留一页」下载图片和全文。'
+  if(trial?.text&&trial.text!==d.text&&!confirm('进校后会替换另一份未保存的校园试写。要继续吗？'))return '已取消进校，内容仍在本页。'
+  return ()=>{
+   if(page)close()
+   fromAlbum=d
+   history.replaceState(null,'',location.pathname+location.search+'#spot='+d.n+'&time='+d.day+'&write=1')
+   api.followLink()
+   if(s.active&&motion.loaded)writeHere()
+  }
+ })
+ const lite=lightVisit(api,finder,notes)
  const menu=recess((key,hash)=>{
   if(startup||court.playing||court.joining)return
   if(page)close()
@@ -62,12 +76,18 @@ export function campusPhone(api){
    if(!life.offer()&&!court.offer()){api.followLink();writeHere()}
   }else if(key==='story'||key==='walk'||key==='snow')api.followLink()
   else start()
- })
+ },()=>api.opened()?life.here():null)
  function writeHere(){
   const p=new URLSearchParams(location.hash.slice(1))
-  if(p.get('write')!=='1'||p.get('spot')!=='2'||!api.opened())return false
+  const spot=p.get('spot')
+  if(p.get('write')!=='1'||!api.opened()||!api.album.some(r=>String(r[2])===spot))return false
   history.replaceState(null,'',location.pathname+location.search)
-  open('compose')
+  const d=fromAlbum
+  fromAlbum=null
+  if(d&&String(d.n)===spot){
+   trial={title:d.title,text:d.text,moment:{time:d.day,sky:'live'},pose:motion.getPose()}
+   open('compose','trial')
+  }else open('compose')
   return true
  }
  const reading=readingView(api,s,ui,motion,goTo)
@@ -234,7 +254,7 @@ export function campusPhone(api){
    return '<div class="pillLocation">'+icon('pin')+' '+esc(here.place)+'</div><form id="postStory"><label>标题<input required name="title" maxlength="40" placeholder="给这段回忆取个名字" value="'+esc(d.title)+'"></label>'+
     '<label>正文<textarea name="text" rows="7" maxlength="1500" required placeholder="那天放学，我们在这里……">'+esc(d.text)+'</textarea></label>'+
     (guest?'':'<label>谁可以阅读<select name="visibility"><option value="private">仅自己</option><option value="public">全校可见</option></select></label>')+
-    momentFields(w,d.moment)+tip(guest?'可以先看看故事在现场读起来是什么样。文字只在这页，刷新会丢失。登录后可以继续编辑，再选择是否保存。':
+    momentFields(w,d.moment)+tip(guest?'在现场预览时点「留一页」，可以存图和下载全文。试写只在本页，刷新会丢失。登录后可以继续编辑。':
      (trying?'这份试写只在当前页面，刷新会丢失。':'草稿保存在本设备。')+'提交时记录站位和视角。公开前请隐去他人姓名和联系方式。')+
     '<div class="storyActions">'+(guest?'<button class="major" type="submit">在现场预览</button>'+btn('carryDraft','登录并继续','soft'):
        '<button class="major" type="submit">保存故事</button>'+btn('previewDraft','在现场预览','soft'))+'</div></form>'
@@ -272,7 +292,7 @@ export function campusPhone(api){
     '<div class="row skyEnd">'+btn('actual','恢复同步','quiet','',''+(preview?'':'disabled'))+btn('skyDone','去看看','major')+btn('camera',icon('camera')+' 拍照','soft')+'</div>'
   }
   if(page==='settings'){
-   return identity()+tile('renderStyle','view',$('graphics').textContent,'切换后记在本机，刷新时按画质载入光影')+tile('audio','sound','环境音　·　'+(motion.sound?'已开启':'已关闭'),'脚步、门锁、吊扇和室外环境')+tile('edit','person','编辑形象')+tile('draft','book','本机存档')+tile('blocked','gear','已屏蔽的同学')+
+   return identity()+tile('renderStyle','view',$('graphics').textContent,'本机记住选择，刷新后切换光影和标牌精度')+tile('audio','sound','环境音　·　'+(motion.sound?'已开启':'已关闭'),'脚步、门锁、吊扇和室外环境')+tile('edit','person','编辑形象')+tile('draft','book','本机存档')+tile('blocked','gear','已屏蔽的同学')+
     tile('help','pin','操作与画质')+btn('logout',guest?'结束访客体验':'退出登录','quiet wide')+
     tip('登录状态会保留在这台设备。共用电脑请在离开前退出。')
   }
@@ -685,7 +705,7 @@ export function campusPhone(api){
  })
  function keyboard(e){
   if(pictureKey(e)||reading.key(e))return
-  if(lite.open()){e.stopImmediatePropagation();return}
+  if(lite.open()||notes.opened()){e.stopImmediatePropagation();return}
   if(menu.open()){
    if(e.target.id==='recessNick'&&e.code==='Enter'&&!e.isComposing)e.target.blur()
    e.stopImmediatePropagation();return
@@ -748,14 +768,19 @@ export function campusPhone(api){
  openLetter()
  queueMicrotask(()=>{
   if(startup||memoriesUI.link()||court.playing)return
-  if(location.hash==='#play')menu.show();else finder.offer()
+  if(menu.linked())menu.show();else if(!notes.offer())finder.offer()
  })
  addEventListener('hashchange',()=>{
-  dismissPicture();reading.close();lite.close()
+  dismissPicture();reading.close();lite.close();notes.close(false);fromAlbum=null
   if(finder.active())finder.close(false)
   if(menu.open())menu.close(false)
   if(!startup&&!api.opened())updateCover()
-  if(!startup&&location.hash==='#play'&&!court.playing&&!court.joining){
+  if(!startup&&!court.playing&&!court.joining&&notes.offer()){
+   if(page)close()
+   if(api.opened())api.stop()
+   return
+  }
+  if(!startup&&menu.linked()&&!court.playing&&!court.joining){
    if(page)close()
    if(api.opened())api.stop()
    menu.show();return
@@ -764,5 +789,5 @@ export function campusPhone(api){
   openLetter()
   if(!startup&&!memoriesUI.link()&&!court.playing&&finder.offer())return
   if(motion.loaded&&api.opened()&&!court.playing&&!life.offer()&&!memoriesUI.offer()&&!court.offer())meetingPoint()})
- return {motion,start,open,close,notice,session:s,get playing(){return court.playing},get page(){return page},get active(){return s.active},get ready(){return s.ready},onHome(){if(court.playing)court.exit();motion.leave();life.pause();close();updateCover()}}
+ return {motion,start,open,close,notice,notes,session:s,get playing(){return court.playing},get page(){return page},get active(){return s.active},get ready(){return s.ready},onHome(){if(court.playing)court.exit();motion.leave();life.pause();close();updateCover()}}
 }

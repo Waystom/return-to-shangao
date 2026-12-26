@@ -15,22 +15,24 @@
     "test:load": "node qa/load.mjs",
     "test:basket": "node qa/shoot.mjs && node qa/duel.mjs && node qa/playdate.mjs",
     "test:class": "node qa/reunion.mjs && node qa/photoshoot.mjs && node qa/come.mjs",
-    "test:stories": "node qa/stories.mjs && node qa/draft.mjs",
-    "test:find": "node qa/seek.mjs && node qa/recess.mjs && node qa/entry-links.mjs",
+    "test:stories": "node qa/stories.mjs && node qa/draft.mjs && node qa/album-note.mjs",
+    "test:find": "node qa/seek.mjs && node qa/recess.mjs && node qa/entry-links.mjs && node qa/meeting-room.mjs",
     "test:sky": "node qa/sky.mjs",
     "test:entry": "node qa/entry.mjs && node qa/entry.mjs --mobile",
-    "test:graphics": "node qa/campus-visibility.mjs && node qa/formation.mjs"
+    "test:graphics": "node qa/campus-visibility.mjs && node qa/formation.mjs && node qa/textures.mjs"
   },
   "dependencies": {
     "three": "0.180.0",
     "ws": "8.23.4"
   },
   "devDependencies": {
+    "@jsquash/webp": "1.5.0",
     "esbuild": "0.28.2",
     "jsqr": "1.4.0",
     "playwright-core": "1.66.0",
     "pngjs": "7.0.0",
-    "qrcode-generator": "2.0.4"
+    "qrcode-generator": "2.0.4",
+    "wasm-feature-detect": "1.10.1"
   },
   "engines": {
     "node": ">=22.16.0"

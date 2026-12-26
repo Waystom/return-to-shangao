@@ -1,5 +1,7 @@
 import {run} from './basic.mjs'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {PNG} from 'pngjs'
 import {Store} from '../server/store.mjs'
 import {randomUUID} from 'node:crypto'
 const title='池边的晚霞'
@@ -27,6 +29,27 @@ await run(async(A,second,path)=>{
   assert.equal(await A.textContent('#sceneParagraph'),line)
   assert.equal(await A.locator('[data-read=visit]').count(),0)
   await A.shot('guestDraft',4400)
+  await A.click('[data-read=print]')
+  await A.waitForFunction(()=>document.querySelector('#keepPic img')?.naturalWidth===1200)
+  await A.shot('keepNote')
+  for(const [k,file] of [['download','qa/stills/pondNote.png'],['text','qa/stills/pondNote.txt']]){
+   const got=A.waitForEvent('download')
+   await A.click('[data-keep='+k+']')
+   await (await got).saveAs(file)
+   if(k==='text'){
+    const note=readFileSync(file,'utf8')
+    assert.ok(note.includes(title)&&note.includes('夕照')&&note.includes('小雨'))
+    assert.ok(note.endsWith(body))
+   }else{
+    const {width,height}=PNG.sync.read(readFileSync(file))
+    assert.deepEqual([width,height],[1200,1540])
+   }
+  }
+  await A.key('Escape');await A.waitForSelector('#keepPic',{state:'hidden'})
+  assert.equal(await A.textContent('#sceneParagraph'),line)
+  assert.equal(await A.label(),place)
+  console.log('✓ Local PNG page, UTF-8 full text, original place and paragraph retained')
+
   await A.click('[data-read=next]')
   assert.ok((await A.innerText('#sceneParagraph')).length>25)
   await A.click('[data-read=return]')

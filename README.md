@@ -4,7 +4,15 @@
 
 嘉善高级中学北校区的校友复原游戏。下课以后，和当年的同桌再见一面。可以先用访客昵称，页面上的学生都是实时在线的玩家。
 
+## 在你记得的地方写一页
+
+[三号楼临河窗台](https://shangao-121-production.up.railway.app/#note=83)　[三号楼最后一排](https://shangao-121-production.up.railway.app/#note=69)　[蒙子桥](https://shangao-121-production.up.railway.app/#note=74)　[看台](https://shangao-121-production.up.railway.app/#note=36)
+
+不用登录或启动三维场景。打开「初夏相册」任一取景点，点「在这里写」。点「留一页」可翻页下载图片或整篇文本。相册草稿仅在当前页面，刷新会清空。地点链接和邀请卡都不含你的文字。愿意把这篇故事留在校园里，可以点「进校继续写」，登录后明确保存，默认仅自己可见。
+
 ## 可以直接转发给同学
+
+先打开活动单，点左下角「换教室」。从教师办公室往河边数，选好房间再复制链接。同桌、黑板和合影以这间教室为集合点。也可以试试[二号楼三层第四间](https://shangao-121-production.up.railway.app/#play=2-3-4)。位置对所有同学开放。
 
 | 想做的事 | 进来以后 |
 | --- | --- |
@@ -36,6 +44,7 @@ npm start
 | 想修改的内容 | 从哪里开始 |
 | --- | --- |
 | 课间活动单、回班和邀请 | [交互入口](src/live/phone.mjs)、[活动单](src/live/recess.mjs)、[教室](src/live/room-life.mjs) |
+| 校园手记、地点链接和本地存图 | [相册手记](src/live/photo-note.mjs)、[手记画面](src/live/note.mjs)、[保存](src/live/keep.mjs) |
 | 故事、接写与地图 | [阅读](src/live/reading-view.mjs)、[地图](src/live/story-atlas.mjs)、[接写](server/echoes.mjs) |
 | 看图找校园、合影、投篮 | [出题和计分](shared/find.mjs)、[合影排位](src/live/yearbook-stage.mjs)、[投篮](shared/shot.mjs) |
 | 建筑和还原依据 | [校园场景](src/main.js)、[北校区核对记录](REFERENCES-119.md)、[周边估建](REFERENCES-117.md) |
@@ -44,6 +53,10 @@ npm start
 每次修改后重新运行 npm run build。可用 npm run dev 在本机临时开启测试入口，分发前请构建正式版。浏览器验证需要本机 Chrome，支持设置 CHROME 环境变量。可分别运行 npm run test:find、test:class、test:stories、test:basket。试验过的搭配是桌面和触屏模拟各一个窗口。qa/upgrade.mjs 与 qa/classroom-web.mjs 是跨版本工具，另需原始版本目录。
 
 欢迎用校友自己的记忆和可公开的照片帮助校正。建议写明年份、大致楼层、从哪儿朝哪儿看。请不要提交真实玩家的账号、存档和邀请密钥，也请先取得照片中人物的同意或去掉可识别内容。
+
+## 进校资源
+
+细节模式首次进校主要四项合计 20.64 MB，流畅模式约 14.79 MB。首页和自主打开的照片另计。构建会验证三角形、阴影、光照和纹理源数据。流畅模式读取 2048 像素的标牌图集，细节模式读取 4096 像素无损版本。切换画质后刷新以更换图集。
 
 ## 运行环境
 

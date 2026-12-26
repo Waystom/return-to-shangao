@@ -85,6 +85,7 @@ export function slateSurface(scene){
     map=new T.CanvasTexture(paper)
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
     plane=new T.Mesh(new T.PlaneGeometry(2.042,1.23),new T.MeshBasicMaterial({map,toneMapped:false}))
+    plane.userData.omitFromNote=true
     plane.name='同学们的黑板';plane.rotation.y=-Math.PI/2
     scene.add(plane)
    }

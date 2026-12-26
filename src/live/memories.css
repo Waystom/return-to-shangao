@@ -128,6 +128,15 @@ body:has(#readScene[open]) :is(#ui,#liveModal,#liveToast){visibility:hidden}
 #readScene button:disabled{cursor:default;opacity:.42}
 #readScene .sceneLook{position:absolute;top:max(env(safe-area-inset-top,0px),4vh);right:calc(5vw + 52px);display:flex;gap:9px}
 #readScene header>div{max-width:calc(100% - 315px)}
+#readScene [data-read=print]{background:#ffefcf;color:#183734;border-color:#ffefcf;font-weight:600}
+#readScene [data-read=print]:hover{background:white}
+@media(min-width:681px){
+ #readScene:has([data-read=print]) header>div{max-width:calc(100% - 406px)}
+}
+@media(max-width:355px){
+ #readScene [data-read=print] svg{display:none}
+}
+
 #readScene .sceneText{width:min(700px,100%);position:relative;max-height:56%;display:flex;flex-direction:column;gap:13px;pointer-events:none;text-shadow:0 1px 6px #051417d6}
 #readScene .sceneBy{color:#ffe3af;font:600 16px/1.5 var(--book);display:flex;align-items:center;gap:16px}
 #readScene .sceneBy:before{content:"";width:32px;height:1px;background:#f3d49ccc}
@@ -174,6 +183,7 @@ body:has(#readScene[open]) :is(#ui,#liveModal,#liveToast){visibility:hidden}
  #readScene .sceneLook{top:13px;left:auto;right:calc(5vw + 52px)}
  #readScene .sceneLook button{font-size:12px;min-height:34px;padding:5px 11px}
  #readScene header>div{max-width:calc(100% - 270px)}
+ #readScene:has([data-read=print]) header>div{max-width:calc(100% - 349px)}
  #readScene .sceneText{gap:4px}
  #readScene .sceneFoot{margin-top:4px}
  #sceneParagraph{font-size:17px}

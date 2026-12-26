@@ -1,3 +1,5 @@
+import {dismissPicture} from './keep.mjs'
+import {showNote} from './note.mjs'
 import {act,esc,icon} from './icons.mjs'
 import {momentName,periods,skies,validMoment} from '../../shared/moment.mjs'
 const $=id=>document.getElementById(id)
@@ -54,6 +56,7 @@ export function readingView(api,s,ui,motion,goTo){
   const visible=a&&!s.blocked(a.owner)
   const visit=visible&&next==='visit'
   const source=el
+  if($('keepPic')?.open)dismissPicture()
   el=null;openId='';drag=null;lines=[];proof=null
   if(source.open)source.close()
   source.remove()
@@ -86,7 +89,8 @@ export function readingView(api,s,ui,motion,goTo){
   el.innerHTML='<div class="sceneSight" aria-hidden="true"></div>'+
    '<header><div><small>'+esc(a.pose.place)+(name?'　/　'+name:'')+'</small><h1>'+esc(a.title)+'</h1></div>'+
    '<button data-read="return" title="回到故事" aria-label="退出现场阅读">'+icon('x')+'</button></header>'+
-   '<div class="sceneLook"><button data-read="reset">'+icon('view')+' 原视角</button><button data-read="quiet">只看风景</button></div>'+
+   '<div class="sceneLook"><button data-read="reset">'+icon('view')+' 原视角</button><button data-read="quiet">只看风景</button>'+
+   (trial||a.owner===s.id?'<button data-read="print" title="把这段文字和眼前的校园存成手记">'+icon('camera')+' 留一页</button>':'')+'</div>'+
    '<div class="sceneText"><div class="sceneBy"><span>'+esc(a.name)+'</span><span id="scenePage"></span></div>'+
    '<p id="sceneParagraph" aria-live="polite"></p><div class="sceneFoot">'+
    (trial?'<button data-read="return">继续写</button>':'<button data-read="visit">'+icon('pin')+' 到这里</button>')+
@@ -120,7 +124,28 @@ export function readingView(api,s,ui,motion,goTo){
   prev.disabled=index===0;prev.hidden=lines.length===1
   next.textContent=index<lines.length-1?'下一段　›':own()?.visibility==='public'?'我也记得':proof?'结束预览':'读完了'
  }
+ async function print(){
+  const story=own(),view=el,button=view?.querySelector('[data-read=print]')
+  if(!button||button.disabled||!story||story.owner!==s.id||s.blocked(story.owner))return
+  const pageIndex=index
+  const current=()=>view===el&&index===pageIndex&&own()?.owner===s.id
+  button.disabled=true;button.textContent='取景中…'
+  try{
+   await new Promise(requestAnimationFrame)
+   if(!current())return
+   await showNote({frame:api.readingFrame(),story,lines,index,day:api.day(),weather:motion.weather.data},current)
+  }catch{
+   if(current()){
+    const hint=el.querySelector('.sceneHint')
+    hint.style.animation='none'
+    hint.textContent='这次取景未完成，回到编辑页后仍能查看原文。'
+   }
+  }finally{
+   button.disabled=false;button.innerHTML=icon('camera')+' 留一页'
+  }
+ }
  function action(k){
+  if(k==='print')return print()
   if(k==='return')return close()
   if(k==='visit')return close('visit')
   if(k==='reset')return api.panReading(0,0,true)

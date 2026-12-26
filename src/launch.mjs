@@ -10,8 +10,11 @@ export function entryMeter(){
   const percent=Math.floor(net*.62+scene*.38)
   const wire=net<100
   el('bootLabel').textContent=wire?current||'正在载入校园':label
-  el('bootInfo').textContent=wire?data:Math.round(scene)+'%'
-  if(percent!==prev)el('bootBar').style.width=percent+'%'
+  el('bootInfo').textContent=wire?data:percent+'%'
+  if(percent!==prev){
+   el('bootBar').style.width=percent+'%'
+   el('bootBar').setAttribute('aria-valuenow',String(percent))
+  }
   el('arrival').classList.toggle('preparing',!wire)
   prev=percent
  }
@@ -19,7 +22,7 @@ export function entryMeter(){
  return {
   network(n,stats){
    net=n
-   current=stats?.retrying?'网络波动，正在补载':'载入校园 · '+n+'%'
+   current=stats?.retrying?'网络波动，正在补载':'正在下载校园'
    data=stats&&n<100?(stats.bytes/1e6).toFixed(1)+' / '+(stats.total/1e6).toFixed(1)+' MB':''
    report()
   },

@@ -1,5 +1,6 @@
 import {T} from './vendor/district117.mjs'
 import {getAsset} from './assets.mjs'
+import {readField} from './field-reader.mjs'
 
 // A monochrome atlas for small-scale occlusion, with separate UVs per
 // triangle. Corners which have no chart carry a six-bit shade instead.
@@ -17,15 +18,15 @@ export const contactSettings={
  contactAtlas:{value:texture(new Uint8Array([0]),1,1)},
  contactLayers:{value:1},contactStrength:{value:0}
 }
-export async function loadContacts(file='contact.bin'){
+export async function loadContacts(file='contactp.bin'){
  try{
   const res=await getAsset('./assets/'+file)
   if(!res.ok)return off
-  const buf=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [signature,crc,len,w,layers,verts]=new Uint32Array(buf,0,6)
-  if(signature!==11901||buf.byteLength!==24+verts*4+layers*w*w||w>4096||!layers)throw Error('bad contact bundle')
-  const pixels=new Uint8Array(buf,24+verts*4)
-  const uv=new Uint16Array(buf,24,verts*2)
+  const field=await readField(res,true),buf=field.buffer
+  const [signature,crc,len,w,layers,verts]=new Uint32Array(buf,field.byteOffset,6)
+  if(signature!==11901||field.byteLength!==24+verts*4+layers*w*w||w>4096||!layers)throw Error('bad contact bundle')
+  const pixels=field.subarray(24+verts*4)
+  const uv=new Uint16Array(buf,field.byteOffset+24,verts*2)
   return (raw)=>{
    const data=new DataView(raw.buffer,raw.byteOffset+raw.length-8,8)
    if(data.getUint32(0,true)!==crc||data.getUint32(4,true)!==len)return off

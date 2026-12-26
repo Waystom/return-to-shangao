@@ -18,7 +18,7 @@ await run(async(A)=>{
      requestAnimationFrame(loop)
     }
     requestAnimationFrame(loop)
-    new MutationObserver(()=>rec.stages.push([Math.round(performance.now()-rec.start),label.textContent,info.textContent]))
+    new MutationObserver(()=>rec.stages.push([Math.round(performance.now()-rec.start),label.textContent,info.textContent,Number(document.querySelector('#bootBar').getAttribute('aria-valuenow'))]))
       .observe(label.parentNode,{childList:true,subtree:true,characterData:true})
    },true)
   })
@@ -52,5 +52,10 @@ await run(async(A)=>{
  if(!process.argv.includes('--baseline')){
   assert.ok(res.stages.some(r=>/搭建|布置|教室|整理/.test(r[1])))
   assert.ok(res.gaps.length>12)
+  const events=res.stages
+  assert.ok(events.every(([t,stage,label,n],i)=>Number.isInteger(n)&&n>=0&&n<=100&&
+   (i===0||events[i-1][3]<=n)&&(!label.endsWith('%')||label===n+'%')))
+  assert.equal(events.at(-1)[3],100)
+  assert.ok(events.some(r=>r[2].includes(' MB')))
  }
 })
