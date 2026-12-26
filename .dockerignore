@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!boot.mjs
+!docs/
+!docs/**
+!server/
+!server/*.mjs
+!shared/
+!shared/*.mjs
+!vendor/
+!vendor/ws/
+!vendor/ws/**
+!THREE-LICENSE.txt

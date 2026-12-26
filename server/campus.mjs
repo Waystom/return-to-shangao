@@ -1,0 +1,412 @@
+import { randomUUID } from 'node:crypto'
+import { Hoops } from './hoops.mjs'
+import { byId,roomAt } from '../shared/fixtures.mjs'
+import { requireThat,identifier,requireFlag,location,near,safePose,text,appearance,chinaDay } from './validate.mjs'
+import { limiter } from './http.mjs'
+
+const prices = {water:2,tea:4,bread:5,book:6}
+function publicProfile(p) {
+  const {id,name,pose,look,held,guest}=p
+  return {id,name,pose,look,held,guest}
+}
+function mutualMute(a,b) {return a.blocked.has(b.id)||b.blocked.has(a.id)}
+function checkItem(item) {
+  requireThat(typeof item==='string' && Object.hasOwn(prices,item),'找不到这个物品')
+}
+function change(p,item,amount) {
+  const count=p.bag[item]+amount
+  requireThat(count>=0,'背包里没有这件物品')
+  requireThat(count<=99,'每种物品最多携带 99 件')
+  const held=count===0 && p.held===item?'':p.held
+  return {balance:p.balance,bag:{...p.bag,[item]:count},held}
+}
+
+// One immutable representation per changed peer. Use full precision in the
+// database, for room boundaries and for interactions. The visual stream rounds
+// only positions and angles; the floor coordinate can be fractional on stairs.
+const quantize=n=>Math.round(n*1000)/1000
+const visible=65**2
+const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2
+function prepare(p){
+  const {x,y,z,u,yaw,pitch,zone,action,place}=p.pose
+  const raw=JSON.stringify({id:p.id,x:quantize(x),y:quantize(y),z:quantize(z),
+    u,yaw:quantize(yaw),pitch:quantize(pitch),zone,action,place})
+  if(raw===p.wire?.raw) return false
+  p.wire={raw,x,y,z,zone,action}
+  return true
+}
+
+export class Campus {
+  constructor(db,weather){
+    this.db=db
+    this.weather=weather
+    this.people=new Map()
+    this.drops=new Map(db.drops().map(d=>[d.id,d]))
+    this.states=new Map(db.switches().filter(id=>byId.has(id)&&byId.get(id).kind!=='seat').map(id=>[id,true]))
+    this.changed=new Set()
+    this.frame=0
+    this.pending=false
+    this.lastAdmin=db.q('SELECT max(id) AS n FROM admin_actions').get().n||0
+    this.throttle={
+      chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
+      friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
+    }
+    this.hoops=new Hoops(this)
+  }
+  // Only sanitized public data goes to other students. No access tokens, inventory
+  // or private posts in this path.
+  broadcast(message,filter=()=>true) {
+    const raw=JSON.stringify(message)
+    for (const person of this.people.values()) if (filter(person)) person.channel.raw(raw)
+  }
+  enter(student,channel,storyIndex=false){
+    const {token,...p}=student
+    const previous=this.people.get(p.id)
+    if (previous) {
+      p.pose=previous.safe
+      this.end(previous,'同一学生已在其他窗口登录')
+    }
+    p.safe=safePose(p.pose)
+    p.blocked=new Map(p.guest?[]:this.db.blockList(p.id).map(b=>[b.id,b.name]))
+    p.channel=channel
+    p.storyIndex=storyIndex===true
+    p.seat=''
+    const saved=p.guest?'':this.db.favorite(p.id)
+    p.favorite=byId.get(saved)?.kind==='seat'?saved:''
+    this.credit(p)
+    // Both welcome and player include the initial pose; avoid resending it.
+    p.seen=new Map()
+    prepare(p)
+    for (const other of this.people.values()) {
+      p.seen.set(other.id,{at:this.frame,wire:other.wire})
+      other.seen.set(p.id,{at:this.frame,wire:p.wire})
+    }
+    this.people.set(p.id,p)
+    try {
+      p.channel.send({
+        t:'welcome',id:p.id,guest:p.guest,token,players:[...this.people.values()].map(publicProfile),
+        stories:this.db.stories(p.id,'',p.storyIndex),weather:this.weather.snapshot(),account:this.statement(p),
+        fixtures:Object.fromEntries(this.states),drops:[...this.drops.values()],hoops:this.hoops.snapshot()
+      })
+    } catch(err) {
+      this.people.delete(p.id)
+      for (const other of this.people.values()) other.seen.delete(p.id)
+      throw err
+    }
+    this.broadcast({t:'player',player:publicProfile(p)},r=>r!==p)
+    return p
+  }
+  leave(p) {
+    if(!p || this.people.get(p.id)!==p) return
+    this.people.delete(p.id)
+    this.hoops.leave(p)
+    for (const other of this.people.values()) other.seen.delete(p.id)
+    this.changed.delete(p)
+    this.release(p)
+    this.broadcast({t:'leave',id:p.id})
+    this.db.savePoint(p)
+  }
+  end(p,message) {
+    p.channel.send({t:'bye',message})
+    p.channel.close()
+    this.leave(p)
+  }
+  statement(p) {
+    const friends=p.guest?[]:this.db.friends(p.id)
+    const blocked=Array.from(p.blocked,([id,name])=>({id,name}))
+    return {balance:p.balance,bag:p.bag,held:p.held,friends,blocked,favorite:p.favorite}
+  }
+  account(p) {if (p) p.channel.send({t:'account',account:this.statement(p)})}
+  credit(p,day=chinaDay()){
+    if (p.guest || p.day>=day) return false
+    const update={day,balance:p.balance+50}
+    this.db.ledger({...p,...update})
+    Object.assign(p,update)
+    return true
+  }
+  tick(){
+    this.hoops.tick()
+    const frame=++this.frame
+    if(!this.changed.size && !this.pending) return
+    let work=this.pending
+    for (const p of this.changed) if(prepare(p)) work=true
+    this.changed.clear()
+    this.pending=false
+    if(!work || this.people.size<2) return
+    // Per receiver: 12 nearest with full 10 Hz within 25 m, remainder of
+    // the visible 25 at 5 Hz, nearby crowd at 2 Hz, beyond 65 m at 1 Hz.
+    // Track the last sent sample, not a FIFO. Deferred samples stay pending
+    // even if every client stopped sending after one last movement.
+    const peers=[...this.people.values()]
+    for (const viewer of peers) {
+      if(viewer.channel.busy?.()) {
+        this.pending=true
+        continue
+      }
+      const near=[],far=[],packet=[]
+      for(const p of peers){
+        if(viewer===p || viewer.blocked.has(p.id))continue
+        const distance=dist2(viewer.pose,p.wire)
+        if(distance<=visible) near.push({p,distance})
+        else far.push({p,distance})
+      }
+      near.sort((a,b)=>a.distance-b.distance)
+      function queue({p,distance},rank) {
+        const old=viewer.seen.get(p.id)
+        const w=p.wire
+        if(old?.wire===w) return true
+        const step=distance>visible?10:rank>=25?5:rank<12 && distance<=625?1:2
+        if(old && frame-old.at<step){
+          const wasClose=dist2(viewer.pose,old.wire)<=visible
+          const change=old.wire.action!==w.action
+          const urgent=old.wire.zone!==w.zone || wasClose!==(distance<=visible) ||
+            change && (distance<=visible || w.action==='idle' || w.action==='sit')
+          if(!urgent) return false
+        }
+        packet.push(w.raw)
+        viewer.seen.set(p.id,{at:frame,wire:w})
+        return true
+      }
+      for (let i=0;i<near.length;i++) if(!queue(near[i],i))this.pending=true
+      for (const part of far) if(!queue(part))this.pending=true
+      if(packet.length) viewer.channel.raw('{"t":"poses","poses":['+packet.join(',')+']}')
+    }
+  }
+  maintain() {
+    const now=Date.now(),day=chinaDay(now)
+    const actions=this.db.q('SELECT id,event,target FROM admin_actions WHERE id>? ORDER BY id').all(this.lastAdmin)
+    for (const {id,event,target} of actions){
+      if (event==='ban') {
+        const active=this.people.get(target)
+        if(active) this.end(active,'账号已停用，请联系管理员')
+      }
+      if(event==='delete') this.broadcast({t:'delete',id:target})
+      this.lastAdmin=id
+    }
+    for(const p of this.people.values()){
+      if(p.expires<=now){this.end(p,'登录已过期，请重新登录');continue}
+      if(this.credit(p,day)) this.account(p)
+      if(p.unsaved){
+        this.db.savePoint(p)
+        p.unsaved=false
+      }
+    }
+  }
+  fixture(id,value) {
+    if(value) this.states.set(id,value)
+    else this.states.delete(id)
+    this.broadcast({t:'fixture',id,value})
+  }
+  release(p) {
+    if(!p.seat) return
+    const id=p.seat
+    p.seat=''
+    if(this.states.get(id)===p.id) this.fixture(id,false)
+    if(p.pose.action==='sit') {
+      p.pose=p.safe
+      if(this.people.has(p.id)) this.changed.add(p)
+    }
+  }
+  use(p,m) {
+    const id=identifier(m.id), on=requireFlag(m.on), f=byId.get(id)
+    requireThat(f,'未找到这件设施')
+    if(f.kind==='seat' && !on){
+      if (!this.states.has(id)) return
+      requireThat(p.seat===id,'只能离开自己的座位')
+      this.release(p)
+      return
+    }
+    const {x,y,z,u,zone}=p.pose
+    requireThat(zone==='campus' && Math.hypot(x-f.x,y-f.y)<=3.2 && Math.abs(z-f.z)<=1.6 && Math.abs(u-f.u)<.1,
+      '请靠近同层的设施再操作')
+    requireThat(f.kind==='door'||roomAt(x,y,u)===f.room,'请先进入这间教室')
+    if(f.kind==='seat'){
+      requireThat(!this.states.has(id)||this.states.get(id)===p.id,'这个座位已经有人了')
+      if(p.seat!==id) this.release(p)
+      p.seat=id
+      p.sittingFrom=Date.now()
+      p.pose={...p.pose,x:f.x,y:f.y,z:f.z,yaw:f.yaw,action:'sit'}
+      this.changed.add(p)
+      this.fixture(id,p.id)
+      return
+    }
+    this.db.toggle(id,on)
+    this.fixture(id,on)
+  }
+  move(p,m) {
+    const pose=location(m.pose)
+    const seat=byId.get(p.seat)
+    // During a long round trip a final standing pose may already be in flight.
+    // Keep the reservation until the sit confirmation, an explicit stand or a move away.
+    if (seat && pose.action!=='sit' && Date.now()-p.sittingFrom<1200 && near(p.safe,pose,.45)) return
+    if(seat && pose.action==='sit' && pose.zone==='campus' &&
+       Math.hypot(pose.x-seat.x,pose.y-seat.y,pose.z-seat.z)<.8) {
+      pose.x=seat.x;pose.y=seat.y;pose.z=seat.z;pose.u=seat.u
+    } else {
+      if(seat) this.release(p)
+      if(pose.action==='sit') pose.action='idle'
+      if(pose.action!=='jump' && Number.isInteger(pose.u)){
+        p.safe=safePose(pose)
+        p.unsaved=true
+      }
+    }
+    p.pose=pose
+    this.changed.add(p)
+  }
+  social(p,m) {
+    const id=identifier(m.id)
+    requireThat(id!==p.id,'请选择其他同学')
+    const other=this.people.get(id)
+    const target=other||this.db.identity(id)
+    if(m.t==='report'){
+      requireThat(target,'未找到这位同学')
+      this.db.report(p.id,id,target.name,text(m.reason,500,'举报原因',true))
+      p.channel.send({t:'reported',id})
+    } else if(m.t==='block'){
+      const on=requireFlag(m.on)
+      if(on) {
+        requireThat(target,'未找到这位同学')
+        requireThat(p.blocked.size<500,'屏蔽列表已满')
+      } else requireThat(p.blocked.has(id),'对方未被屏蔽')
+      if(!p.guest && !id.startsWith('g-')) this.db.block(p.id,id,on)
+      if(on) p.blocked.set(id,target.name)
+      else {
+        p.blocked.delete(id)
+        p.seen.delete(id)
+        this.pending=true
+      }
+      this.account(p)
+      this.account(other)
+      if(!on && !id.startsWith('g-')){
+        for(const story of this.db.stories(p.id,id,p.storyIndex)) p.channel.send({t:'story',story})
+      }
+    } else {
+      requireThat(!p.guest && !target?.guest,'请双方注册后再添加好友')
+      this.db.friend(p.id,id,m.op)
+      this.account(p)
+      this.account(other)
+    }
+  }
+  read(p,m) {
+    const id=identifier(m.id)
+    const unavailable='这篇故事已无法查看'
+    // An admin may have disabled either account since the index was sent.
+    // Guest blocks are in memory only. Disclose no reason for a missing story.
+    const active=p.guest?!this.db.q("SELECT 1 FROM admin_actions WHERE id>? AND event='ban' AND target=?").get(this.lastAdmin,p.id)
+      :this.db.identity(p.id)
+    requireThat(active && p.expires>Date.now(),unavailable)
+    const [story]=this.db.stories(p.id,'',false,id)
+    requireThat(story && !p.blocked.has(story.owner),unavailable)
+    p.channel.send({t:'reading',story})
+  }
+  story(p,m) {
+    requireThat(!p.guest,'注册后即可在校园留下故事')
+    if(m.t==='delete'){
+      const id=identifier(m.id)
+      const visibility=this.db.deleteStory(p.id,id)
+      this.broadcast({t:'delete',id},r=>r===p || (visibility==='public'&&!r.blocked.has(p.id)))
+      return
+    }
+    const {visibility}=m
+    requireThat(visibility==='public'||visibility==='private','请选择可见范围')
+    const story={id:randomUUID(),owner:p.id,name:p.name,title:text(m.title,40,'标题'),
+      text:text(m.text,1500,'故事',true),at:Date.now(),visibility,pose:safePose(p.pose)}
+    this.db.addStory(story)
+    this.broadcast({t:'story',story},r=>r===p || (visibility==='public'&&!r.blocked.has(p.id)))
+  }
+  inventory(p,m) {
+    const {item,t}=m
+    if(t!=='pickup' && !(t==='hold' && item==='')) checkItem(item)
+    if(this.credit(p)) this.account(p)
+    let to,pickup,drop
+    const changes=new Map()
+    if(t==='buy'){
+      requireThat(p.balance>=prices[item],'校园卡余额不足')
+      changes.set(p,{...change(p,item,1),balance:p.balance-prices[item]})
+    } else if(t==='hold'){
+      requireThat(!item || p.bag[item]>0,'背包里没有这件物品')
+      changes.set(p,{held:item})
+    } else if(t==='consume'){
+      requireThat(item!=='book','方格本可手持或赠送')
+      changes.set(p,change(p,item,-1))
+    } else if(t==='give'){
+      requireThat(!p.guest,'注册后才能赠送物品')
+      to=this.people.get(identifier(m.id))
+      requireThat(to && to!==p && !mutualMute(p,to) && near(p.pose,to.pose,5),'请靠近要赠送的同学')
+      changes.set(p,change(p,item,-1))
+      changes.set(to,change(to,item,1))
+    } else if(t==='drop'){
+      requireThat(!p.guest,'注册后才能放下物品')
+      requireThat(!p.seat && p.pose.action!=='jump','请站稳后再放下物品')
+      requireThat(this.drops.size<512,'地上的物品太多了，请先拾取一些')
+      requireThat([...this.drops.values()].filter(d=>d.owner===p.id).length<20,'最多同时放置 20 件物品')
+      changes.set(p,change(p,item,-1))
+      drop={id:randomUUID(),item,pose:safePose(p.pose),owner:p.id}
+    } else {
+      pickup=this.drops.get(identifier(m.id))
+      requireThat(pickup,'这件物品已经被捡走了')
+      requireThat(near(p.pose,pickup.pose,3.2) && Math.abs(p.pose.z-pickup.pose.z)<1.6,'请走近物品')
+      changes.set(p,change(p,pickup.item,1))
+    }
+    this.db.atomic(()=>{
+      if(drop)this.db.addDrop(drop)
+      if(pickup)this.db.removeDrop(pickup.id)
+      for(const [person,delta] of changes) this.db.ledger({...person,...delta})
+    })
+    for(const [person,delta] of changes){
+      const held=person.held
+      Object.assign(person,delta)
+      this.account(person)
+      if(held!==person.held) this.broadcast({t:'player',player:publicProfile(person)})
+    }
+    if(drop){
+      this.drops.set(drop.id,drop)
+      this.broadcast({t:'drop',drop})
+    }
+    if(pickup){
+      this.drops.delete(pickup.id)
+      this.broadcast({t:'pickup',id:pickup.id})
+    }
+  }
+  handle(p,m) {
+    requireThat(this.people.get(p.id)===p,'登录失效')
+    if(m.t==='move') return this.move(p,m)
+    const check=Object.hasOwn(this.throttle,m.t)?this.throttle[m.t]:this.throttle.other
+    if(m.t!=='logout') requireThat(check(p.id),'操作过于频繁，请稍后再试')
+    switch(m.t){
+      case 'logout':
+        if (!p.guest)this.db.q('DELETE FROM sessions WHERE uid=?').run(p.id)
+        this.end(p,'已退出登录')
+        return
+      case 'look': {
+        const look=appearance(m.look)
+        if(!p.guest) this.db.q('UPDATE students SET look=? WHERE id=?').run(JSON.stringify(look),p.id)
+        p.look=look
+        this.broadcast({t:'player',player:publicProfile(p)})
+        return
+      }
+      case 'chat': {
+        const message={t:'chat',id:p.id,name:p.name,text:text(m.text,180,'消息'),at:Date.now()}
+        this.broadcast(message,r=>near(p.pose,r.pose,32)&&!mutualMute(p,r))
+        return
+      }
+      case 'read': return this.read(p,m)
+      case 'story': case 'delete': return this.story(p,m)
+      case 'use': return this.use(p,m)
+      case 'hoop': return this.hoops.handle(p,m)
+      case 'favorite': {
+        requireThat(!p.guest,'请先注册再保存常用座位')
+        const id=m.id===''?'':identifier(m.id)
+        requireThat(!id || (p.seat===id && this.states.get(id)===p.id),'请先在想保存的座位上坐下')
+        this.db.saveFavorite(p.id,id)
+        p.favorite=id
+        this.account(p)
+        return
+      }
+      case 'report': case 'block': case 'friend': return this.social(p,m)
+      case 'buy': case 'hold': case 'consume': case 'give': case 'drop': case 'pickup':
+        return this.inventory(p,m)
+      default: requireThat(false,'未识别的操作')
+    }
+  }
+}
