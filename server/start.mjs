@@ -101,7 +101,7 @@ function connect(ws,campus,limits,capacity,addr,closing) {
 }
 
 export async function start({
-  host=process.env.HOST || '127.0.0.1',port=Number(process.env.PORT ?? '3121'),
+  host=process.env.HOST || '127.0.0.1',port=Number(process.env.PORT ?? '3122'),
   capacity=Number(process.env.MAX_PLAYERS || '64'),
   path=dbPath(),origin=process.env.PUBLIC_ORIGIN||'',weatherEnabled=process.env.WEATHER!=='off'
 }={}) {
@@ -199,7 +199,7 @@ export async function start({
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try {
     const live=await start()
-    console.log('重返善高 121 · 课间 · 多人校园已就绪')
+    console.log('重返善高 122 · 约球 · 多人校园已就绪')
     for(const address of live.addresses) console.log(address)
     if(process.env.PUBLIC_ORIGIN)console.log(process.env.PUBLIC_ORIGIN)
     process.once('SIGTERM',live.stop)

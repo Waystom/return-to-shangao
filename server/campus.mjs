@@ -61,6 +61,11 @@ export class Campus {
   }
   enter(student,channel,storyIndex=false){
     const {token,...p}=student
+    if(p.guest&&p.name&&[...this.people.values()].some(peer=>peer.name===p.name)){
+      const base=p.name
+      let i=2
+      do{p.name=base+'·'+i++}while([...this.people.values()].some(peer=>peer.name===p.name))
+    }
     const previous=this.people.get(p.id)
     if (previous) {
       p.pose=previous.safe

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
-import { name, password, appearance, requireThat, spawn, chinaDay } from './validate.mjs'
+import { text,name, password, appearance, requireThat, spawn, chinaDay } from './validate.mjs'
 import { initialBag } from './store.mjs'
 
 const derive=promisify(scrypt)
@@ -24,9 +24,11 @@ export async function authenticate(db,input) {
   const {t}=input
   if (t==='guest'){
     const look=appearance(input.look)
+    const nick=input.nick?text(input.nick,8,'访客昵称').normalize('NFC'):''
+    if(nick)name(nick)
     return ()=>{
       const id='g-'+randomUUID()
-      return {id,guest:true,name:'访客·'+id.slice(2,10),look,pose:spawn(),balance:50,day:chinaDay(),
+      return {id,guest:true,name:'访客·'+(nick||id.slice(2,10)),look,pose:spawn(),balance:50,day:chinaDay(),
         bag:initialBag(),held:'',token:'',expires:Infinity}
     }
   }
@@ -42,6 +44,7 @@ export async function authenticate(db,input) {
   }
   requireThat(t==='login'||t==='register','请先登录')
   const {key,value}=name(input.name)
+  if(t==='register')requireThat(!key.startsWith('访客·'),'请换个昵称，当前前缀为访客保留')
   const secret=password(input.password)
   const look=t==='register'?appearance(input.look):null
   const row=db.q('SELECT salt,verifier,id FROM students WHERE alias=?').get(key)
