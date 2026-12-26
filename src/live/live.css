@@ -1,0 +1,256 @@
+/* Campus 120. The game HUD has pointer access only on its active controls. */
+.topRight{display:flex;align-items:center;gap:10px}
+#accounts{padding:8px 16px;color:#142e2a;background:#fff5df;border-radius:24px;letter-spacing:.06em;font-size:13px;max-width:38vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#accounts:hover{background:#fff}
+.dot{display:inline-block;vertical-align:middle;border-radius:50%;background:#99e7b7;box-shadow:0 0 0 4px #99e7b714;width:7px;height:7px;margin:0 9px 2px 0}
+.lost .dot{background:#ef926b}
+#schoolHud{position:absolute;inset:0;pointer-events:none;font-size:13px}
+#ui:has(#sheet:not([hidden])) #schoolHud,#ui #tips,#actions{display:none}
+#schoolHud .glass,#operate,#lesson{border:1px solid #f6ffe833;background:#102929cf;box-shadow:0 2px 12px #0c211e23;backdrop-filter:blur(13px)}
+#schoolHud button{display:inline-flex;gap:8px;align-items:center;border-radius:10px}
+#schoolHud button:hover{background-color:#fbffef1c}
+#schoolHud kbd{margin:0;font-size:10.5px;letter-spacing:.02em}
+#socialDock{position:absolute;bottom:22px;right:23px;display:flex;gap:2px;padding:4px}
+#socialDock button{padding:11px 12px;white-space:nowrap;font-size:13px}
+#socialDock button:last-child{background:#f9edcd;color:#153e36;box-shadow:0 1px 4px #1113;font-weight:600}
+#socialDock button:last-child:hover{background:#fffbeb}
+#socialDock button:last-child kbd{color:#17382e;border-color:#183f3044}
+#socialDock .badge:before{content:"";display:block;width:8px;height:8px;position:absolute;right:2px;top:1px;background:#bf4a2d;border:1px solid #fff9dc;border-radius:50%}
+.presence{position:absolute;left:23px;top:99px;display:inline-flex;align-items:center;gap:2px;padding:3px}
+.presence strong{font-weight:500}.presence .dot{margin:0}
+#schoolHud .presence button{padding:7px 10px;font-size:12px}
+.presence button+button{color:#eedeb3;font-variant-numeric:tabular-nums}
+#chatNook{position:absolute;left:23px;bottom:22px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(30vw,360px)}
+#chatNook button{height:48px;padding:0 16px;color:#f8f4e4}
+#chatCall{white-space:nowrap}#chatNook kbd{margin-left:17px}
+#chatLines{max-width:100%;font-size:13px}
+#chatLines .message{padding:9px 13px;margin-bottom:5px;background:#0d2024d9;border-radius:10px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatLines b{color:#dfc395;margin-right:6px}#chatLines .mine b{color:#9ddcc8}
+#operate,#lesson{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:4px;border-radius:13px}
+#operate{bottom:21%;max-width:64vw;background:#0d2527ed}
+#operate #interact{color:#ffebbc;font-weight:600;overflow:hidden;letter-spacing:.04em}
+#interact span{max-width:32vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#operate .expand{background:#eef4ee1e;letter-spacing:2px;padding:9px 13px}
+#lesson{top:106px;font-size:13px;gap:6px;padding-left:17px}
+#lesson b{font-weight:400}
+#schoolHud #lesson button{color:#ffdfa2;font-weight:600;padding:8px}
+#schoolHud #lesson button:last-child{color:#ede9ddc4}
+#ui:has(#trailStatus:not([hidden])) :is(#operate,#lesson){display:none}
+#ui:has(#exteriorStops:not([hidden])) #socialDock{bottom:54px}
+#ui:has(#exteriorStops:not([hidden])) .presence{top:117px}
+#ui #trailStatus{bottom:94px}
+#ui #note{bottom:105px}
+#liveToast{position:fixed;top:max(13vh,78px);z-index:66;pointer-events:none;background:#102f2cf2;padding:13px 20px;border-radius:12px;box-shadow:0 2px 14px #0b282605;left:50%;transform:translateX(-50%);color:#ffefd6;max-width:86vw;width:max-content;line-height:1.5;text-align:center;border:1px solid #f9ffef42}
+#liveModal{position:fixed;inset:0;background:#091c2163;z-index:38;display:flex;align-items:center;justify-content:flex-end;padding:clamp(12px,3vh,30px) clamp(14px,3.5vw,58px)}
+#liveModal:is([data-page="login"],[data-page="register"],[data-page="edit"],[data-page="guestLook"]){justify-content:center;background:#081f23a6;backdrop-filter:blur(7px)}
+.phoneSheet{color:var(--ink);background:#f7f6ef;border:1px solid #fffbf6e3;box-shadow:0 24px 80px #061c1c60,0 0 0 5px #132f2a66;display:flex;flex-direction:column;width:min(408px,96vw);height:min(736px,100%);max-height:100%;overflow:hidden;border-radius:27px;line-height:1.52}
+.phoneSheet header{padding:14px 15px 14px 19px;border-bottom:1px solid var(--rule);gap:9px;flex-shrink:0;background:#faf9f3}
+.phoneSheet header h2{font:800 21px/1.4 var(--book);letter-spacing:.05em}
+.phoneSheet header .round{display:grid;place-items:center;font-size:14px;padding:0;width:35px;height:35px;border-radius:50%;background:#e7ebe2}
+.phoneSheet .phoneTime{margin-left:auto;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.phoneBody{display:flex;flex-direction:column;overflow:auto;flex:1;min-height:0;padding:20px 22px 24px;gap:13px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#65826a5e transparent}
+.phoneBody>*{flex-shrink:0}
+.phoneSheet p,.phoneSheet h3{margin:0}
+.phoneSheet h3{color:#163f34;font:800 19px/1.55 var(--book)}
+.phoneSheet button,.phoneSheet .tile{font-size:14px;letter-spacing:.015em;border-radius:11px}
+.phoneSheet button:hover,.phoneSheet .round:hover{background:#dce6d9}
+.phoneSheet button:focus-visible{outline-color:#bc7545}
+.phoneSheet button:disabled{cursor:wait;opacity:.5}
+.phoneSheet .row,.phoneSheet .tile,.student,.invPair{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phoneSheet .line{padding:7px 0 15px;border-bottom:1px solid var(--rule)}
+.phoneSheet .tile{width:100%;text-align:left;padding:12px;background:#e9ece2aa;gap:14px}
+.tile svg{flex:none;width:22px;height:22px;color:#275c50}
+.tile svg:last-child{margin-left:auto;width:16px;opacity:.65}
+.tile span,.student div,.phoneSheet .line div,.storySheet{min-width:0;overflow-wrap:anywhere}
+.tile b,.student b,.phoneSheet .line b,.phoneSheet small{display:block}
+.phoneSheet small,.phoneSheet .fine{font-size:12px;color:#596d64;line-height:1.75;font-weight:400}
+.phoneSheet .fine{font-size:13px}
+.phoneSheet a{color:var(--green);text-underline-offset:3px}
+.phoneSheet .wide{width:100%}
+.phoneSheet .major,.phoneSheet .soft,.phoneSheet .quiet{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:12px 16px;font-weight:600}
+.phoneSheet .major{background:#135342;color:#fff9e7;width:100%;letter-spacing:.08em;padding:14px}
+.phoneSheet .major:hover,#sendChat button:hover{background:#1b6b58}
+.phoneSheet .soft{background:#dce9dc;color:#165443}
+.phoneSheet .soft:hover{background:#c8decf}
+.phoneSheet .quiet{background:transparent;color:#506759;border:1px solid #183d3622}
+.phoneBody form{display:flex;flex-direction:column;gap:17px}
+.phoneBody label{display:block;font-size:13px;font-weight:600}
+.phoneBody :is(input,textarea,select){user-select:text;display:block;font:400 15px/1.55 inherit;font-family:inherit;font-size:15px;font-weight:400;line-height:1.55;color:var(--ink);border:1px solid #17382a29;background:#fffefa;margin:7px 0 0;border-radius:10px;padding:11px 13px;width:100%;outline:none;resize:vertical}
+.phoneBody :is(input,textarea,select):focus{box-shadow:0 0 0 3px #256b5122;border-color:#26654a8c}
+.phoneBody textarea{min-height:115px;max-height:38vh}
+.phoneBody .segments,.phoneBody .tools{display:flex;align-items:center;background:#e8ebe1;padding:4px;border-radius:12px;gap:4px}
+.phoneBody .segments button,.phoneBody .tools button{flex:1;padding:9px 2px;white-space:nowrap;font-size:13px;font-weight:500}
+.phoneBody .segments button[aria-pressed=true]{background:#fffdfa;color:#125144;box-shadow:0 2px 6px #193f3417;font-weight:700}
+.phoneBody .tools{background:none;padding:0;gap:6px}
+.phoneBody .tools button{background:#e4ebe1}
+.phoneBody .tools button:hover{background:#ccdccf}
+#liveModal:is([data-page="login"],[data-page="register"]) .phoneSheet{height:auto;width:min(410px,100%)}
+.authErr:empty{display:none}.authErr{color:#a33a26;font-size:13px}
+.phoneSheet .blank{display:flex;flex-direction:column;text-align:center;align-items:center;justify-content:center;gap:12px;padding:44px 14px}
+.blank svg{color:#769581;width:46px;height:46px;stroke-width:1.2}
+.blank b{font:800 19px var(--book)}
+#liveModal[data-page="home"] .phoneSheet{background:linear-gradient(155deg,#e3ebde 0,#f6f5eb 52%,#eff1e9)}
+.student{padding:6px 0;gap:12px}.student b{font-size:17px}.student div{flex:1}
+.student .soft{white-space:nowrap;font-size:12px}
+.seal{display:grid;flex:none;place-items:center;background:#175446;color:#f7deb0;border:1px solid #e9e2bd80;box-shadow:inset 0 0 0 3px #164c46,inset 0 0 0 4px #fbebc766;border-radius:50%;font:800 23px var(--book);width:51px;height:51px;overflow:hidden}
+.tile .seal{font-size:16px;width:36px;height:36px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:3px -5px 9px}
+.apps button{display:flex;align-items:center;flex-direction:column;gap:7px;padding:7px 0}
+.apps button span{position:relative;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:#245c51;color:#fff5d5;box-shadow:inset 0 0 0 1px #202c1a0b,0 5px 14px #0c40330d}
+.apps button span svg{width:24px;height:24px}
+.apps button:nth-child(3n+2) span{background:#ffedc9;color:#814725}
+.apps button:nth-child(3n) span{background:#d2e5df;color:#0e5955}
+.apps button:nth-child(5) span,.apps button:nth-child(9) span{background:#ab553b;color:#fff0cc}
+.apps button b{font-size:13px;font-weight:500}
+.apps button i{position:absolute;right:-5px;top:-3px;border:1px solid #f7f2e9;background:#b34023;color:#fff;min-width:18px;line-height:17px;font-size:11px;border-radius:20px;font-style:normal}
+
+.phoneSheet .idCard,.invitePlate{border-radius:17px;background:radial-gradient(ellipse 66% 139% at 100% 110%,#dcd39d3b,transparent),repeating-radial-gradient(ellipse 80% 104% at 118% -60%,transparent 0 8px,#ecf0c31c 8.5px 9px,transparent 10px 20px),linear-gradient(124deg,#0c413e,#257061);color:#fffbea;padding:21px;display:grid;gap:17px;overflow-wrap:anywhere}
+.idCard small,.idCard span,.phoneSheet .invitePlate small{color:#f9e8be;font-size:12px}
+.idCard b{font-size:18px}.idCard strong{font:700 26px system-ui;white-space:nowrap}
+.invitePlate strong{font:800 26px var(--book)}
+.phoneBody .entry,.storySheet{background:#fffdf8;text-align:left;display:grid;gap:11px;min-width:0;box-shadow:0 2px 4px #1026180a;border:1px solid #28473515;padding:17px;overflow-wrap:anywhere}
+.phoneBody .entry span,.pillLocation{font-size:12px;color:#7b5b36}
+.phoneBody .entry b{font:800 18px/1.5 var(--book)}
+.storySheet{padding:22px 18px;border-radius:4px;gap:19px}
+.storySheet h3{font-size:23px}
+.storySheet p{font:500 16px/2 var(--book);white-space:pre-wrap;user-select:text;background:repeating-linear-gradient(transparent 0 31px,#514b3621 31px 32px)}
+.storySheet footer{color:#676f65;font-size:12px;text-align:right}
+.inventory{display:grid;gap:13px;background:#fffdf8;padding:16px;border-radius:12px}
+.invPair span{margin-left:auto;font:500 13px system-ui}
+.chatTray{display:flex;flex-direction:column;min-height:0;height:100%;gap:16px}
+#conversation{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+#conversation .message{display:block;padding:10px 14px;background:#e5ece4;border-radius:5px 14px 14px 14px;max-width:87%;align-self:flex-start;font-size:12px;overflow-wrap:anywhere;flex:none}
+#conversation .mine{background:#fff0d1;align-self:flex-end;border-radius:14px 5px 14px 14px}
+#conversation time{margin-left:6px;font-size:11px;color:var(--muted)}
+#conversation span{display:block;font-size:15px;user-select:text;white-space:pre-wrap;margin-top:4px}
+.phoneBody #sendChat{flex-direction:row;gap:6px}
+#sendChat input{flex:1;min-width:0;margin:0}
+#sendChat button{background:var(--green);color:#fff}
+#liveModal:is([data-page=edit],[data-page=guestLook]) .phoneSheet{width:min(820px,100%);height:min(658px,98%)}
+#liveModal:is([data-page=edit],[data-page=guestLook]) .phoneBody{padding:16px}
+#wardrobe{flex:1;min-height:180px}
+.portraits{display:grid;grid-template-columns:45% 1fr;gap:21px;height:100%}
+.mirror{position:relative;background:radial-gradient(ellipse 44% 7% at 50% 94%,#16382d44,transparent),linear-gradient(154deg,#e7ede1,#abc4b3);border-radius:17px;overflow:hidden}
+.mirror canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.mirror canvas:active{cursor:grabbing}
+.mirror [data-zoom]{position:absolute;left:13px;top:13px;background:#ffffffbd;color:#174338;padding:8px 13px;border-radius:30px;font-size:12px}
+.mirror small{position:absolute;right:13px;bottom:9px;color:#2d4d40;font-size:11px;pointer-events:none}
+.selectLook{min-height:0;display:flex;flex-direction:column;gap:10px}
+.selectLook .options{overflow:auto;flex:1;scrollbar-width:thin}
+.selectLook .options>div{padding:8px 0 12px;border-bottom:1px solid var(--rule)}
+.selectLook .options>div>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.selectLook .options button{border:1px solid #183d3624;font-size:13px;padding:8px 11px;border-radius:9px}
+.selectLook .options button[aria-pressed=true]{background:#195746;color:#fffce8}
+.editSave .major{max-width:48%}
+@media(max-width:1070px){
+ #socialDock{bottom:14px;right:14px}
+ #chatNook{bottom:14px;left:14px}
+ #socialDock button{padding:10px}
+ #socialDock kbd,#chatNook kbd{display:none}
+ #ui nav button{padding:9px 8px}
+}
+@media(max-width:840px){
+ .presence{left:10px;top:128px}
+ #lesson{left:auto;right:10px;top:72px;transform:none}
+ #lesson b,#liveToast kbd{display:none}
+ #socialDock button{font-size:12px}
+ #socialDock button span{display:none}#socialDock button[data-do=home] span{display:inline}
+ #chatNook{max-width:36vw}
+ #chatNook #chatCall{font-size:11px;white-space:normal}
+ #chatNook button{padding:0 11px;font-size:12px}
+ .phoneSheet{border-radius:20px}
+ #ui .glass#note{max-width:76vw;bottom:96px}
+ #liveToast{top:26vh}
+}
+@media(pointer:coarse),(max-width:600px){
+ #ui .presence{top:126px;border-radius:11px}
+ #ui #touchHint{display:none}
+ #ui:has(#exteriorStops:not([hidden])) #socialDock,#socialDock{bottom:16px;right:12px}
+ #chatNook{bottom:15px;left:10px}
+ #chatNook #chatCall{display:block;max-width:86px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #chatLines{font-size:12px}
+ #touchWalk{bottom:95px!important}
+ #ui #actions{display:flex;right:13px;bottom:92px;position:absolute;gap:12px;flex-direction:column}
+ #ui #actions button{height:46px;width:46px;border:1px solid #fff5;border-radius:50%;justify-content:center;background:#153734b5;padding:0;color:#fffcf2}
+ #actions span{display:none}
+ #ui #operate{bottom:29%;max-width:83vw}
+ #ui #operate #interact span{max-width:42vw}
+ #exteriorCredit{bottom:79px!important;right:5px!important;pointer-events:none}
+ #ui:has(#exteriorStops:not([hidden])) #actions{bottom:123px}
+ #ui #trailStatus{bottom:78px;max-width:80vw}
+ #liveModal{padding:10px;justify-content:center}
+ .phoneSheet{width:min(425px,100%)}
+ #cover .topRight{gap:7px}
+ #cover .topRight button{font-size:11px;padding:7px 9px}
+ .phoneBody :is(input,select,textarea){font-size:16px}
+}
+@media(max-width:600px){
+ #cover .campusTag{font-size:12px;letter-spacing:.01em;gap:7px}
+ #cover .campusTag i{margin:0 5px}
+ #cover .topRight{gap:5px}
+ #cover .topRight #coverGraphics{letter-spacing:0;padding-inline:8px;white-space:nowrap}
+ #cover .topRight #accounts{max-width:calc(86vw - 235px);min-width:72px;letter-spacing:0;padding-inline:7px}
+ #cover .campusTag svg{width:22px}
+ #cover .campusTag{white-space:nowrap}
+ .phoneSheet header{padding:11px 14px}
+ .phoneBody{padding:16px;gap:11px}
+ .portraits{grid-template-columns:1fr;grid-template-rows:45% minmax(100px,1fr);gap:11px}
+ #liveModal:is([data-page=edit],[data-page=guestLook]) .phoneSheet{height:100%}
+ #liveModal:is([data-page=edit],[data-page=guestLook]) .phoneBody{padding:12px}
+ .apps button span{width:40px;height:40px}
+ #ui #exteriorCredit{display:none}
+ #ui #lesson{top:76px;font-size:11px;padding-left:2px}
+ #ui #lesson button{padding:6px}
+ .presence button{padding:6px;font-size:11px}
+ #location{max-width:49vw}
+ #liveToast{top:25vh;font-size:12px}
+}
+@media(max-width:385px){
+ #chatNook #chatCall,#ui #lesson{display:none}
+ #ui #location{max-width:70vw}
+ #accounts{font-size:11px}
+ .coverTop{left:5vw;right:5vw}
+}
+@media(max-height:540px){
+ #ui #lesson,#ui #tips,#ui .presence,#ui .shortcut span{display:none}
+ #ui #actions{flex-direction:row;bottom:76px}
+ #touchWalk{bottom:66px!important}
+ #ui #operate{bottom:30%}
+ #liveToast{top:25vh}
+}
+
+.deskPlan{padding:16px 14px 12px;border-radius:16px;border:1px solid #214a351a;background:#fffdf4;display:grid;gap:12px}
+.deskPlan .row b{font-size:14px}
+.deskPlan .frontboard{font-size:11px;text-align:center;background:#304e47;color:#fffbe9;width:61%;margin:auto;padding:2px;border-radius:3px;border-bottom:2px solid #d4b793}
+.desks{display:grid;grid-template-columns:repeat(8,1fr);gap:7px 4px}
+.phoneSheet .desks button{font-variant-numeric:tabular-nums;border-radius:6px;height:33px;font-size:13px;padding:0;opacity:1;box-shadow:inset 0 -3px #152d2317}
+.desks button:nth-child(2n+3){margin-left:4px}
+.desks button:nth-child(2n):not(:nth-child(8n)){margin-right:4px}
+.phoneSheet .desks button[disabled]{cursor:default}
+.desks .free{background:#b9dfcb;color:#164739;font-weight:bold}
+.phoneSheet .desks .free:hover,.phoneSheet .desks .mine{background:#135747;color:white}
+.phoneSheet .desks .far{background:#efefe9;color:#737970}
+.phoneSheet .desks .taken{background:#f8d9b6;color:#964624}
+.phoneSheet .desks .favorite{outline:2px solid #be8f2c;outline-offset:1px}
+.deskNote{text-align:center;font-size:12px;color:#4b6558}
+.deskNote i{display:inline-block;vertical-align:middle;background:#94cead;border-radius:3px;width:10px;height:10px;margin-right:6px}
+@media(max-width:375px){.deskPlan{padding:10px 7px}.desks{gap:6px 2px}}
+
+
+/* Let the landscape beside the phone remain visible when choosing the weather. */
+#liveModal[data-page=weather]{background:linear-gradient(90deg,transparent 20%,#071d2336);backdrop-filter:none}
+#liveModal[data-page=weather] .phoneBody{gap:10px}
+.phoneBody .skyOptions{display:grid;grid-template-columns:repeat(3,1fr)}
+.phoneSheet .row.skyEnd{display:grid;grid-template-columns:minmax(86px,1fr) 1.1fr 1fr;gap:5px}
+.phoneSheet .skyEnd button{padding:12px 3px;gap:4px;white-space:nowrap}
+.phoneSheet .skyEnd button:disabled{cursor:default}
+.phoneSheet .skyNow{gap:6px;padding:17px 18px}
+@media(max-width:365px){
+ #cover .campusTag{font-size:11px;gap:4px}
+ #cover .campusTag svg{display:none}
+ #cover .topRight #accounts{max-width:calc(88vw - 205px)}
+ .phoneSheet .skyEnd button{font-size:13px}
+}
+@media(max-width:315px){
+ #cover .topRight{flex-direction:column;align-items:flex-end}
+}

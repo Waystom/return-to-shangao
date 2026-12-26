@@ -8,3 +8,7 @@ node_modules/
 *.log
 *.pid
 *.zip
+
+docs/assets/world.bin
+qa/stills/
+*.tmp

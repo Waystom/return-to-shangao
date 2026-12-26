@@ -11,3 +11,7 @@
 !vendor/ws/
 !vendor/ws/**
 !THREE-LICENSE.txt
+
+!QR-LICENSE.txt
+
+docs/assets/world.bin

@@ -1,0 +1,130 @@
+import {byId} from '../../shared/fixtures.mjs'
+import {byCourt} from '../../shared/shot.mjs'
+import {act,esc,icon} from './icons.mjs'
+import {store} from './session.mjs'
+import {roomLabel} from './seats.mjs'
+
+const $=id=>document.getElementById(id)
+const activities={meet:'一起逛校园',room:'回教室',pair:'做同桌',board:'去黑板前',photo:'一起拍毕业照',court:'比一局投篮'}
+export function directCalls(api,s,ui,goTo){
+ const incoming=new Map(),outgoing=new Map()
+ let quiet=store.get('quietCalls',false)===true,awaiting=null
+ const send=data=>s.send({t:'call',...data})
+ const name=id=>s.players.get(id)?.name||'同学'
+ const others=()=>Array.from(s.players.values()).filter(p=>p.id!==s.id&&!s.blocked(p.id))
+ const signature=d=>d.room?roomLabel(d.room):d.court?byCourt.get(d.court)?.name:'来我身边'
+ const title=d=>activities[d.kind]||'同学邀约'
+ const who=kind=>'callTo-'+kind
+ const page=()=>ui.on()
+ function picker(kind){
+  return '<div data-call-list="'+kind+'" class="directCall"></div>'
+ }
+ function paintPickers(){
+  // Do not reset another student's selected name on unrelated game events.
+  for(const wrap of document.querySelectorAll('[data-call-list]')){
+   const kind=wrap.dataset.callList,current=wrap.querySelector('select')?.value
+   const omit=kind==='photo'?ui.life.photoLine():[]
+   const names=others().filter(p=>!omit.includes(p.id))
+   const waiting=Array.from(outgoing.values()).filter(p=>p.kind===kind)
+   const avail=names.filter(p=>!waiting.some(a=>a.to===p.id))
+   const options=avail.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===current?' selected':'')+'>'+esc(p.name)+'</option>').join('')
+   const select=avail.length?'<div><select aria-label="选择在线同学" id="'+who(kind)+'">'+options+'</select>'+act('sendCall','邀请在线同学','soft',kind)+'</div>':''
+   const called=waiting.map(p=>'<div class="callSent"><small>已邀请 '+esc(name(p.to))+'</small>'+act('endCall','撤回','quiet',p.id)+'</div>').join('')
+   wrap.hidden=!select&&!called
+   const next=select+called
+   if(wrap.dataset.body!==next){wrap.dataset.body=next;wrap.innerHTML=next}
+  }
+ }
+ function box(){
+  const received=Array.from(incoming.values()).reverse().map(d=>
+   '<div class="callRow"><div><b>'+esc(name(d.from))+' 约你'+title(d)+'</b><small>'+esc(signature(d))+'　·　<span data-call-left="'+d.id+'">'+left(d)+'</span></small></div>'+
+   act('endCall','忽略','quiet',d.id)+act('goCall','赴约','major',d.id)+'</div>').join('')
+  const sent=Array.from(outgoing.values()).map(d=>'<div class="callRow sent"><div>已邀请 '+esc(name(d.to))+' '+title(d)+'</div>'+act('endCall','撤回','quiet',d.id)+'</div>').join('')
+  return '<div class="callHead"><b>同学邀约'+(incoming.size?'　'+incoming.size:'')+'</b>'+
+   act('hushCalls',quiet?'恢复接收':'暂不接收','quiet')+'</div>'+received+sent+
+   (!received&&!sent?'<small>'+(quiet?'暂停接收中。设置保存在这台设备上。':'点一位同学，邀对方来身边。邀约保留两分钟。')+'</small>':'')
+ }
+ function inbox(){return '<div id="callsInbox">'+box()+'</div>'}
+ function meet(id){
+  if(!s.players.has(id)||s.blocked(id))return ''
+  const item=[...outgoing.values()].find(i=>i.to===id)
+  return item?act('endCall','撤回邀请','quiet wide',item.id):act('invitePeer',icon('share')+' 邀同学来身边','soft wide',id)
+ }
+ function left(d){return Math.max(0,Math.ceil((d.expire-performance.now())/1000))+' 秒'}
+ function tick(){
+  for(const label of document.querySelectorAll('[data-call-left]')){
+   const d=incoming.get(label.dataset.callLeft)
+   if(d)label.textContent=left(d)
+  }
+ }
+ function update(){
+  const panel=$('callsInbox')
+  if(panel)panel.innerHTML=box()
+  const badge=$('myCalls')
+  if(badge){
+   badge.hidden=!incoming.size
+   if(incoming.size)badge.innerHTML=icon('share')+'<span>'+incoming.size+' 条邀约</span>'
+  }
+  const peer=$('callPeer')
+  if(peer)peer.innerHTML=meet(peer.dataset.id)
+  paintPickers()
+ }
+ function action(k,v){
+  if(k==='sendCall'||k==='invitePeer'){
+   const to=k==='invitePeer'?v:$(who(v))?.value
+   if(to)send({op:'offer',kind:k==='invitePeer'?'meet':v,to})
+   else ui.notice('这位同学刚刚离开了')
+  }else if(k==='endCall')send({op:'clear',id:v})
+  else if(k==='hushCalls')send({op:'mode',quiet:!quiet})
+  else if(k==='goCall'&&incoming.has(v)){
+   if(ui.court.playing||ui.court.joining){ui.notice('结束手里的球局再赴约吧');return true}
+   if(send({op:'accept',id:v}))awaiting={id:v,until:performance.now()+12000}
+  }else return false
+  return true
+ }
+ function follow(m){
+  if(!awaiting||awaiting.id!==m.id||performance.now()>awaiting.until||!api.opened()||!s.ready||
+     (page()!=='roster'&&page()!=='buddies')||s.blocked(m.from)||!incoming.has(m.id))return
+  awaiting=null
+  if(m.kind==='meet')goTo(s.players.get(m.from)?.pose,true)
+  else if(m.kind==='court'){
+   const g=s.courts.get(m.court)
+   if(g?.kind!=='open'||g.serial!==m.serial)return ui.notice('球场上已经开局了')
+   ui.court.enter('join',m.court)
+  }else ui.life.enter(m.room,{seat:byId.get(m.seat),board:m.kind==='board',photo:m.kind==='photo'})
+ }
+ function event(m){
+  if(m.t==='welcome'||m.t==='offline'||m.t==='ended'){
+   incoming.clear();outgoing.clear();awaiting=null
+   if(m.t==='welcome'&&quiet)send({op:'mode',quiet})
+  }else if(m.t==='player'||m.t==='leave'||m.t==='account'){
+   for(const d of incoming.values())if(!s.players.has(d.from)||s.blocked(d.from))incoming.delete(d.id)
+   for(const d of outgoing.values())if(!s.players.has(d.to)||s.blocked(d.to))outgoing.delete(d.id)
+  }else if(m.t==='call'){
+   if(m.op==='mode'){
+    quiet=m.quiet;store.set('quietCalls',quiet)
+    ui.notice(quiet?'已暂停接收邀约':'可以接收同学的邀约了')
+   }
+   if(m.op==='offer'){
+    m.expire=performance.now()+m.ttl
+    if(m.to){
+     outgoing.set(m.id,m)
+     ui.notice('已邀请 '+name(m.to)+'，等同学回应')
+    }else if(!quiet&&!s.blocked(m.from)){
+     incoming.set(m.id,m)
+     if(api.opened()&&!ui.court.playing&&!page()&&!api.busy())ui.notice(name(m.from)+' 约你'+title(m)+'　·　点「邀约」查看',3800)
+    }
+   }
+   if(m.op==='accepted'){
+    if(m.from)follow(m)
+    else if(!ui.court.playing)ui.notice(name(m.to)+' 接受了邀请')
+   }
+   if(m.op==='clear'){
+    if(awaiting?.id===m.id){awaiting=null;ui.notice('这条邀请已经结束')}
+    incoming.delete(m.id);outgoing.delete(m.id)
+   }
+  }else return
+  update()
+ }
+ return {inbox,meet,picker,paintPickers,event,action,tick,abandon:()=>{awaiting=null}}
+}

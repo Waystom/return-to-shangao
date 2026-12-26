@@ -10,6 +10,8 @@ const help=`node server/admin.mjs reports             待处理的举报，最�
 node server/admin.mjs resolve 报告序号     标为已处理
 node server/admin.mjs posts 学生编号       此人写的公开故事
 node server/admin.mjs delete 故事编号      删除指定的公开故事
+node server/admin.mjs replies 学生编号     此人最近的 100 条公开接写
+node server/admin.mjs unreply 接写编号     删除指定的公开接写
 node server/admin.mjs ban 学生编号         停用账号，或中止访客的本次会话
 node server/admin.mjs unban 学生编号       恢复账号
 node server/admin.mjs backup 本地文件名    在线备份到新文件`
@@ -34,6 +36,7 @@ async function run() {
       return
     }
     identifier(target)
+    if(cmd==='replies')return log(db.q("SELECT id,story,text,at FROM responses WHERE owner=? ORDER BY at DESC LIMIT 100").all(target))
     if(cmd==='posts')return log(db.q("SELECT id,title,text,at FROM stories WHERE owner=? AND visibility='public' ORDER BY at DESC").all(target))
     db.atomic(()=>{
       if(cmd==='ban'||cmd==='unban'){
@@ -46,6 +49,10 @@ async function run() {
       } else if(cmd==='delete'){
         requireThat(db.q("DELETE FROM stories WHERE visibility='public' AND id=?").run(target).changes===1,'未找到公开故事')
         announce(db,'delete',target)
+      } else if(cmd==='unreply') {
+        const row=db.q('DELETE FROM responses WHERE id=? RETURNING story').get(target)
+        requireThat(row,'未找到接写')
+        announce(db,'unreply',row.story)
       } else if(cmd==='resolve') {
         requireThat(db.q('UPDATE reports SET resolved=1 WHERE id=?').run(target).changes===1,'未找到报告')
       } else throw Error(help)

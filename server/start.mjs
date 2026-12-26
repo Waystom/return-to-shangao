@@ -2,10 +2,11 @@ import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer, WebSocket } from 'ws'
 import { Store, dbPath } from './store.mjs'
+import {FindTables} from './find.mjs'
 import { Campus } from './campus.mjs'
 import { Weather } from './weather.mjs'
 import { authenticate } from './auth.mjs'
-import { RequestError,isObject,requireThat,name } from './validate.mjs'
+import { RequestError,isObject,requireThat,name,identifier } from './validate.mjs'
 import { guards, Fault, json, limiter, serve } from './http.mjs'
 
 function reportError(error){
@@ -15,7 +16,7 @@ function reportError(error){
 function connect(ws,campus,limits,capacity,addr,closing) {
   const messages=limiter(68,1000)
   const waiting=setTimeout(()=>ws.close(1008,'login timeout'),22000)
-  let person=null,authenticating=false,dead=false,congested=0
+  let person=null,finder=null,authenticating=false,dead=false,congested=0
   ws.alive=true
   const close=()=>{dead=true;ws.close(1000)}
   // Never queue an unlimited series of obsolete positions. Full state can
@@ -46,7 +47,7 @@ function connect(ws,campus,limits,capacity,addr,closing) {
     clearTimeout(waiting)
     dead=true
     if(!closing()) {
-      try {campus.leave(person)} catch(err){reportError(err)}
+      try {if(finder)campus.find.leave(finder);campus.leave(person)} catch(err){reportError(err)}
     }
   }
   ws.on('pong',()=>{ws.alive=true})
@@ -63,12 +64,40 @@ function connect(ws,campus,limits,capacity,addr,closing) {
       try {message=JSON.parse(data.toString())} catch {}
       requireThat(isObject(message) && typeof message.t==='string' && /^[a-z]{1,20}$/.test(message.t),'提交格式有误')
       request=message.t
-      if(request==='read' && typeof message.id==='string' && message.id.length<=64)readId=message.id
+      if((request==='read'||request==='thread') && typeof message.id==='string' && message.id.length<=64)readId=message.id
       if(person) {
         campus.handle(person,message)
         return
       }
       requireThat(!authenticating,'正在登录，请稍候')
+      if(finder)return campus.find.handle(finder,message)
+      if(request==='find'){
+        finder=campus.find.join(message,send,addr)
+        clearTimeout(waiting)
+        return
+      }
+      if(request==='preview'){
+        // A shared story can be read before loading the 3-D world. Never
+        // admit this connection as a student or disclose ids or coordinates.
+        if(!limits.preview(addr))return retry(request,'查看次数较多，稍等一下')
+        authenticating=true
+        try{
+          const id=identifier(message.id)
+          const auth=message.token===undefined?{t:'guest'}:{t:'resume',token:message.token}
+          const finish=await authenticate(campus.db,auth)
+          if(dead||closing())return
+          const student=finish()
+          const [story]=campus.db.stories(student.id,'',false,id)
+          if(story?.visibility==='public'){
+            const {at,title,text,name,pose}=story
+            send({t:'preview',article:{at,title,text,name,place:pose.place}})
+          }else send({t:'preview',gone:true})
+        }catch(err){
+          if(!(err instanceof RequestError))reportError(err)
+          send({t:'error',request:'preview',message:'暂时无法打开来信'})
+        }finally{clearTimeout(waiting);authenticating=false;close()}
+        return
+      }
       // A rush of resumed sessions must not consume the password verification budget.
       const full=()=>retry(request,'校园已满员（'+capacity+' 人），请稍后再来',8)
       if(campus.people.size>=capacity && (request==='register'||request==='guest')) return full()
@@ -87,7 +116,7 @@ function connect(ws,campus,limits,capacity,addr,closing) {
         }
         const student=finish()
         if(campus.people.size>=capacity && !campus.people.has(student.id)) return full()
-        person=campus.enter(student,{send,raw,close,busy},message.storyIndex===true)
+        person=campus.enter(student,{send,raw,close,busy},message.storyIndex===true,message.poseFormat)
         clearTimeout(waiting)
       } finally {
         authenticating=false
@@ -101,7 +130,7 @@ function connect(ws,campus,limits,capacity,addr,closing) {
 }
 
 export async function start({
-  host=process.env.HOST || '127.0.0.1',port=Number(process.env.PORT ?? '3122'),
+  host=process.env.HOST || '127.0.0.1',port=Number(process.env.PORT ?? '3123'),
   capacity=Number(process.env.MAX_PLAYERS || '64'),
   path=dbPath(),origin=process.env.PUBLIC_ORIGIN||'',weatherEnabled=process.env.WEATHER!=='off'
 }={}) {
@@ -109,7 +138,9 @@ export async function start({
   const db=new Store(path)
   const weather=new Weather(db,weatherEnabled,w=>campus.broadcast({t:'weather',weather:w}))
   const campus=new Campus(db,weather)
+  campus.find=new FindTables(capacity)
   const limits={
+    preview:limiter(Math.max(60,capacity*2),60000),
     auth:limiter(40,60000),
     guest:limiter(Math.max(40,capacity),60000),
     resume:limiter(Math.max(64,2*capacity),30000)
@@ -125,7 +156,7 @@ export async function start({
     try {
       const route=req.url.split('?')[0]
       if(route==='/health' && (req.method==='GET' || req.method==='HEAD')) {
-        json(res,stopping?503:200,{ok:!stopping,online:campus.people.size,capacity,now:Date.now()})
+        json(res,stopping?503:200,{ok:!stopping,online:campus.people.size,capacity,quiz:campus.find.count,edition:123,now:Date.now()})
         return
       }
       access.guard(req)
@@ -168,7 +199,7 @@ export async function start({
   }
   const timers=[
     interval(()=>campus.tick(),100),
-    interval(()=>campus.maintain(),5000),
+    interval(()=>{campus.maintain();campus.find.tick()},5000),
     interval(()=>{
       for(const ws of wss.clients){
         if(ws.readyState!==WebSocket.OPEN || !ws.alive) ws.terminate()
@@ -199,7 +230,7 @@ export async function start({
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try {
     const live=await start()
-    console.log('重返善高 122 · 约球 · 多人校园已就绪')
+    console.log('重返善高 123 · 回班 · 多人校园已就绪')
     for(const address of live.addresses) console.log(address)
     if(process.env.PUBLIC_ORIGIN)console.log(process.env.PUBLIC_ORIGIN)
     process.once('SIGTERM',live.stop)

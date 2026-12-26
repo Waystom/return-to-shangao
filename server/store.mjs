@@ -43,6 +43,12 @@ export class Store {
       );
       CREATE INDEX IF NOT EXISTS story_owner ON stories(owner,at);
       CREATE INDEX IF NOT EXISTS story_open ON stories(visibility,at);
+      CREATE TABLE IF NOT EXISTS responses (
+        id TEXT PRIMARY KEY, story TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+        owner TEXT NOT NULL REFERENCES students(id), text TEXT NOT NULL, at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS response_story ON responses(story,at);
+      CREATE INDEX IF NOT EXISTS response_author ON responses(owner,at);
       CREATE TABLE IF NOT EXISTS ties (
         sender TEXT NOT NULL REFERENCES students(id), recipient TEXT NOT NULL REFERENCES students(id),
         accepted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (sender,recipient)

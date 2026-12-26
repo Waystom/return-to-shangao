@@ -1,0 +1,76 @@
+# 123 · 校园同步协议
+All coordinates old campus x east, y north, z FOOT height (=eye-1.64 when walking), yaw radians 0 north, positive east, pitch positive up. u=up is current floor index, ground=0 (sometimes fractional, 0..10), zone string 'campus' or 'street'. JSON. IDs of players and stories always strings. All time numeric unix ms.
+Node server/start.mjs serve docs/ only + WS /live same origin (validate Origin if present, default HOST=127.0.0.1 PORT=3123; env DATA_DIR). Persistent client bearer tokens via first WS message/local storage, no account credentials in URL. Names unique case insensitive, 1–16 visible chars after trim, password 8–96 chars, scrypt async. Single live session per account. No NPC. Authenticated all players are students. API also supports guests with unique server-assigned name or suffix (temporary), can walk, interact and chat, no writing public stories or using friend system until registered.
+C->S messages:
+{t:'register',name,password,look} OR {t:'login',name,password} OR {t:'resume',token} OR {t:'guest',look,nick?}.
+look is flat object with <=16 fields, key lowercase ASCII letters <=16, each integer 0..23.
+{t:'logout'} invalidate token. {t:'look',look} save.
+{t:'move',pose} 10Hz max from client plus immediate transitions. pose={x,y,z,u,yaw,pitch,zone,action,place} place <=48 chars (display only). action idle/walk/run/jump/crouch/wave/sit; pose.z includes jump height, feet remains floor for crouch/sit. Allow jump to guide points and district. Persist last safe position for login. New players spawn (.3,-97,.07, yaw0, pitch.12, u0,campus). Friends can go to friend's position on client.
+{t:'chat',text} 180 chars local range 32m, mute in UI. {t:'friend',op:'add'|'accept'|'remove',id} remove also declines/cancels.
+{t:'story',title,text,visibility:'public'|'private',pose} title 1..40 text 1..1500. Use real live pose. {t:'delete',id} own story.
+{t:'favorite',id} remember the current occupied seat, or clear the preference with an empty string. Registered users only.
+{t:'use',id,on} id fixture id; on boolean = closed for door (default false), OFF for light (default false), running for fan (default false), seated for seat (default false). Authoritative proximity 3.2 m XY and 1.6 Z, only one person per seat, seat released on disconnect or moving away, on=false release. Any new arrival should see current state.
+{t:'buy',item} shop anywhere via campus card. {t:'hold',item} '' for put away. {t:'consume',item} remove food/drink, {t:'give',item,id} pass to nearby player (<=5m). {t:'drop',item} place in world, {t:'pickup',id}. drops public to registered or guest subject to server limits. No money transfer. items: water 2, tea 4, bread 5, book 6. Start 50 & daily allowance +50 by Beijing day at login/rollover. Guest currency abuse prevent e.g. disallow gifting or dropping by guests. Prices server authoritative.
+Server messages (all t keys):
+{t:'error',message,request} request original t string. {t:'bye',message} stop reconnect on replaced session.
+{t:'welcome',id,token,guest:boolean,players:[player,...],stories:[story,...],hoops:[game,...],weather,account,fixtures,drops:[drop,...]} token string empty guest. Include self in players. {t:'player',player} upsert on online or profile/held change. player={id,name,look,pose,held,guest:boolean}. {t:'leave',id}. {t:'poses',poses:[{id,...pose},...]} changed players only, excluding self. Adaptive cadence as described below.
+{t:'chat',id,name,text,at}. {t:'account',account} replace, on change. account={balance,bag:{water:0,...},held,favorite,blocked:[{id,name}],friends:[{id,name,status:'in'|'out'|'friend'}]}.
+{t:'story',story} story={id,owner,name,title,text,visibility,pose,at}. {t:'delete',id}
+{t:'fixture',id,value} fixtures is object keyed by id; value for seat playerId string, other flags boolean. false=restored to default.
+{t:'drop',drop} drop={id,item,pose,owner}, {t:'pickup',id} remove.
+{t:'weather',weather} weather={now,at,temp,code,wind,sunrise,sunset,source} (now current server ms, at observation ms, temp degrees C, code WMO number, wind km/h, sunrise & sunset ms, source 'open-meteo' or 'fallback', handle fallback no fabricated values).
+Fixtures shared module shared/fixtures.mjs exports const fixtures (array of {id:string,kind:'door'|'seat'|'light'|'fan',label:string,x,y,z,u,yaw}); x,y usable point on fixture; seat x,y exact sit feet location under body, yaw actual seated look, z FLOOR height for all fixtures. export const byId=new Map(fixtures.map(f=>[f.id,f])). No node or browser imports.
+Classroom module src/live/classroom.mjs export function createClassroom({T,scene,meta,THINGS}) returning {set(id,value),blocks(x,y,u),update(dt,pose,day,hidden)}; dt sec, pose above, day preset 0/1/2, hidden boolean (air etc).
+
+## 121 additions
+
+### Campus capacity and position updates
+
+- HTTP GET `/health` returns `{ok, online, capacity, now}`. A transient auth error can include `retryable:true` and a server-suggested `retryAfter` in seconds. Keep the resume credential and jitter reconnects. Replacing an already connected identity does not occupy another place.
+- `poses` is a set of changed peers, never a full roster. Keep earlier poses for absent peers. Use `leave` to remove players. Near peers get up to 10 Hz, secondary nearby players 5 Hz or 2 Hz, far players 1 Hz. The server can coalesce intermediate poses when buffers fill. Other events have independent delivery.
+- Add `storyIndex:true` to register, login, guest or resume to omit the body from initial and unblocked stories. A record without `text` is an index entry. Request `{t:'read',id}` for an individual story. Handle `{t:'reading',story}` only for a still visible ID, or a normal read error. Remove cached stories on deletion and clear the index on fresh welcome. The visibility check runs for every read. New publications still use `story`.
+
+### Court play
+
+- Court IDs are stable keys from `shared/courts.mjs`. The game simulates the same launch on both ends with `shared/shot.mjs`. A visitor may play. A player can be in only one game. Watching is local to the client and consumes no slot.
+- `welcome.hoops` is a snapshot. Later `{t:'hoop',id,game,now}` broadcasts replace one court state or remove it when game is null. All server times are Unix milliseconds. Keep the offset to server time local. Do not interpolate the player's release with stale walk updates.
+- Game fields are `id, serial, kind, ids, scores, results, turn, i, seq, charge, shot, until, votes, reason`. Kinds are solo, open, duel and done. The participant at index turn shoots from spot i. The game state is reset on a new serial. The turn changes on a new seq. A shot result of −1 denotes a timeout.
+- Client controls use `{t:'hoop',id,op,serial,seq}`. Start solo or open at an available hoop. Join an open court using join with its current serial. Players must stand on the court's level within 12 m of the rim, and stand within 0.48 m of the active spot for charge, cancel and shoot. Shoot adds the client's elapsed `ms`, clamped by the server to its own observed hold duration ±115 ms. Send no score, angle, path, or client clock. The server sends `shot:{at,k,points,made,label}`, with release time at, strength k and the net crossing time made in seconds from release, or zero for a miss. Render the hit locally at the crossing. The next state carries the cumulative score.
+- Switch a lone participant between practice and challenge. A duel has three pairs of shots with a 25 s clock per player, up to two additional three-point pairs on a tie. Each player sends again to rematch, reversing the first shooter. Leave and connection loss release the player. If the opponent departs, practice is available. Idle solo and open courts expire after 120 s, and the postgame expires after 40 s or 28 s for one remaining player. Courts are in memory only.
+
+
+## 122 additions
+
+- A guest may set an optional nick of 1–8 visible characters. Display names have the 访客· prefix and an optional numeric suffix to distinguish simultaneous guests. Empty or omitted nick requests an automatically generated suffix. No guest credential is persisted.
+- Send hoop op invite on an unused court, or with the current serial to convert your solo game. The public game becomes kind open with private true. Only the host receives {t:'courtkey',id,serial,key}. The key is held outside the shared game and has 24 random bytes in base64url. Pass it in the URL fragment #court=ID&game=SERIAL&pass=KEY. Consume and remove that fragment on arrival. Keep keys out of telemetry.
+- The first eligible join with matching serial and key wins the place. This reserves entry by possession of a link, not by identity. Observers can still watch. Invitation TTL is 480 seconds, including warmup throws. Join clears the key and practice scores, creates a fresh serial and starts the duel. Practice, leave, expiry, disconnect and blocking invalidate outstanding invitations. Public open without private retains its two minute timer.
+- Replay is local to each client. Cache a single shot and the final result until the player leaves the result screen. PNG export does not cause network writes.
+
+## 123 additions
+
+All commands below are JSON objects with t and op unless stated otherwise. Identifiers are opaque. Rooms use building-floor-room, for example 3-1-2. The room list is in shared/rooms.mjs. A link points at a place. Holding a room URL confers no privileges.
+
+### Login and movement
+
+- GET /health adds edition and quiz. The second is the number of live puzzle sessions. The first is currently 123.
+- Add poseFormat:1 alongside storyIndex:true on the authentication request. The server replies with welcome.poseStream.slots. Map slot numbers to player IDs for this connection only. Apply player and leave events in WebSocket order. Other operations remain JSON. Clients sending no poseFormat receive JSON positions.
+- Each binary batch starts with bytes 83, 71, version 1 and a one-byte count. Each record starts with slot and flags. Bits 0–2 encode idle, walk, run, jump, crouch, wave or sit. Bit 3 marks the street. Bit 4 announces a new UTF-8 place. Bits 5–7 hold floor 0–6 or sentinel 7. The next 18 bytes hold signed little-endian x, y, z, yaw as int32 and pitch as int16, all scaled by 1000. Floor 7 is followed by the exact floor as float64. A new place is prefixed with its one-byte length. Use shared/pose-stream.mjs for full validation and slot resets.
+
+### Classroom, drawings and pictures
+
+- chalk watch {room}, unwatch {room}, list. Only people standing or sitting in the room can watch. A sync replaces the board revision v, lines and current round. Only apply changes to the subscribed room and revision. A state updates the game. The campus activity list contains no answers or strokes.
+- chalk line {room,v,n,c,size,xy,more?} uses alternating local x,y coordinates. Up to 48 points per message. See shared/rooms.mjs for the dimensions and palette. Use label on the free board with a single point. undo and erase affect the sender's own marks. The free board holds up to 170 strokes and 9600 points. It expires after 5 minutes without occupants.
+- Game commands are new, join, quit, play, pick, pass, guess and close. Between 2 and 8 participants. Only the artist sees choices and the selected answer during play. Each player takes one turn. A round uses a separate board. Returning to the free board restores prior work.
+- photo watch, join {pose}, pose {pose}, scene {where}, snap, cancel, out and close within a room. Opening the lobby does not opt in. The first willing participant hosts. A shot contains the venue, time and a list of appearances and poses only for participants. Every shutter release clears participation. State lives in memory only.
+
+### Stories and invitations
+
+- The server accepts an optional story pose.moment with time (-1 to 2) and sky (live, clear, mist, rain, pour or snow). The server determines seated state. Reading in place is a local camera change. Old stories can omit moment.
+- Before login, send {t:'preview',id,token?} on a new socket. This one-shot request can only return a public article with at,title,text,name,place or an unavailable response. It never allocates a player.
+- thread open {id} subscribes to one public story. reply {id,text} and remove {id,response} require a registered account. close {id} unsubscribes. The service returns items for this viewer only, writable and an optional acknowledgement. Limit 240 characters, 5 replies per author, 48 per story. Deleting a story also deletes its replies.
+- call offer {to,kind} lets the server derive the current destination. A call is valid for up to 120 seconds. Use clear {id} to decline or withdraw, accept {id} as its recipient and mode {quiet} to stop incoming requests. The sender's private court key is never included. A short-lived permission is bound to the invited player's connection.
+
+### Five-photo challenge
+
+- Open a separate /live socket. Send {t:'find',op:'join',code,key?} with a 16-character lowercase hexadecimal table code. The welcome includes your own reconnect key. Never append this key to the invitation link. Other players see a colour slot, online state, progress and total.
+- Use find hint {round}, pin {round,x,y} or ping. Rounds start at zero. Score and order are server-validated. Clients see only their own markers. The daily challenge uses the local date in Beijing and requires no connection to a table. Both paths use the same mapping and scoring from shared/find.mjs.

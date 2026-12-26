@@ -1,0 +1,129 @@
+// All codes are made in this tab. Nothing is sent to a third-party QR endpoint.
+import qrcode from 'qrcode-generator'
+import {inspectPicture} from './keep.mjs'
+import {saveImage} from './slate.mjs'
+import {icon} from './icons.mjs'
+import {roomLabel} from './seats.mjs'
+import {when} from './session.mjs'
+const green='#123f38',rust='#9f4026',ivory='#fbf7e9'
+const stock={school:'02d1',room:'69',floor:'76d1',night:'29d2',hall:'83d1',bridge:'74',hoops:'15'}
+const scene=k=>'assets/photos/'+stock[k]+'.jpg'
+const canvas=(x,y)=>Object.assign(document.createElement('canvas'),{width:x,height:y})
+const serif='"STSong","Source Han Serif CN","Noto Serif CJK SC",serif'
+const local=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+export function invitationCode(url){
+ const link=new URL(url)
+ if(link.origin!==location.origin||link.username||link.password||url.length>430||!link.hash)throw Error('Invalid invitation')
+ const qr=qrcode(0,'M')
+ qr.addData(link.href,'Byte');qr.make()
+ const n=qr.getModuleCount(),size=n+8,scale=10
+ const out=canvas(size*scale,size*scale),g=out.getContext('2d')
+ g.fillStyle='white';g.fillRect(0,0,out.width,out.height)
+ g.fillStyle='#102622'
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  if(qr.isDark(y,x))g.fillRect((x+4)*scale,(y+4)*scale,scale,scale)
+ }
+ return out
+}
+function details(url,story){
+ const args=new URLSearchParams(new URL(url).hash.slice(1))
+ const id=args.get('room'),seat=Number(args.get('seat'))
+ if(args.has('play'))return {scene:'school',kind:'课间活动单',title:'下课了，回班吗？',where:'做同桌　/　猜画　/　投篮　/　拍毕业照',ref:'2025　·　校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
+ if(story){
+  const name=story.pose.place
+  const scene=/桥|砖桥港/.test(name)?'bridge':/教室|号楼/.test(name)?'room':/篮球|操场/.test(name)?'hoops':'school'
+  return {scene,kind:'校园故事',title:story.title,where:name,tag:'来 信',small:'扫码先读，进校一起接写',ref:when(story.at).slice(0,10).replaceAll('-','.')}
+ }
+ if(id){
+  const where=roomLabel(id),ref=id.replace(/-/g,'  /  ')
+  if(seat)return {scene:'room',kind:'同桌邀请',title:'还做同桌吗？',where:where+'　/　第 '+(Math.floor((seat-1)/8)+1)+' 排 '+((seat-1)%8+1)+' 座',ref,tag:'同 桌',small:'扫码回班，座位先到先坐'}
+  if(args.get('photo'))return {scene:'school',kind:'毕业合影',title:'人齐了，拍张合影。',where,ref,tag:'留 影',small:'扫码回班，选个动作一起拍'}
+  if(args.get('board'))return {scene:'room',kind:'你画我猜',title:'来黑板前，画一局。',where,ref,tag:'课 间',small:'扫码回班，等你来开局'}
+  return {scene:'floor',kind:'回班邀请',title:'下课别急着走。',where,ref,tag:'回 班',small:'扫码进教室，和同学坐一会儿'}
+ }
+ return {scene:'school',kind:'同学邀约',title:'我们在善高见。',where:'嘉善高级中学　/　北校区',ref:'初夏',tag:'再 会',small:'我在线时，扫码来我身边'}
+}
+function lettering(g,text,y,width){
+ let size=78
+ const len=t=>g.measureText(t).width
+ const fit=()=>{g.font='bold '+size+'px '+serif}
+ fit()
+ while(size>42&&len(text)>width){size-=2;fit()}
+ if(len(text)<=width)g.fillText(text,59,y,width)
+ else{
+  const chars=Array.from(text)
+  let n=0
+  while(n<chars.length&&len(chars.slice(0,n+1).join(''))<=width)n++
+  g.fillText(chars.slice(0,n).join(''),59,y-32,width)
+  g.fillText(chars.slice(n).join(''),59,y+38,width)
+ }
+}
+function print(canvas,qr,picture,d){
+ const g=canvas.getContext('2d')
+ g.fillStyle=ivory;g.fillRect(0,0,1080,1400)
+ g.textBaseline='middle'
+ g.fillStyle=green;g.font='bold 42px '+serif
+ g.fillText('重返善高',55,68)
+ g.font='27px sans-serif';g.fillStyle='#617268';g.fillText('嘉善高级中学　·　北校区',280,69)
+ g.textAlign='right';g.fillStyle=rust;g.font='bold 29px '+serif;g.fillText(d.kind,1024,69);g.textAlign='left'
+ if(picture)g.drawImage(picture,54,129,972,547)
+ else{
+  g.fillStyle=green;g.fillRect(54,129,972,547)
+  g.font='bold 107px '+serif;g.fillStyle=ivory;g.fillText('下课以后',138,335);g.fillText('一起回善高。',260,500)
+ }
+ g.fillStyle=green;lettering(g,d.title,797,950)
+ g.font='500 36px sans-serif';g.fillStyle='#546758';g.fillText(d.where,60,912,958)
+ g.strokeStyle='#abb7a7';g.lineWidth=2;g.setLineDash([9,8]);g.beginPath();g.moveTo(54,984);g.lineTo(1026,984);g.stroke();g.setLineDash([])
+ g.save();g.translate(191,1114);g.rotate(-.081)
+ g.strokeStyle=g.fillStyle=rust;g.lineWidth=4;g.strokeRect(-124,-62,248,124);g.lineWidth=1.8;g.strokeRect(-115,-53,230,106)
+ g.font='bold 52px '+serif;g.textAlign='center';g.fillText(d.tag,0,0)
+ g.restore()
+ g.fillStyle=green;g.font='bold 39px '+serif;g.fillText(d.small,58,1250,590)
+ g.fillStyle='#527065';g.font='27px monospace';g.fillText(d.ref,57,1328)
+ g.font='22px sans-serif';g.textAlign='right';g.fillText(local()?'本机测试链接':location.hostname,636,1328,340);g.textAlign='left'
+ const n=qr.width/10,step=Math.max(1,Math.floor(346/n)),w=step*n
+ g.imageSmoothingEnabled=false;g.drawImage(qr,Math.round(857-w/2),Math.round(1190-w/2),w,w)
+ g.imageSmoothingEnabled=true
+}
+export function invitationCard(url,story){
+ const d=details(url,story),qr=invitationCode(url)
+ const el=document.createElement('dialog'),touch=matchMedia('(pointer:coarse)').matches
+ el.className='phoneSheet';el.id='sendCard';el.setAttribute('aria-label',d.kind)
+ document.body.append(el)
+ el.innerHTML='<header><h2>'+d.kind+'</h2><button class="round" aria-label="关闭卡片" data-card="close">'+icon('x')+'</button></header>'+
+  '<div class="cardSample"></div><div class="shareFoot"><p class="fine">'+(local()?'这是本机测试地址。跨设备请用公网或局域网地址进校。':'可直接扫码，或保存后发给同学。')+'</p>'+
+  '<div class="storyActions"><button data-card="switch" class="soft">换张风景</button><button data-card="save" class="major">保存邀请卡</button></div></div>'
+ const paper=canvas(1080,1400)
+ paper.setAttribute('aria-label','带有二维码的校园邀请卡')
+ el.querySelector('.cardSample').appendChild(paper)
+ const scenes=[...new Set([d.scene,'school','room','night','hall'])]
+ let i=0,turn=0
+ function paint(){
+  const token=++turn,img=new Image(),btn=el.querySelector('[data-card=save]')
+  btn.disabled=true
+  if(turn===1)print(paper,qr,null,d)
+  const finish=()=>{
+   if(!el.isConnected||token!==turn)return
+   turn++
+   if(img.naturalWidth)print(paper,qr,img,d)
+   inspectPicture(paper,d.kind,'请只把邀请卡交给想邀请的同学。')
+   btn.disabled=false
+  }
+  img.onload=finish;img.onerror=finish;img.src=scene(scenes[i])
+  setTimeout(finish,8500)
+ }
+ function close(){if(el.open)el.close();el.remove()}
+ el.addEventListener('cancel',close)
+ el.onclick=e=>{
+  const k=e.target.closest('[data-card]')?.dataset.card
+  if(k==='close'||e.target===el)close()
+  if(k==='switch'){i=(i+1)%scenes.length;paint()}
+  if(k==='save'){
+   saveImage(paper,d.kind,()=>{})
+   el.querySelector('.fine').textContent=touch?'可点邀请卡看大图并长按保存。':'已生成图片，请在下载中查看。'
+  }
+ }
+ el.showModal()
+ paint()
+ return close
+}

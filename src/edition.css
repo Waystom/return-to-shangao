@@ -1,0 +1,266 @@
+/* The atlas uses the same building frame as the Blender orthographic camera. */
+:root{--paper:#f6f3e9;--ink:#183d36;--green:#164e44;--muted:#64716a;--rule:#1f46351c;--book:"Noto Serif CJK SC","Source Han Serif SC","STSong","Songti SC","SimSun",serif}
+button,a{-webkit-tap-highlight-color:transparent}
+#sheet{position:fixed;inset:0;margin:auto;width:min(1100px,calc(100% - 76px),calc(72vh + 545px));height:min(86vh,870px);padding:0;overflow:hidden;background:var(--paper);border-radius:18px;color:var(--ink);box-shadow:0 15px 65px #05191556,0 0 0 200vmax #051b1c83;display:flex;flex-direction:column;z-index:5;line-height:1.45}
+#ui:has(#sheet:not([hidden])) :is(#location,#tips,#note,nav,#aim){visibility:hidden}
+#sheet:has(#info:not([hidden])){width:min(616px,94vw)}
+#sheet header{height:64px;flex:none;font-size:11.5px;color:var(--muted);letter-spacing:.12em;border-bottom:1px solid var(--rule);padding:0 20px 0 25px;justify-content:flex-start;gap:20px}
+#sheetname{font-size:22px;font-family:var(--book);line-height:1.4;color:var(--ink);font-weight:800}
+#sheet #close{margin-left:auto;display:grid;place-items:center;background:#e5e9dd;color:var(--ink);width:32px;height:32px;border-radius:50%;font:23px Arial;padding:0 0 2px}
+#sheet #close:hover,#mapReset:hover{background:#d2dbcf}
+#guide{flex:1;min-height:0;display:grid;grid-template-columns:minmax(328px,1fr) minmax(455px,1.03fr);padding:16px;gap:23px}
+.mapPlate{border-radius:10px;display:flex;position:relative;overflow:hidden;min-width:0;min-height:0;box-shadow:0 0 0 1px #1f3a291a;isolation:isolate}
+#plan{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;min-height:0;max-height:none;object-fit:fill;background:#e2e6db;margin:0}
+.northMark,.mapTools,#mapHint,#meter{position:absolute;pointer-events:none;color:#193c37}
+.northMark{right:12px;top:12px;width:36px;height:36px;background:#fffdefeb;box-shadow:0 2px 10px #17211b28;border-radius:50%;transform:rotate(-11.55deg);display:flex;flex-direction:column;align-items:center}
+.northMark span{font:bold 9px/14px system-ui}.northMark i{height:16px;width:12px;background:linear-gradient(90deg,#a65038 50%,#773622 50%);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+.mapTools{display:grid;border-radius:8px;background:#fffdf3ee;right:12px;bottom:53px;box-shadow:0 2px 10px #17211b31;overflow:hidden}
+.mapTools button{font:19px Arial;border-radius:0;width:34px;height:33px;padding:0;display:grid;place-items:center;border-bottom:1px solid #14291b1c}
+.mapTools button:hover{background:#becfbd}
+#mapHint{font-size:12px;color:#fff8e5;background:#122e2bec;max-width:calc(100% - 112px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;bottom:12px;left:12px;border-radius:6px;padding:7px 10px}
+#meter{white-space:nowrap;font:11px/1.25 Arial,sans-serif;right:17px;bottom:14px;color:white;border-bottom:2px solid white;text-align:center;filter:drop-shadow(0 0 2px #102720);height:17px;min-width:29px;max-width:96px}
+#meter:before,#meter:after{content:"";position:absolute;width:1px;height:6px;background:currentColor;bottom:-2px}
+#meter:before{left:0}#meter:after{right:0}
+.chooser,#directory{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.chooser{padding:2px 7px 0 0}
+.modeChoice{display:flex;gap:5px;align-items:center;border-radius:9px;background:#e6e8dd;padding:4px;flex:none}
+.modeChoice button{flex:1;border-radius:6px;font-size:14px;letter-spacing:.12em;font-weight:600;padding:9px 0}
+.modeChoice button[aria-selected=true]{background:var(--green);color:var(--paper);box-shadow:0 2px 5px #1d342a20}
+#zoneFilters{display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start;margin:0 0 13px}
+#zoneFilters button{padding:6px 11px;border:1px solid var(--rule);font-size:12px;border-radius:20px;color:var(--green);white-space:nowrap;background:#fbfaf478}
+#zoneFilters button:hover{background:#e1e8dd}
+#zoneFilters button[aria-pressed=true]{background:#d7e6d9;border-color:#34685753;font-weight:600}
+.findPlace{display:flex;gap:10px;align-items:center;background:#fffcf6;border-radius:8px;border:1px solid var(--rule);height:42px;padding:0 13px;flex:none;margin:13px 0 12px}
+.findPlace:focus-within{border-color:#287b66aa;box-shadow:0 0 0 2px #38795d10}
+.findPlace svg{color:#4d695f}
+#placeQuery{font:14px inherit;font-family:inherit;font-size:14px;border:none;color:#142f2b;background:transparent;min-width:0;flex:1;outline:0}
+#placeQuery::placeholder{color:#777e6f}#hitCount{font:12px ui-monospace,monospace;color:#607567}
+#stops,#routeList,#info{scrollbar-width:thin;scrollbar-color:#a1b5a3 transparent}
+#stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;flex:1;overflow:auto;min-height:0;align-content:start;margin:0;padding-right:4px;border-top:1px solid #183d3627}
+#stops button,#routeList button{display:flex;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--rule);line-height:1.5;border-radius:0;min-height:43px;font-size:13.5px;padding:9px 5px;gap:9px}
+#stops button:hover,#stops button:focus-visible,#routeList button:hover,#routeList button.tracing{background:#dfe9dc;border-radius:5px;color:#123d30}
+#stops em{font:500 11.5px ui-monospace,"SFMono-Regular",Consolas,monospace;color:#7f553a;letter-spacing:.02em;margin:0}
+#stops sup{font-size:9px;color:#955330;margin-left:1px}
+#stops small,#routeList small{font-size:11px;margin-left:auto;flex:none;line-height:1.25;color:#5e7368}
+#sheet #whereText{display:block;font-size:12px;color:#627269;padding:11px 0 1px;flex:none}
+#routeList{display:flex;flex:1;min-height:0;flex-direction:column;margin-top:10px;overflow:auto;padding:0 5px 0 0}
+#routeList button{padding:10px 8px 10px 4px;font-size:14px;flex:none}
+#routeList .pathArrow{width:25px;height:25px;background:#dce5d8;border-radius:50%;display:grid;place-items:center;font-family:Arial;font-size:16px;flex:none}
+#routeList .tracing .pathArrow{background:var(--green);color:var(--paper)}
+#routeList kbd{font:11px system-ui;margin-left:10px;border:1px solid #17393138;color:var(--muted)}
+#emptyHits{margin:auto;padding:20px 0;color:var(--muted)}#clearHits{text-decoration:underline}
+#info{min-height:0;overflow:auto;padding:19px 28px 36px}
+#sheet #info p,#sheet #info small{line-height:1.85;font-size:14px;color:#465f57}
+#sheet #info a{color:#255e4d;text-underline-offset:3px}
+#sheet #info h3{font:700 18px var(--book);color:var(--ink);margin:28px 0 8px}
+.gear{display:flex;align-items:center;gap:12px}
+#graphics,#home{font-size:13px;border:1px solid #17413540;color:#144b3d;background:#e2e9dc;border-radius:7px;padding:8px 14px}
+#home{background:none;margin-left:auto}
+#graphics:hover,#home:hover{background:#cdddcf}
+.keyguide{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;align-items:center;font-size:13px}
+.keyguide kbd{justify-self:start;font:12px system-ui;background:#fffdf7;color:#345049;border:1px solid #83908163;padding:4px 6px;border-bottom-width:2px}
+#trailStatus{display:flex;align-items:center;justify-content:center;position:absolute;bottom:23px;left:50%;transform:translateX(-50%);padding:6px 7px 6px 18px;gap:13px;white-space:nowrap;font-size:13px;max-width:94%}
+#trailTitle{text-overflow:ellipsis;overflow:hidden}
+#trailProgress{appearance:none;accent-color:#e3c288;width:100px;height:4px;border:none;border-radius:8px;overflow:hidden;background:#fff3}
+#trailProgress::-webkit-progress-bar{background:#ffffff20}#trailProgress::-webkit-progress-value{background:#ffd393}
+#trailStatus button{padding:7px 12px;background:#ffffff15;color:#fcf7e9;font-size:12px}
+#trailStatus button:hover{background:#ffffff39}
+#trailStatus #trailExit{background:#faebca;color:#1b4539}
+#distLeft{font:12px ui-monospace,monospace;color:#e2cea4}
+#ui:has(#trailStatus:not([hidden])) :is(#tips,#touchHint){display:none}
+#aim{opacity:.56}
+@media(max-width:1120px){#sheet{width:94vw}#guide{gap:15px;grid-template-columns:minmax(285px,.89fr) minmax(417px,1.2fr)}#stops button{font-size:12.5px;gap:6px}#zoneFilters button{padding:5px 9px}}
+@media(max-width:930px) and (min-width:781px){nav button{padding:10px 9px;font-size:12px}nav button svg,#compass{display:none}#location{padding:9px 12px}#loc{font-size:14px}}
+@media(max-width:806px){#sheet{width:96vw;height:93dvh}#sheet header{height:49px;padding:0 12px 0 17px}#sheetname{font-size:18px}#guide{gap:11px;padding:11px;grid-template-columns:minmax(242px,1fr) minmax(350px,1.25fr)}.chooser{padding-right:0}#stops{column-gap:2px}#stops button{padding:7px 3px;font-size:12px}}
+@media(max-width:680px) and (orientation:portrait){
+ #sheet{width:96vw;height:96dvh;border-radius:15px}#sheet header{gap:10px;height:44px}
+ #guide{grid-template-columns:100%;grid-template-rows:32% minmax(0,1fr);padding:9px;gap:10px}
+ .modeChoice{padding:3px}.modeChoice button{padding:7px 0;font-size:13px}
+ .findPlace{margin:7px 0;min-height:33px;height:35px}#placeQuery{font-size:16px}
+ #zoneFilters{overflow:auto;flex-wrap:nowrap;scrollbar-width:none;flex-shrink:0;margin:0 0 6px}
+ #zoneFilters button{height:29px;font-size:12px;padding:4px 9px}
+ #stops button{font-size:12px;gap:6px;padding:6px 3px;min-height:40px}#stops em{font-size:11px}
+ #stops small{display:none}#mapHint{font-size:11px;bottom:7px;left:8px;padding:6px 8px}
+ .mapTools{right:7px;bottom:31px}.mapTools button{height:28px;width:29px;font-size:17px}
+ .northMark{top:8px;left:9px}
+ #sheet #whereText{font-size:11px;padding:5px 0 0}
+ #trailStatus{bottom:max(139px,calc(17vh + 20px));padding:5px 5px 5px 11px;gap:6px;font-size:11px}
+ #trailProgress{display:none}#trailStatus button{padding:6px 8px}
+ #info{padding:15px 16px 25px}#note{bottom:205px;font-size:12px;width:max-content}
+}
+@media(max-height:580px) and (orientation:landscape){#sheet{height:96dvh}#sheet header{height:40px}#guide{padding:8px;grid-template-columns:minmax(217px,.9fr) minmax(260px,1.3fr);gap:10px}.modeChoice button{padding:4px 0;font-size:12px}#zoneFilters{flex-wrap:nowrap;flex-shrink:0;overflow:auto;scrollbar-width:none;margin-bottom:5px}.findPlace{margin:5px 0;height:34px}#sheet #whereText{font-size:11px;padding:3px 0}#trailProgress{display:none}#trailStatus{max-width:65%;font-size:11px}}
+@media(max-width:840px){nav button{white-space:nowrap}nav{max-width:96vw;overflow:auto;scrollbar-width:none}}
+@media(max-width:720px){#location{top:67px;left:10px}#ui:not(:has(#exteriorStops:not([hidden]))) nav{right:auto;left:50%;transform:translateX(-50%);width:max-content}#loc{font-size:12.5px}#location small{font-size:9px}}
+@media(max-height:480px){#tips{display:none}}
+
+/* A single frame of the pond at dusk, photographed in the model. */
+#cover{background-size:cover;background-position:50% 44%;isolation:isolate}
+#cover::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#081b2647,transparent 24%,transparent 68%,#05191847);z-index:-1}
+.coverTop,.foot{left:6.6vw;right:6.6vw;display:flex;align-items:center;justify-content:space-between;position:absolute}
+.coverTop{top:max(26px,5.2vh)}
+.campusTag{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500;color:#fffbec;letter-spacing:.18em}
+.campusTag i{height:12px;width:1px;background:#efe4be77;display:inline-block;margin:0 10px;vertical-align:middle}
+.campusTag svg{color:#ffe3a6}
+#coverGraphics{border-radius:24px;background:#10272964;backdrop-filter:blur(12px);border-color:#fff8d459;color:#fff6dd;font-size:12px;padding:8px 15px;letter-spacing:.09em}
+#coverGraphics:hover{background:#081f216b;border-color:#fff8d4d8}
+#coverGraphics[aria-pressed=true]{color:#193333;background:#fcf1d6da}
+#cover main{margin-left:7.5vw;padding-bottom:0}
+.eyebrow{font-family:var(--book);letter-spacing:.28em;font-size:clamp(14px,1.16vw,18px);color:#fce2ae;gap:16px}
+.eyebrow:before{width:42px}
+#cover h1{line-height:1;margin:clamp(18px,3.5vh,38px) 0 clamp(19px,3.8vh,43px) -8px;width:clamp(377px,37.1vw,698px);color:#fff9e8}
+#cover h1 svg{display:block;width:100%;filter:drop-shadow(0 2px 4px #0713122b)}
+#cover main p{font:500 clamp(17px,1.34vw,24px)/1.82 var(--book);letter-spacing:.165em;color:#fffbed;margin-bottom:clamp(30px,7.4vh,72px)}
+.entrances{display:flex;align-items:center;gap:19px}
+#start{color:#113c36;font-size:16px;border-radius:28px;min-width:183px;background:#fcf1d6;box-shadow:0 4px 26px #051a1b25}
+#start:hover{background:white}
+#prefoto{background:#0b241f50;backdrop-filter:blur(12px);border:1px solid #fff9e558;border-radius:28px;color:#fff8ea;padding:15px 21px;margin-left:0;font-size:14px;gap:11px;display:flex;align-items:center}
+#prefoto:hover{background:#5c716c91}
+#intro{font:13px/1.5 "Noto Sans CJK SC","Microsoft Yahei",sans-serif;color:#eae9dcde;letter-spacing:.075em;margin:22px 0 0 2px}
+.foot{bottom:max(24px,5vh);letter-spacing:.1em;color:#fff9e2e6}
+.foot #join{font-size:13px;text-decoration:none;border-bottom:1px solid #f9edcb66;color:#fff5d8;margin:0;padding:4px 0}
+.foot #join:hover{border-color:#fff6dc}
+.foot span{text-shadow:0 1px 5px #030e16}
+#viewer{background:#0d1d1f;gap:0}
+#viewer header{gap:20px;height:56px;flex:none;padding:0 3.5vw}
+#viewer #gridpic{margin-left:auto;padding:6px 13px;letter-spacing:.055em;font:13px inherit;font-size:13px;font-family:inherit;color:#fff3d7;background:#ffffff16;border-radius:7px}
+#viewer #gridpic:hover{background:#ffffff32}
+#viewer i{font-style:normal;color:#eceddf}
+#photoArea{position:relative;flex:1;min-height:0;width:100%}
+#photo{width:100%;height:100%;cursor:pointer;touch-action:pan-y;object-fit:contain}
+#viewer header span{font-size:14px}
+#bar{padding:0 3.5vw;min-height:94px;height:auto;flex:none}
+#bar b{font:13px ui-monospace,Consolas,monospace;color:#f1d496;white-space:nowrap;letter-spacing:.08em}
+#caption{flex:1;margin-left:12px}
+#photoName{letter-spacing:.095em;font:600 17px/1.7 var(--book);color:#fff9e6}
+#photoStory{font-size:12px;line-height:1.65;color:#ddded1}
+#bar #visitpic{padding:9px 18px;background:#faebc6}
+#bar :is(#backpic,#nextpic){font:20px Arial;height:38px;aspect-ratio:1;padding:0}
+#viewer.overview #bar{display:none}
+#contactSheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,40vw),1fr));max-height:100%;overflow:auto;gap:16px;padding:0 3vw 4vh;scrollbar-width:thin;scrollbar-color:#99ac9d #0f2223}
+#contactSheet button{padding:6px;text-align:left;letter-spacing:.035em}
+#contactSheet button[aria-current=true]{background:#f5dbae24}
+#contactSheet img{display:block;aspect-ratio:16/9;object-fit:cover;width:100%;margin-bottom:6px;border-radius:6px}
+#contactSheet span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding:4px}
+@media(max-width:790px){
+ #cover h1{width:min(76vw,426px)}
+ #cover main p{font-size:16px}
+ .foot span{display:none}
+ .campusTag{font-size:13px}
+ #bar{padding:8px 3vw 15px;flex-wrap:wrap;gap:10px;justify-content:flex-start}
+ #bar b{display:none}#bar #sourcepic{margin-right:auto}#bar #visitpic{min-width:81px}
+ #caption{flex-basis:100%;margin:0}#photoName{font-size:15px}
+ #viewer header span{font-size:12px;letter-spacing:.1em}
+ #contactSheet{gap:6px}#contactSheet span{font-size:12px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #cover{--tint:linear-gradient(180deg,#04162221,transparent 32%,#081c1e0d 41%,#061818a6 92%);background-position:50% 50%;align-items:flex-end}
+ #cover::before{background:linear-gradient(180deg,#0a1f30a8,transparent 27%,#081f1e4d 46%,#0b2222e5 86%,#0b2222f2)}
+ #cover main{margin:0 7vw max(16vh,96px)}
+ #cover h1{margin:19px 0 17px -3px;width:min(79vw,426px)}
+ .campusTag{font-size:11px;gap:8px;letter-spacing:.06em}
+ .campusTag svg{width:24px}
+ .campusTag i{margin:0 4px}
+ .eyebrow{font-size:13px}
+ .entrances{gap:10px}
+ #cover main p{font-size:15px;margin-bottom:31px}
+ #coverGraphics{font-size:11px;padding:6px 8px}
+ #start{min-width:142px;font-size:14px;padding:13px 17px}
+ #prefoto{font-size:13px;padding:12px 16px;gap:8px}
+ #intro{font-size:12px}
+ #viewer header{gap:8px}
+}
+@media(max-height:590px) and (orientation:landscape){
+ #cover{align-items:center}
+ #cover main{padding-top:4vh;margin-left:7vw}
+ #cover h1{width:min(43vw,60vh);margin:14px 0 10px 0}
+ #cover main p{font-size:14px;margin:0 0 19px}
+ #cover .eyebrow,#intro{display:none}
+ #cover .foot{display:flex;bottom:14px}
+ .coverTop{top:12px}
+ .campusTag{font-size:12px}
+ .campusTag svg{width:24px}
+ #start{min-width:137px;font-size:13px;padding:11px 16px}
+ #prefoto{font-size:12px;padding:10px 14px}
+ #viewer header{height:40px}#bar{min-height:58px;padding:6px 14px;flex-wrap:nowrap;gap:7px}
+ #caption{margin:0;flex-basis:auto}#photoName{font-size:13px}#photoStory{font-size:11px}
+}
+
+
+#sheet #fromMap{font:500 13px/1.3 "Noto Sans CJK SC","Microsoft YaHei",sans-serif;margin-left:auto;padding:8px 13px;background:#e1e7db;color:var(--ink);border-radius:24px}
+#sheet #fromMap:hover{background:#d0d9cb}
+#sheet:has(#info:not([hidden])) #fromMap{display:none}
+#sheet:has(#guide:not([hidden])) #close{margin-left:0}
+#overlook{position:fixed;inset:0;pointer-events:none;font:13px/1.45 "Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+#overlook .glass{position:absolute;pointer-events:auto}
+.airHead{top:20px;left:21px;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 18px}
+.airHead span{font:600 16px var(--book);letter-spacing:.08em;padding-right:12px}
+.airHead #airExit,#airStops [aria-pressed=true]{background:#f4e6c8;color:#183c35}
+.airLook{right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:4px}
+.airLook button{width:42px;height:42px;font-size:21px;padding:0}
+.airLook #airReset{font-size:12px}
+.airFoot{bottom:17px;left:50%;transform:translateX(-50%);padding:7px}
+#airStops{display:flex;gap:3px;white-space:nowrap}
+#airStops button{padding:8px 12px}
+.airTip{text-align:center;font-size:11.5px;letter-spacing:.052em;color:#e3e4d8;margin:8px 0 3px}
+#airIndex{display:none;padding:7px 5px;border:0;font:inherit;color:#f4f1e6;background:#335044;border-radius:7px}
+@media(max-width:1000px){#airIndex{display:block}.airFoot,.airHead span{display:none}.airHead{padding:5px;top:10px;left:10px}.airHead button{padding:9px 12px}#ui:not(:has(#exteriorStops:not([hidden]))) nav button{padding:9px 7px}nav svg{display:none}#location{left:12px;padding:10px;gap:7px}}
+@media(max-width:830px){#ui:not(:has(#exteriorStops:not([hidden]))) #location{left:9px;top:69px}#ui:not(:has(#exteriorStops:not([hidden]))) nav{right:auto;left:50%;top:10px;transform:translateX(-50%);width:max-content}}
+@media(max-width:540px){#ui:not(:has(#exteriorStops:not([hidden]))) nav button{padding:10px 5px;font-size:11px}#ui nav #aerial{display:none}#sheet #fromMap{font-size:11px;padding:6px 11px}#overlook .airLook{right:10px}}
+@media(max-width:379px){#ui nav #districtOpen{display:none}}
+
+
+#airNorth{position:absolute;right:21px;top:20px;height:47px;width:47px;border-radius:50%;background:#102824be;box-shadow:inset 0 0 0 1px #fbedd452,0 4px 14px #06181941;display:flex;flex-direction:column;align-items:center}
+#airNorth i{font:700 11px/19px var(--book)}
+#airSlice{color:#ffebc6;border:1px solid #f6e6cd45}
+#airSlice[aria-pressed=true]{background:#fff2dc2e}
+.airStudy{top:20px;right:88px;min-width:282px;padding:11px 15px 12px}
+.storyHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:10px}
+.storyHeader span{color:#d5e0d9;font-size:11px}
+.storyHeader b{font:700 16px var(--book)}
+#airStudy button{padding:7px 10px;font-size:12px;flex:1;white-space:nowrap;border-radius:6px}
+#cutFloors,#cutStops{display:flex;align-items:center;gap:4px}
+#cutFloors button{background:#ffffff16}
+#cutFloors [aria-pressed=true]{background:#f7e4bc;color:#152a22}
+#cutStops button{font-size:11.5px;padding:7px 6px}
+#cutStops [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px;color:#f8e3bd}
+#airStudy #airEnter{display:block;width:100%;border-radius:6px;margin-top:5px;background:#325d52}
+#airStudy #airEnter:hover{background:#3c7868}
+@media(min-width:1001px){#overlook:has(#airStudy:not([hidden])) .airFoot{padding:3px 18px}#overlook:has(#airStudy:not([hidden])) #airStops{display:none}#overlook:has(#airStudy:not([hidden])) .airTip{margin:7px 0}}
+@media(max-width:1000px){.airStudy{left:11px;top:auto;right:auto;bottom:10px;min-width:242px}#airNorth{top:12px;right:10px;width:40px;height:40px}#airNorth i{line-height:16px}#airStudy button{font-size:11.5px;padding:6px 7px}}
+@media(max-width:556px){#overlook #airIndex{max-width:81px;font-size:12px}#overlook .airHead{gap:2px;padding:3px}#overlook .airHead button{padding:7px;font-size:12px}#airNorth{top:68px}.airStudy{padding:8px 11px;min-width:210px}#cutStops button{font-size:11px;padding:5px 4px}}
+@media(max-height:483px) and (orientation:landscape){.airStudy{transform-origin:left bottom;transform:scale(.83)}}
+
+
+#passages{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.studyActions{display:flex;gap:5px;margin-top:4px}
+#airStudy #airEnter{width:auto;flex:2;margin:0}
+#airStudy #cutTrace{background:#ffffff19}
+#airStudy #cutTrace[aria-pressed=true]{color:#ffe4ad;background:#85512c}
+#airStudy #cutTrace[aria-pressed=true]::before{content:"✓ ";font-family:system-ui}
+#airNorth i{display:block}
+@media(max-width:420px){#airStudy #cutFloors,#airStudy #cutStops{gap:1px}}
+
+
+#cutStops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:5px 0}
+#cutStops button{white-space:nowrap;padding:6px 4px}
+#cutStops button:nth-child(7){grid-column:span 2;background:#ffffff0d}
+#cutStops button:nth-child(7)::before{content:'三号楼 · '}
+#cutStops button:hover{background:#ffffff1c}
+@media(max-width:500px){#cutStops button{padding:5px 3px}#airStudy{min-width:224px;max-width:calc(100vw - 22px)}}
+
+/* At portrait widths the title and the overhead control must share one row. */
+#sheetname,#sheet #fromMap,#sheet #close{white-space:nowrap;flex:none}
+@media (max-width:590px) {
+ #sheet header .mast{display:none}
+ #sheet #whereText{line-height:1.4}
+ #sheet #fromMap{margin-left:auto;padding-inline:12px}
+ #sheet #close{width:30px;height:30px}
+ #zoneFilters{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ #zoneFilters::-webkit-scrollbar{height:0}
+ #stops button span{line-height:1.45}
+}
+@media (max-width:355px){
+ #sheet header{padding-inline:10px;gap:7px}
+ #sheetname{font-size:16px}
+ #stops button{font-size:11.5px}
+}

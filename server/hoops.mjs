@@ -11,6 +11,16 @@ const shotEnd=shot=>shot.at+Math.max(2350,Math.ceil(shot.made*1000)+620)
 export class Hoops{
  // Only public fields belong in the objects shared by snapshot() and emit().
  #keys=new WeakMap()
+ #accepted=new WeakMap()
+ admit(host,peer,serial){
+  const g=this.active(host.id)
+  requireThat(g?.kind==='open'&&g.serial===serial&&g.ids[0]===host.id&&!opposing(host,peer)&&this.now()<g.until,'邀请已结束')
+  this.#accepted.set(peer,{g,serial,until:this.now()+10000})
+ }
+ #acceptedHere(peer,g){
+  const entry=this.#accepted.get(peer)
+  return entry?.g===g&&entry.serial===g.serial&&this.now()<entry.until
+ }
  constructor(campus,clock=Date.now){
   this.campus=campus;this.now=clock
   this.live=new Map();this.serial=0
@@ -71,10 +81,11 @@ export class Hoops{
    requireThat(!p.seat&&p.pose.zone==='campus'&&c.u===p.pose.u&&dist(p.pose,c)<12,'请先到篮筐旁')
    if(m.op==='join'){
     requireThat(g?.kind==='open'&&g.serial===m.serial&&now<g.until,'这一局已经有人加入或已结束')
-    if(g.private)requireThat(this.#validKey(g,m.key),'请使用发起人分享的专属约球链接')
+    if(g.private)requireThat(this.#validKey(g,m.key)||(!m.key&&this.#acceptedHere(p,g)),'请使用发起人分享的专属约球链接')
     else requireThat(!m.key,'这条专属约球链接已失效')
     const rival=this.campus.people.get(g.ids[0])
     requireThat(rival&&!opposing(p,rival),'无法加入这一局')
+    this.#accepted.delete(p)
     g.ids.push(p.id)
     this.reset(g,'duel')
    }else{

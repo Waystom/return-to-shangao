@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+export async function echoes({login,open,close,db}){
+ const token=randomUUID()
+ const join=name=>login({t:'register',name,password:token,storyIndex:true})
+ const author=await join('写故事的学生'),b=await join('第二位同学'),c=await join('第三位同学'),visitor=await login({t:'guest',storyIndex:true})
+ const post=async(visibility)=>{
+  author.send({t:'story',title:'旧时的走廊',text:'下课了。',visibility})
+  return (await author.receive('story')).story.id
+ }
+ const id=await post('public'),secret=await post('private'),elsewhere=await post('public')
+ const send=(p,op,data={})=>p.send({t:'thread',id,op,...data})
+ const receive=p=>p.receive('thread')
+ const denied=async(p,op,data)=>{
+  send(p,op,data)
+  const err=await p.receive('error')
+  assert.equal(err.request,'thread')
+  assert.equal(err.id,data?.id||id)
+  assert.ok(err.message&&!err.items&&!err.story&&!err.text)
+  return err.message
+ }
+ const hidden=await denied(visitor,'open',{id:secret})
+ assert.equal(await denied(author,'open',{id:secret}),hidden)
+ assert.equal(await denied(b,'open',{id:randomUUID()}),hidden)
+ await denied(b,'reply',{text:'未打开'})
+ for(const p of [author,b,visitor]){
+  send(p,'open')
+  const m=await receive(p)
+  assert.deepEqual(m.items,[])
+  assert.equal(m.writable,p!==visitor)
+ }
+ await denied(visitor,'reply',{text:'不该写入的访客留言'})
+ for(const text of ['\n　','\u200b','字'.repeat(241)])await denied(b,'reply',{text})
+ const words='  当时我也在。\n <script>  '
+ send(b,'reply',{text:words,owner:author.hello.id})
+ const [m]=await Promise.all([b,visitor,author].map(receive))
+ const response=m.items[0].id
+ assert.equal(m.items[0].owner,b.hello.id)
+ assert.equal(m.items[0].text,words.trim())
+ assert.equal(m.ack,'reply')
+ await denied(b,'reply',{text:words})
+ await denied(visitor,'remove',{response})
+ send(c,'open',{id:elsewhere})
+ assert.deepEqual((await receive(c)).items,[])
+ await denied(c,'remove',{id:elsewhere,response})
+ send(c,'open')
+ assert.equal((await receive(c)).items.length,1)
+ await denied(c,'remove',{response})
+ await c.block(b.hello.id,true)
+ assert.deepEqual((await receive(c)).items,[])
+ assert.equal((await receive(b)).items.length,1)
+ send(c,'reply',{text:'当时我也在！'})
+ const mine=(await receive(c)).items[0].id
+ assert.equal((await receive(b)).items.length,1)
+ assert.equal((await receive(author)).items.length,2)
+ assert.equal((await receive(visitor)).items.length,2)
+ send(c,'remove',{response:mine})
+ assert.equal((await receive(c)).items.length,0)
+ for(const p of [b,author,visitor])assert.equal((await receive(p)).items.length,1)
+ await author.block(b.hello.id,true)
+ assert.equal((await receive(author)).items.length,0)
+ assert.equal((await receive(b)).writable,false)
+ await denied(b,'reply',{text:'不能写'})
+ await author.block(b.hello.id,false)
+ assert.equal((await receive(author)).items.length,1)
+ assert.equal((await receive(b)).writable,true)
+ send(author,'remove',{response})
+ for(const p of [b,c,visitor,author])assert.equal((await receive(p)).items.length,0)
+ send(visitor,'close')
+ send(b,'reply',{text:'操场边的晚霞'})
+ assert.equal((await receive(b)).items.length,1)
+ assert.equal((await receive(author)).items.length,1)
+ send(visitor,'open',{id:elsewhere})
+ assert.deepEqual((await receive(visitor)).items,[])
+ const key=author.hello.token
+ await close();await open()
+ const a=await login({t:'resume',token:key,storyIndex:true})
+ assert.ok(!JSON.stringify(a.hello).includes('操场边的晚霞'))
+ send(a,'open')
+ assert.equal((await receive(a)).items[0].text,'操场边的晚霞')
+ a.send({t:'delete',id})
+ await a.receive('delete')
+ assert.equal(db().q('SELECT count(*) AS n FROM responses WHERE story=?').get(id).n,0)
+ assert.equal(await denied(a,'open'),hidden)
+ a.send({t:'delete',id:elsewhere})
+ await a.receive('delete')
+ console.log('✓ Replies · real sockets, private stories, guest read only, blocks, permissions, isolated subscriptions, restart, cascade')
+}

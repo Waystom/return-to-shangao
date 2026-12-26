@@ -1,0 +1,75 @@
+<section id="sheet" hidden aria-labelledby="sheetname">
+ <header>
+  <h2 id="sheetname">校园导览</h2><div class="mast">嘉善高级中学 &nbsp; / &nbsp; 北校区</div>
+  <button id="fromMap" title="鸟瞰校园 · O">鸟瞰校园 ↗</button>
+  <button id="close" type="button" aria-label="关闭" title="关闭 · Esc">×</button>
+ </header>
+ <div id="guide">
+  <div class="mapPlate">
+   <canvas id="plan" width="400" height="588" aria-label="北校区模型俯视图。点建筑名跳转，拖动平移，滚轮缩放。也可以用地点列表选择。"></canvas>
+   <div class="northMark" aria-label="北向"><span>北</span><i></i></div>
+   <div id="meter"></div>
+   <div class="mapTools">
+    <button id="mapPlus" aria-label="放大">＋</button><button id="mapMinus" aria-label="缩小">−</button>
+    <button id="mapHere" title="看我在哪" aria-label="显示我的位置"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.5"/><path d="M10 0v4m0 12v4M0 10h4m12 0h4"/></svg></button>
+    <button id="mapReset" title="总图" aria-label="缩放到整个校园"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg></button>
+   </div>
+   <div id="mapHint">北校区 · 模型俯视</div>
+  </div>
+  <div class="chooser">
+   <div class="modeChoice" role="tablist"><button id="mapPlaces" role="tab" aria-selected="true" aria-controls="directory">选地点</button><button id="mapRoutes" role="tab" aria-selected="false" aria-controls="routeList">跟着走</button></div>
+   <div id="directory">
+    <div class="findPlace">
+     <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5.5 5.5"/></svg>
+     <input id="placeQuery" type="search" spellcheck="false" autocomplete="off" placeholder="找地点或编号，例如「后排」" aria-label="搜索校园地点或编号">
+     <span id="hitCount" role="status"></span>
+    </div>
+    <div id="zoneFilters" aria-label="区域"></div>
+    <div id="stops"></div>
+    <div id="emptyHits" hidden>没找到这个地点。<button id="clearHits">看全部</button></div>
+   </div>
+   <div id="routeList" role="tabpanel" hidden></div>
+   <small id="whereText">选择地点即可前往。带 ＊ 的地点含明显推测。</small>
+  </div>
+ </div>
+ <div id="info" hidden>
+  <div class="gear"><button class="profile" id="graphics" type="button" aria-pressed="false">画质 · 细节</button><button id="home">返回封面 ↗</button></div>
+  <p>画面卡顿时，点「画质」切换到流畅模式。选择保存在这台设备上。进校前就选流畅，下次能少下载约 5 MB 的光影数据。</p>
+  <h3>下课以后，和谁一起玩？</h3>
+  <p>点「回到教室」，选楼栋、楼层和教室，坐下后可以把旁边的座位发给同桌。两个人坐在同一对课桌前，就能拍同桌照。班级座位页也能组织毕业合影，想拍的人各自点入镜。</p>
+  <p>点「黑板」一起写字、画画，2 至 8 名同学还能轮流玩你画我猜。楼下的「课间投篮」可以一个人练习，也能发链接约一位朋友比三球。进校前点「看图找校园」，可以猜猜五张照片分别是在哪拍的。</p>
+  <p>按 Y 写故事，选一句话、一个地点，配上你记得的光照和天气。访客可在当前页试写。大家读公开故事时能点「在现场读」，读完还可以接写。按 T 切换自己的天气，按 H 隐藏界面。</p>
+  <h3>第一次来，可以这样走</h3>
+  <p>按 Tab 打开校园通，在「邀请」中复制会合链接。在「设置」中可打开环境音。去三号楼后按 X 选座，坐下后再按 X 可以记住自己的座位。按 Y 把一段故事留在这里。</p>
+  <p>按 L，从三号楼的教师办公室出发，经过四间教室，在楼梯间上楼，走到临河的窗台。按 M 打开「跟着走」，还有一条「校门到三号楼最后一排」。也可以在桥边接着走，穿过西岸的门，右转去体艺馆。随时按 W 或拖动画面就能自己走。</p>
+  <div class="keyguide">
+   <kbd>W A S D</kbd><span>行走，按住 Shift 加快</span>
+   <kbd>V　Tab</kbd><span>切换第一、第三人称，打开校园通</span>
+   <kbd>Enter　U</kbd><span>附近聊天，挥手打招呼</span>
+   <kbd>空格　Z</kbd><span>跳跃，蹲下与站起</span>
+   <kbd>Q　X</kbd><span>与朝向的目标互动，查看附近全部互动</span>
+   <kbd>Y</kbd><span>阅读故事，在脚下的位置写下回忆</span>
+   <kbd>鼠标</kbd><span>拖动环顾，单击锁定视角控制，Esc 释放</span>
+   <kbd>滚轮</kbd><span>拉近或拉远，双击重置视野</span>
+   <kbd>方向键</kbd><span>转身或抬头低头</span>
+   <kbd>O</kbd><span>升空看校园，再按回到原位。左键环绕，右键平移，数字 0–9 选择区域。按 X 剖开教学区，逐层看四栋楼怎么连。点击黄线或青线，可以直接走到那一层。</span>
+   <kbd>M　P</kbd><span>校园导览 / 校园相册</span>
+   <kbd>T　H　F</kbd><span>天气和光照预览 / 隐藏界面 / 全屏</span>
+   <kbd>1 – 5</kbd><span>在教学区切换到相应楼层的可行走位置</span>
+   <kbd>L</kbd><span>沿四间教室走到河边窗台</span>
+   <kbd>J　K　G</kbd><span>沿路去校史馆 / 音乐教室 / 过桥到报告厅</span>
+   <kbd>R　B</kbd><span>返回校门 / 晚自习的喊楼内院</span>
+   <kbd>E　C</kbd><span>校外步行约 1.8 公里 / 周边概览</span>
+  </div>
+  <p>触屏可用左下角圆盘移动，在画面右侧滑动环顾。电脑端体验更好。</p>
+  <h3>如何看待这次还原</h3>
+  <p>这是校友发起的北校区三维复原，时间取 2025 届毕业前后的初夏。建筑尺度综合航拍、公开照片和回忆估算。地图的 ＊ 表示楼位、内部布置或结构存在较多推测。其余位置也未经测绘。</p>
+  <p>从门口开始，第一排是实验楼，最远是三号教学楼。这四栋每层相通，一楼北面都不开门。到停车场旁的综合实践楼，只在二楼有连廊。音乐教室在体艺馆内。蒙子桥在三号楼一侧。过桥向北走去学校体艺馆，南面另有嘉善体育中心。桥门样式、低岸台阶和西岸楼体仍待核对。</p>
+  <p>按 2025 届校友回忆，三栋教学楼在普通层都从连接长廊起，依次经过教师办公室、四间教室、楼梯间和卫生间。走廊尽头是窗台。一楼另有校史馆、书吧和架空通道。楼梯的形状、卫生间分隔、门窗尺寸及一楼局部布局还有待核对。</p>
+  <p>路名、寝室分区、多功能楼和思宇报告厅参照校友提供的校园图。思宇报告厅靠近图书馆，过桥后另有体艺馆报告厅。明伦园内的小径、看台南端的砖廊为估建。微格教室 1 的内部参考了 2025 年 4 月的教研照片，暂放在综合实践楼四楼。食堂内外、宿舍房间排布、天文台内部及东翼用途也需要校友帮助确认。金色校史长廊参考校友照片，具体位置及装修时间待核。室内门牌、板书、展板图绘和书刊为示意。个人故事由玩家自行选择是否公开。</p>
+  <h3>帮忙补上一个角落</h3>
+  <p>若你记得这里，最有用的是同时拍到两栋楼的旧照、进门转弯的一小段视频，或从楼上俯看院子的相片。请注明拍摄年份、站在哪儿和朝哪边看，也可以写导览编号。投稿前请确认有权分享，遮住人脸、姓名和其他个人信息。</p>
+  <p><a href="https://github.com/Waystom/return-to-shangao/issues/new/choose" target="_blank" rel="noopener noreferrer">向原项目提交线索或纠错 ↗</a>　相册可打开对应的公开参考页。外部链接需要联网。</p>
+  <p>本版连接独立校园服务器。附近街区沿用 117 的路线资料。地图轮廓 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a>，ODbL 1.0。参考 Esri World Imagery。渲染使用 Three.js。导览底图取自本版模型。</p>
+ </div>
+</section>

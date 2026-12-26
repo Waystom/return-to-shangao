@@ -1,0 +1,38 @@
+{
+  "name": "return-to-shangao",
+  "version": "0.123.0",
+  "private": true,
+  "description": "重返善高 123 · 回班 | 嘉善高级中学多人校园",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/routes.cjs",
+    "start": "node server/start.mjs",
+    "dev": "node tools/build.mjs --dev",
+    "check": "npm test && node qa/grid.mjs && node qa/classroom-seats.mjs && node qa/classroom-test.mjs && node qa/student-test.mjs && node qa/server.mjs && node qa/reading.mjs && node qa/assets.mjs && node qa/courts.mjs && node qa/court-cameras.mjs && node qa/shoot-poses.mjs && node qa/hoops.mjs && node qa/invites.mjs && node qa/blackboard.mjs && node qa/graduation.mjs && node qa/find.mjs && node qa/calls.mjs && node qa/pose-stream.mjs",
+    "test:browser": "node qa/duo.mjs",
+    "test:mobile": "node qa/smoke.mjs --mobile",
+    "test:revisit": "node qa/revisit.mjs",
+    "test:load": "node qa/load.mjs",
+    "test:basket": "node qa/shoot.mjs && node qa/duel.mjs && node qa/playdate.mjs",
+    "test:class": "node qa/reunion.mjs && node qa/photoshoot.mjs && node qa/come.mjs",
+    "test:stories": "node qa/stories.mjs && node qa/draft.mjs",
+    "test:find": "node qa/seek.mjs && node qa/recess.mjs && node qa/entry-links.mjs",
+    "test:sky": "node qa/sky.mjs",
+    "test:entry": "node qa/entry.mjs && node qa/entry.mjs --mobile",
+    "test:graphics": "node qa/campus-visibility.mjs && node qa/formation.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "playwright-core": "1.66.0",
+    "pngjs": "7.0.0",
+    "qrcode-generator": "2.0.4"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  }
+}

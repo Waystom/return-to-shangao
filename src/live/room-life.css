@@ -1,0 +1,194 @@
+/* 123 · Classroom shortcuts and the board */
+#ui #bbQuick{display:flex;gap:7px;flex-direction:column;align-items:flex-start}
+#ui #bbQuick [hidden],#ui #lesson[hidden],#liveModal [hidden]{display:none!important}
+#ui #bbQuick button{font-size:13px}
+#ui #bbQuick .classQuick,#ui #bbQuick #inkQuick{background:#164f44}
+#ui #bbQuick .classQuick:hover,#ui #bbQuick #inkQuick:hover{background:#21705b}
+#ui #bbQuick #inkQuick{background:#654528}
+#ui #lesson{display:none}
+#ui:has(#trailStatus:not([hidden])) #bbQuick{display:none}
+.phoneSheet .classTile{color:#fff7df;background:#175043;padding:11px 14px;gap:13px}
+.phoneSheet .classTile:hover{background:#20614f}
+.classTile small,.classTile svg{color:#ffe9bf}
+.classHero{position:relative;display:grid;gap:6px;overflow:hidden;color:#fffae9;background:linear-gradient(138deg,#185546,#0e3d36);border-radius:16px;padding:18px 20px 23px;border-bottom:6px solid #c79456}
+.classHero:before{content:"";position:absolute;right:9px;bottom:1px;width:27px;height:4px;border-radius:1px;background:#f6e2b8;box-shadow:-34px 0 #f3a893, -59px 0 #baded1;opacity:.92}
+.classHero:after{content:"";position:absolute;right:18px;top:9px;width:41px;height:30px;transform:rotate(-19deg);clip-path:polygon(0 0,100% 24%,17% 100%,22% 59%,71% 32%,23% 48%);background:#ebdcaa;opacity:.78}
+.classHero strong{font:800 25px/1.4 var(--book);letter-spacing:.06em}
+.classHero p{font-size:13px;color:#e2ead8}
+.phoneSheet .classHero small{color:#f8d59c;letter-spacing:.08em}
+.classDoors{display:grid;gap:8px}
+.classDoors .doorCard{display:flex;align-items:center;text-align:left;gap:13px;width:100%;background:#fffdf6;padding:10px 14px;border:1px solid #264a341b}
+.doorCard i{display:grid;place-items:center;background:#215449;border-radius:5px;width:39px;height:33px;color:#fff5db;font:700 16px ui-monospace,monospace}
+.doorCard small{margin-left:auto}
+.doorCard.lit i{background:#bb5937}
+.doorCard.lit small{color:#a24428;font-weight:600}
+.doorCard svg{width:16px;height:16px}
+.classTitle,.classActions,.pairing,.classFaces{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.classTitle>b{font:800 18px/1.6 var(--book)}
+.classActions .inkShortcut{display:flex;flex:1;gap:10px;text-align:left;padding:11px 13px;align-items:center;background:#1b5346;color:#fff7de;border-bottom:4px solid #d9ae7d}
+.classActions .inkShortcut:hover{background:#226450}
+.classActions .inkShortcut small{color:#d6e2d8}
+.classActions>.soft{align-self:stretch}
+.pairing{background:#f7ead2;padding:7px 10px;border-radius:12px}
+.pairing b{margin-right:auto;overflow-wrap:anywhere}
+.pairing button{white-space:nowrap;flex-shrink:0}
+.classFaces{flex-wrap:wrap;justify-content:flex-start}
+.phoneSheet button.frontboard{display:block;color:#fdf7d9;cursor:pointer;background:#2f5448;padding:4px}
+.phoneSheet button.frontboard:hover{background:#145743}
+.phoneSheet .desks button.mine{background:#165849;opacity:1}
+.phoneSheet .desks button.taken{opacity:1}
+@media (pointer:coarse),(max-width:600px){
+ #ui #bbQuick{align-items:flex-end;left:auto;right:10px;top:127px;gap:5px}
+ #ui #bbQuick button{padding:7px 10px!important;text-shadow:0 1px #0002;font-size:12px}
+ #ui #bbQuick svg{width:16px;height:16px}
+}
+@media(max-height:540px){
+ #ui #bbQuick{top:72px;left:12px;right:auto;flex-direction:row}
+}
+
+#liveModal[data-page=chalk]{justify-content:center;background:#051d1b8f;backdrop-filter:blur(5px)}
+#liveModal[data-page=chalk] .phoneSheet{width:min(1050px,100%);height:auto;max-height:100%}
+#liveModal[data-page=chalk] .phoneBody{padding:16px 20px 20px;flex:auto}
+.boardLayout{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(228px,1fr);gap:22px;line-height:1.55}
+.studio,.playBox{display:flex;flex-direction:column;gap:12px;min-width:0}
+.boardTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#chalkClue{font:700 20px/1.62 var(--book);overflow-wrap:anywhere}
+#chalkTime:not(:empty){white-space:nowrap;flex:none;background:#e0e9da;padding:6px 12px;border-radius:9px;font:700 19px/1.4 ui-monospace,monospace;color:#1a503e}
+#chalkTime.lastSecs{background:#f9e2cd;color:#a73420}
+.slateFrame{width:100%;box-sizing:border-box;position:relative;border:6px solid #96633f;border-radius:7px;box-shadow:0 1px 0 1px #835034,0 3px #aa7549,0 9px 18px #28382220;overflow:hidden;background:#1b4442}
+#chalkPaper{display:block;width:100%;height:auto;aspect-ratio:5/3;touch-action:none}
+.canInk canvas{cursor:crosshair}
+#chalkEmpty,#chalkPlace{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#e0f1d6ab;pointer-events:none;font:500 clamp(16px,2vw,25px)/1.6 var(--book);white-space:nowrap}
+#chalkPlace{color:#fff0c7;top:12%;font-size:14px;background:#132527dc;padding:2px 14px;border-radius:8px}
+.inkKit,.chalkPalette,.chalkSizes,.inkActions{display:flex;align-items:center;gap:7px}
+.inkKit{justify-content:space-between;margin-top:5px}
+.chalkPalette{gap:7px;background:#16443f;border-radius:12px;padding:5px 9px}
+.chalkPalette button{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;padding:0}
+.chalkPalette button:hover{background:#fff1}
+.chalkPalette button[aria-pressed=true]{border-color:#ffefcd}
+.chalkPalette i{width:23px;height:23px;display:block;border-radius:50%}
+.chalkSizes{gap:3px;padding:3px;border-radius:12px;background:#e7eadd}
+.chalkSizes button{padding:7px 12px;border-radius:9px;color:#667067}
+.chalkSizes button[aria-pressed=true]{background:#fffef6;color:#194b3a;font-weight:700;box-shadow:0 1px 3px #1a382a1a}
+#chalkType,#giveAnswer{display:flex;flex-direction:row;align-items:center;gap:8px}
+#chalkType input,#giveAnswer input{margin:0;flex:1;min-width:0;font-size:16px}
+#chalkType button,#giveAnswer button{width:auto;align-self:stretch;padding:9px 17px}
+.inkActions button{flex:1;min-width:0}
+.inkActions button:disabled{cursor:default}
+.playBox{padding:11px 0 0 20px;border-left:1px dashed #bfcac0}
+.drawIntro{padding:18px 16px 15px;background:#f0e6d2;border-radius:13px;display:grid;gap:9px}
+.drawIntro>b{font:800 23px var(--book)}
+.drawIntro p{font:500 14px/1.86 var(--book)}
+.chalkChoice{display:grid;gap:8px}
+.chalkChoice button{font:700 18px var(--book)}
+.chalkPupil{display:flex;align-items:center;gap:10px;border-bottom:1px solid #17332517;padding:10px 2px;font-size:14px}
+.chalkPupil b{font-weight:500;overflow-wrap:anywhere}
+.chalkPupil span{font-weight:700;white-space:nowrap;margin-left:auto}
+.chalkPupil small{flex:none;color:#ab4526}
+.chalkPupil.isMe b{font-weight:800;color:#165747}
+.chalkPupil.isMe b:after{content:" · 我";font-size:11px}
+.chalkReplies{display:grid;gap:8px;padding:12px;background:#eff1e9;border-radius:12px}
+.chalkReplies p{font-size:14px;overflow-wrap:anywhere}
+.chalkCaption{background:#f2ead1;padding:12px;border-radius:11px;font-size:14px}
+@media(max-width:770px){
+ #liveModal[data-page=chalk]{padding:6px}
+ #liveModal[data-page=chalk] .phoneBody{padding:12px}
+ .boardLayout{grid-template-columns:1fr;gap:14px}
+ .studio,.playBox{gap:9px}
+ .playBox{padding:12px 0 0;border-left:0;border-top:1px dashed #bbc7be}
+ .drawIntro{padding:13px;gap:6px}
+ .drawIntro p br{display:none}
+ .drawIntro>b{font-size:19px}
+ .chalkPalette{gap:3px;padding:4px}
+ .chalkPalette button{width:29px;height:29px}
+ .chalkPalette i{width:20px;height:20px}
+ .chalkSizes button{padding:5px 8px;font-size:13px}
+ .inkActions .quiet,.inkActions .soft{padding:9px 3px;font-size:13px}
+ #chalkClue{font-size:17px}
+ .chalkChoice{display:flex}
+ .chalkChoice button{font-size:15px;padding:12px 3px!important;letter-spacing:0!important}
+ #chalkType input::placeholder{font-size:13px}
+}
+@media(max-width:350px){.chalkPalette button{width:25px;height:25px}.chalkPalette i{width:17px;height:17px}.chalkSizes button{padding:6px}}
+@media(min-width:620px) and (max-height:540px){
+ #liveModal[data-page=chalk]{padding:5px 8px}
+ #liveModal[data-page=chalk] header{padding:4px 12px}
+ #liveModal[data-page=chalk] .phoneBody{padding:6px 16px}
+ .boardLayout{grid-template-columns:minmax(0,1.8fr) minmax(218px,1fr);gap:10px}
+ .boardTop small{display:none}
+ .slateFrame{max-width:calc(137vh - 116px);margin:auto}
+ .playBox{padding:3px 0 0 10px}
+}
+#liveModal[data-page=classPhoto]{justify-content:center;backdrop-filter:blur(4px)}
+#liveModal[data-page=classPhoto] .phoneSheet{width:min(650px,100%);height:auto}
+#deskPrint{display:block;aspect-ratio:1500/1228;height:auto;width:100%;max-width:63vh;align-self:center;box-shadow:0 5px 15px #17262022}
+#liveModal[data-page=classPhoto] input{font-size:16px}
+#liveModal[data-page=classPhoto] .phoneBody{flex:auto}
+@media(max-height:520px) and (min-width:600px){
+ #liveModal[data-page=classPhoto] .phoneBody{display:grid;grid-template-columns:1.2fr 1fr}
+ #deskPrint{grid-row:1 / span 4;align-self:start}
+}
+
+/* Opt-in graduation portrait. The invitation code can stay open as the
+   lineup changes. A participant can withdraw even during the countdown. */
+#yearPage{display:flex;flex-direction:column;gap:13px}
+#liveModal[data-page=yearbook] .phoneSheet{height:auto;max-height:100%}
+#liveModal[data-page=yearbook] .phoneBody{flex:auto}
+#liveModal[data-page=yearbook].yearResult{justify-content:center;backdrop-filter:blur(4px)}
+#liveModal[data-page=yearbook].yearResult .phoneSheet{width:min(780px,100%)}
+.yearHero{display:flex;flex-direction:column;justify-content:end;gap:6px;height:154px;padding:16px 19px;border-radius:13px;background:#19483e;color:#fffbea;position:relative;overflow:hidden;isolation:isolate}
+.yearHero:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 8%,rgba(6,26,28,.9)),var(--back) 50% 50%/cover;z-index:-1}
+.yearHero.frame0{--back:url(assets/photos/02d1.jpg)}
+.yearHero.frame1{--back:url(assets/photos/01.jpg)}
+.yearHero.frame2{--back:url(assets/photos/36d1.jpg)}
+#yearPage .yearHero small{font-size:12px;letter-spacing:.14em;color:#ffe9be}
+.yearHero strong{font:bold 22px/1.5 var(--book);letter-spacing:.04em}
+#yearTimer{position:absolute;right:15px;top:14px;background:#ffedbe;color:#154134;font:700 22px/1 var(--book);min-width:56px;border-radius:70px;padding:13px;text-align:center}
+.yearHeading,.yearInvite,.yearSave{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.yearRoster{display:flex;gap:6px;flex-wrap:wrap;max-height:118px;overflow-y:auto;overscroll-behavior:contain}
+.yearRoster span{font-size:12px;background:#e3ebdf;color:#345a50;border:1px solid transparent;border-radius:12px;padding:6px 9px;white-space:nowrap}
+.yearRoster b{margin-right:6px}
+.yearRoster span.self{background:#16493c;color:#fff7de}
+#yearPage .yearInvite input{flex:1;min-width:50px;user-select:all;margin-top:0;font-size:13px;height:42px}
+#yearPage .yearInvite button{white-space:nowrap;text-align:center;padding:11px}
+#yearPage .yearSave button{padding:13px 15px;white-space:nowrap;min-height:50px}
+#yearPage .yearSave .major{flex:1}
+#yearPrint{display:block;aspect-ratio:2172/1610;height:auto;width:100%;max-width:78vh;align-self:center;box-shadow:0 5px 15px #17262022}
+#yearPage #yearNote{font-size:16px}
+@media(max-width:420px){
+ #yearPage{gap:10px}
+ #yearPage .segments button{font-size:12px}
+ #yearPage .yearHero{height:126px}
+ #yearPage .yearHero strong{font-size:19px}
+ #yearPage .yearHero small{letter-spacing:.04em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .yearResult #yearPage{display:grid;grid-template-columns:1.3fr 1fr}
+ #yearPrint{grid-row:1 / span 4;align-self:start}
+ #yearPage .yearHero{height:108px}
+}
+
+
+/* Direct calls are non-modal. Opening the online list is always voluntary. */
+#ui #bbQuick #myCalls{background:#ffdda0;color:#713b20}
+#callsInbox{display:flex;flex-direction:column;gap:9px;border:1px solid var(--rule);background:#fffdf6;border-radius:14px;padding:11px 14px}
+#callsInbox .callHead,.callRow,.directCall>div{display:flex;align-items:center;gap:8px}
+#callsInbox .callHead,#callsInbox .sent,.directCall .callSent{justify-content:space-between}
+#callsInbox .callRow{border-top:1px solid var(--rule);padding:8px 0 0}
+#callsInbox .callRow>div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+#callsInbox .callRow small{display:block;font-size:12px}
+#callsInbox button,.directCall button{flex:none;font-size:13px;cursor:pointer;padding:9px 11px;width:auto;white-space:nowrap}
+#callsInbox .callHead button{font-size:12px;padding:7px 9px}
+.directCall{display:grid;gap:7px}
+.directCall:empty{display:none}
+.directCall:not([hidden]){width:100%}
+#liveModal .directCall select,#bbGame .directCall select{flex:1;min-width:0;cursor:pointer;padding:10px 12px;border-radius:10px;font-size:14px;margin:0;height:43px;background:#fffefa;color:#173e36;border:1px solid #28564f38;pointer-events:auto;touch-action:manipulation}
+#bbGame .directCall .callSent button{font-size:13px}
+@media(max-width:359px){.directCall button,#callsInbox button{padding:8px 7px;font-size:12px}#callsInbox{padding:8px}}
+
+@media(max-width:600px) and (orientation:portrait){
+ body:has(#myCalls:not([hidden])):has(#liveModal[hidden]) #liveToast{top:max(246px,30vh)}
+ #ui .presence{max-width:calc(100vw - 126px)}
+ #schoolHud .presence button:first-child{flex:none}
+ #schoolHud #weatherLine{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
