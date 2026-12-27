@@ -30,9 +30,10 @@ import {createMotion} from './motion.mjs'
 import {wardrobe} from './wardrobe.mjs'
 import {esc,act as btn,icon} from './icons.mjs'
 import {weatherText,skies} from './weather.mjs'
+import {comfortCard,tune} from './comfort.mjs'
 import {byId,roomAt} from '../../shared/fixtures.mjs'
 const $=k=>document.getElementById(k)
-const names={mailbox:'校园信箱',mailSent:'已寄出的信',mailPick:'选一位好友',mailRead:'拆信',mailSend:'从这里寄信',yearbook:'毕业合影',storyShare:'分享故事',guestLook:'选个进校形象',classPhoto:'同桌合影',rooms:'回到教室',homeroom:'我们班',chalk:'教室黑板',classInvite:'邀同学回班',hoops:'课间投篮',home:'校园通',roster:'在线同学',buddies:'我的好友',peer:'同学名片',weather:'时光与天气',shop:'校园超市',bag:'我的书包',chat:'附近聊天',journal:'校园故事',compose:'写在这里',read:'一页故事',near:'身边的互动',avatar:'我的形象',edit:'换个形象',settings:'我的校园',report:'举报',invite:'邀请同学',login:'欢迎回来',register:'新生报到',blocked:'已屏蔽',draft:'本机存档',auth:'我的账号',give:'送给同学',camera:'拍照与合影'}
+const names={comfort:'漫游手感',mailbox:'校园信箱',mailSent:'已寄出的信',mailPick:'选一位好友',mailRead:'拆信',mailSend:'从这里寄信',yearbook:'毕业合影',storyShare:'分享故事',guestLook:'选个进校形象',classPhoto:'同桌合影',rooms:'回到教室',homeroom:'我们班',chalk:'教室黑板',classInvite:'邀同学回班',hoops:'课间投篮',home:'校园通',roster:'在线同学',buddies:'我的好友',peer:'同学名片',weather:'时光与天气',shop:'校园超市',bag:'我的书包',chat:'附近聊天',journal:'校园故事',compose:'写在这里',read:'一页故事',near:'身边的互动',avatar:'我的形象',edit:'换个形象',settings:'我的校园',report:'举报',invite:'邀请同学',login:'欢迎回来',register:'新生报到',blocked:'已屏蔽',draft:'本机存档',auth:'我的账号',give:'送给同学',camera:'拍照与合影'}
 const hd=t=>'<h3>'+t+'</h3>'
 const tip=t=>'<p class="fine">'+t+'</p>'
 const tile=(page,i,t,sub='',arg='')=>btn(page,icon(i)+'<span><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+icon('forward'),'tile',arg)
@@ -395,8 +396,9 @@ export function campusPhone(api){
     tip(preview?'正在预览。只有你的画面和环境音会改变，其他同学的天气保持原样。':'试试雨中的长廊，或者晚自习时的第一场雪。只在你这边生效。')+
     '<div class="row skyEnd">'+btn('actual','恢复同步','quiet','',''+(preview?'':'disabled'))+btn('skyDone','去看看','major')+btn('camera',icon('camera')+' 拍照','soft')+'</div>'
   }
+  if(page==='comfort')return comfortCard(api.controls)
   if(page==='settings'){
-   return identity()+tile('renderStyle','view',$('graphics').textContent,'本机记住选择，刷新后切换光影和标牌精度')+tile('audio','sound','环境音　·　'+(motion.sound?'已开启':'已关闭'),'脚步、门锁、吊扇和室外环境')+tile('edit','person','编辑形象')+tile('draft','book','本机存档')+tile('blocked','gear','已屏蔽的同学')+
+   return identity()+tile('comfort','walk','漫游手感','转身速度、镜头起伏和触屏奔跑')+tile('renderStyle','view',$('graphics').textContent,'本机记住选择，刷新后切换光影和标牌精度')+tile('audio','sound','环境音　·　'+(motion.sound?'已开启':'已关闭'),'脚步、门锁、吊扇和室外环境')+tile('edit','person','编辑形象')+tile('draft','book','本机存档')+tile('blocked','gear','已屏蔽的同学')+
     tile('help','pin','操作与画质')+btn('logout',guest?'结束访客体验':'退出登录','quiet wide')+
     tip('登录状态会保留在这台设备。共用电脑请在离开前退出。')
   }
@@ -501,7 +503,8 @@ export function campusPhone(api){
  function back(){
   if(!api.opened()||page==='home')return close()
   if(mail.back(page)||life.back(page)||memoriesUI.back(page))return
-  if(['read','compose'].includes(page))open('journal')
+  if(page==='comfort')open('settings')
+  else if(['read','compose'].includes(page))open('journal')
   else if(page==='report')open('peer',arg)
   else if(['peer','blocked'].includes(page))open('roster')
   else if(page==='give')open('bag')
@@ -622,7 +625,7 @@ export function campusPhone(api){
    api.activate().then((linked)=>{
     if(!s.active)return
     busy(false)
-    $('intro').textContent=touch()?'左手移动，右侧滑动环顾，轻点右下角打开校园通':'W A S D 行走　 ·　 V 切换视角　 ·　 Tab 校园通'
+    $('intro').textContent=touch()?api.updateHint():'W A S D 行走　 ·　 V 切换视角　 ·　 Tab 校园通'
     if(hunt.arrived()||walks.arrived()||stroll.arrive()||pitch.arrive())return
     if(restoreDraft){
      goTo(trial.pose)
@@ -648,7 +651,7 @@ export function campusPhone(api){
     }
     if(!linked&&!met&&film.arrive())return
     if(!linked&&!met&&!court.hasInvite()&&mail.count())notice('你有 '+mail.count()+' 封信等着拆开　·　校园通 → 信箱',5000)
-    else if(!linked&&!met&&!court.hasInvite())notice((s.guest&&!s.nick?'欢迎回到善高':(justCreated?'欢迎你，':'你好，')+s.me.name)+(touch()?'　·　点「课间」选游戏':'　·　按 Tab 打开校园通'))
+    else if(!linked&&!met&&!court.hasInvite())notice((s.guest&&!s.nick?'欢迎回到善高':(justCreated?'欢迎你，':'你好，')+s.me.name)+(touch()?(api.controls.run?'　·　摇杆推到圈外能跑':'　·　点「课间」选游戏'):'　·　按 Tab 打开校园通'))
     if(justCreated&&!court.hasInvite()&&!roomLink&&!story)open('edit')
     else court.offer()
     $('lesson').hidden=!!(linked||met||court.playing||court.joining||page==='hoops'||store.get('hint')||life.here())
@@ -783,6 +786,7 @@ export function campusPhone(api){
     if(k==='removeFriend'&&friend(v)?.status==='friend'&&!confirm('要解除好友关系吗？'))break
     sending=k==='accept'?'你们已经是好友了':k==='addFriend'?'已发送好友申请':'已移除'
     s.send({t:'friend',op:k==='addFriend'?'add':k==='accept'?'accept':'remove',id:v});break
+   case 'tune':if(page==='comfort'){tune(api.controls,v,modal);api.updateHint()}break
    case 'renderStyle':$('graphics').click();open('settings','',false);break
    case 'sky':case 'hour':case 'actual':{
     const w=motion.weather
@@ -916,7 +920,7 @@ export function campusPhone(api){
    room?'同学邀约　/　'+roomLabel(room.id):'课间投篮　/　同学邀约'
   $('cover').querySelector('main p').textContent=!pending?defaultLine:buddy?'等你，一起走一段。':kick?'走，上操场踢两脚。':frame?'来拍一张同样角度的善高。':story?'那天，你还记得吗？':
    !room?'球场上，有同学在等你。':room.photo?'同学们，来拍张毕业照。':room.seat?'同桌，回来坐一会儿吧。':room.board?'黑板前，有同学在等你。':'下课了，我们班里见。'
-  if(!s.active)$('intro').textContent=buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':new URLSearchParams(location.hash.slice(1)).has('court')?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':'可以直接以访客身份体验，注册后保留进度。'
+  if(!s.active)$('intro').textContent=buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':new URLSearchParams(location.hash.slice(1)).has('court')?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':touch()?api.updateHint():'可以直接以访客身份体验，注册后保留进度。'
   busy(false)
  }
  updateCover()

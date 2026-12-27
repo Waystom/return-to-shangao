@@ -39,7 +39,19 @@ export function entryMeter(){
 // In Three r180, projection uploads visible geometry buffers even when the
 // material is invisible. Proxy meshes borrow their geometry, and issue zero
 // draws. This keeps the 200 MB-ish upload from monopolising one frame.
-export async function prepareView(T,renderer,cam,sun,scene,effects,meter,textures){
+export async function prepareView(T,renderer,cam,sun,scene,effects,meter,textures,screen){
+ // Repeat only the device uploads after a loss, using decoded geometry.
+ // A rotation can also change which meshes are visible in the first view.
+ const gl=renderer.getContext()
+ for(;;){
+  await screen.wait()
+  const epoch=screen.epoch
+  const valid=()=>screen.epoch===epoch&&!gl.isContextLost()
+  await prepareBuffers(T,renderer,cam,sun,scene,effects,meter,textures,valid)
+  if(valid())return
+ }
+}
+async function prepareBuffers(T,renderer,cam,sun,scene,effects,meter,textures,valid){
  scene.updateMatrixWorld(true)
  cam.updateMatrixWorld(true)
  sun.shadow.updateMatrices(sun)
@@ -70,20 +82,23 @@ export async function prepareView(T,renderer,cam,sun,scene,effects,meter,texture
   if(amount>2900000){batches.push({list,amount});list=[];amount=0}
  })
  if(list.length)batches.push({list,amount})
- const stage=new T.Scene(),clear=new T.MeshBasicMaterial({visible:false})
  const wasAuto=renderer.autoClear,wasSort=renderer.sortObjects
  let done=0,last=performance.now()
  meter.model('准备光影',60)
  await breathe()
+ if(!valid())return
  const programs=effects.prepare([...examples.values()])
  // The volume, shadow atlas and printed signs are three independent
  // uploads. Keep slow drivers from serialising all three on first draw.
  for(let i=0;i<textures.length;i++){
   meter.model(['调整天空光','准备建筑阴影','布置校园标识'][i],60+i)
   await breathe()
+  if(!valid())return
   if(textures[i])renderer.initTexture(textures[i])
  }
  await breathe()
+ if(!valid())return
+ const stage=new T.Scene(),clear=new T.MeshBasicMaterial({visible:false})
  last=performance.now()
  // Upload while the driver compiles eligible programs in parallel.
  try{
@@ -106,11 +121,15 @@ export async function prepareView(T,renderer,cam,sun,scene,effects,meter,texture
    done+=amount
    if(performance.now()-last>22){
     meter.model('布置校园',62+31*done/total)
-    await breathe();last=performance.now()
+    await breathe();if(!valid())return
+    last=performance.now()
    }
   }
   meter.model('调整光影',94)
-  await programs
+  const until=performance.now()+5000
+  while(valid()&&performance.now()<until&&programs.some(p=>!p.isReady())){
+   await new Promise(next=>setTimeout(next,10))
+  }
  }finally{clear.dispose()}
  meter.model('准备进校',98)
  await breathe()

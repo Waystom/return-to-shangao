@@ -256,6 +256,7 @@ export function cycleTrip(api,s,ui,motion,enter){
   }
   return true
  }
+ $('render').addEventListener('webglcontextlost',()=>{if(g)action('stop')})
  function action(k){
   if(!g||exit)return
   const can=!offline&&s.ready&&!g.people.some(o=>o.away)

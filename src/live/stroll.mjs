@@ -272,6 +272,7 @@ export function companions(api,s,ui,motion,goTo){
   return false
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ $('render').addEventListener('webglcontextlost',()=>stop())
  addEventListener('blur',()=>stop())
  function tick(dt,off){
   if(!peer&&!ticket)return false

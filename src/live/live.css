@@ -258,3 +258,26 @@
 #info details{border-bottom:1px solid #8c958646;padding:7px 0}
 #info details summary{cursor:pointer;font-weight:600;line-height:1.55;font-size:14px;padding:5px 0}
 #info details p{margin:6px 0 10px}
+
+#liveModal[data-page=comfort] .phoneBody{padding:13px 15px;gap:9px}
+.tuning{padding:11px;border-radius:16px;border:1px solid #dcded3;background:#fffdf6}
+.tuning>b{font-size:15px;line-height:1.4}
+.tuning small{display:block;margin-top:7px;color:#53645d;font-size:12px;line-height:1.55}
+.tuning .segments{margin-top:8px}
+.tuning .segments button{min-height:40px}
+.tuning .segments button[aria-pressed=true]{color:#fffbea;background:#1c5647}
+#liveModal .tuneEnd{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
+#tuneState{text-align:center}
+@media(max-height:640px){
+ #liveModal[data-page=comfort] .phoneBody{padding:10px;gap:8px}
+ .tuning{padding:8px 10px}.tuning .segments{margin-top:3px}
+ .tuning .segments button{min-height:35px;padding-block:7px}
+ .tuning small{margin-top:3px}
+ #liveModal .tuneEnd button{padding:10px 2px}
+}
+@media(min-width:540px) and (max-height:640px){
+ #liveModal[data-page=comfort]{justify-content:center;padding:8px}
+ #liveModal[data-page=comfort] .phoneSheet{width:min(730px,100%);height:auto}
+ #liveModal[data-page=comfort] .phoneBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;flex:1 1 auto}
+ #tuneState{align-self:center}
+}

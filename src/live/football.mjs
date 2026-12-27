@@ -141,6 +141,7 @@ export function football(api,s,ui,motion,goTo){
    el.onclick=e=>{if(e.detail===0&&charge==null){launch(op);release(op)}}
   }else el.onclick=()=>{el.blur();launch(op)}
  }
+ $('render').addEventListener('webglcontextlost',disarm)
  addEventListener('blur',disarm)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)disarm()})
  function key(e){

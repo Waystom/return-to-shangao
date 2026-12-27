@@ -252,6 +252,7 @@ export function hoopGame(api,s,ui,motion){
   return true
  }
  window.addEventListener('keyup',e=>{if(gameID&&e.code==='Space')release()},true)
+ $('render').addEventListener('webglcontextlost',stopContact)
  window.addEventListener('blur',stopContact)
  hud.addEventListener('pointerdown',e=>{
   const b=e.target.closest('#bbShoot');if(!b||e.button!==0||contact)return

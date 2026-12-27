@@ -78,10 +78,12 @@ function parts(data,n){
 }
 
 export function horizon(world,rebuild=false){
- const hash=createHash('sha256').update(world).digest('hex').slice(0,16)
+ // The artist export and the reconstructed copy may use different gzip
+ // settings. Only a change in decoded geometry should invalidate the cache.
+ const raw=gunzipSync(world)
+ const hash=createHash('sha256').update(raw).digest('hex').slice(0,16)
  const old=existsSync(path)?JSON.parse(readFileSync(path)):null
  if(!rebuild&&old?.hash===hash&&old.version===version&&String(old.mm)===String(mm))return old
- const raw=gunzipSync(world)
  const n=raw.readUInt32LE(),off=(n+7)&~3
  const table=new Int32Array(raw.buffer,raw.byteOffset+off,(raw.length-off)/4)
  const meta=JSON.parse(raw.subarray(4,4+n))

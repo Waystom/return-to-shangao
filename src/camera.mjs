@@ -206,7 +206,10 @@ export function cameraEffects(renderer,cam,scene){
   subset.children=objects
   try{
    if(active)renderer.setRenderTarget(source)
-   return renderer.compileAsync(subset,cam,scene)
+   // Use the same parallel program submission but let the upload loop
+   // cancel readiness checks when the driver invalidates this context.
+   renderer.compile(subset,cam,scene)
+   return (renderer.info.programs||[]).filter(p=>typeof p.isReady==='function')
   }finally{
    renderer.setRenderTarget(target)
    subset.children=[]

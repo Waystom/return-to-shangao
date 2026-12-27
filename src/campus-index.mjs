@@ -19,7 +19,12 @@ export function campusIndex(T){
   slot.fill(-1)
   for(let i=0,v=0;i<count;i++,v+=3){
    const x=pos[v],y=pos[v+1],z=pos[v+2]
-   const h=(Math.imul(x,0x9e3779b1)^Math.imul(y,0x85ebca77)^Math.imul(z,0xc2b2ae3d))>>>18
+   // Adjacent walls, floor and ceiling often have identical coordinates.
+   // Put their different normals and shadow charts in different slots so
+   // one surface does not keep evicting the next. Still compare every byte.
+   const face=(norm[v]&255)|((norm[v+1]&255)<<8)|((norm[v+2]&255)<<16)|(kind[i]<<24)
+   const h=(Math.imul(x,0x9e3779b1)^Math.imul(y,0x85ebca77)^Math.imul(z,0xc2b2ae3d)^
+    Math.imul(face,0x1b873593)^Math.imul(uv?uv[i]:0,0x119de1f3))>>>18
    const j=slot[h],prior=j<0?0:sources[j],u=3*prior
    if(j>=0&&pos[u]===x&&pos[u+1]===y&&pos[u+2]===z&&
       kind[prior]===kind[i]&&(!uv||uv[prior]===uv[i])&&

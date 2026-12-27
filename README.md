@@ -97,6 +97,10 @@
 
 电脑可以用 WASD 走路、鼠标拖动环顾、V 切换视角、Q 互动、X 打开附近设施、Tab 打开校园通。触屏左下移动，右边拖动环顾。设备吃力时在首页切换到流畅画质。「看图找校园」在首页就能玩，无需载入三维场景，点击「约同学比一局」可一起挑战 5 张图。
 
+**在手机上走一段**　轻推左下圆盘慢走，再往圈外推一段就能跑，收回圈内减速。校园通 → 设置 → [漫游手感](screens/controls.jpg)，可以改转身速度、反转上下拖动、设为平稳镜头或只走路。偏好仅在本机生效。
+
+切回浏览器遇到「正在恢复校园画面」，先等画面回来。程序会恢复当前视角，联机活动的计时仍会继续。浏览器若直接关闭整个网页，未保存的手记可能会丢失。
+
 ## 公开范围
 
 这是公开试玩空间，任何拿到链接的人都能加入。请使用昵称和独立密码，避免在聊天与故事中透露个人信息。站位、形象、昵称和公开故事会被其他玩家看到。公开故事的链接可以在进校前阅读。服务器管理员可访问数据库。分享照片、纪念票或同学的回忆前请征得同意。教室链接指向公共地点，不能预约或独占座位。临时活动在重启后清空。
@@ -131,7 +135,9 @@ npm start
 
 欢迎用校友自己的记忆和可公开的照片帮助校正。建议写明年份、大致楼层、从哪儿朝哪儿看。请不要提交真实玩家的账号、存档和邀请密钥，也请先取得照片中人物的同意或去掉可识别内容。
 
-在已经安装 Playwright 的 Firefox 和 WebKit 的环境里，还可以运行 npm run test:engines。它分别检查触屏或鼠标操作、课间广播、手记和教室。
+安装 Playwright 的 Firefox 和 WebKit 之后，可以运行 `npm run test:engines`，核对触屏或鼠标操作、课间广播、手记和入座。运行 `PAIR_ENGINES=1 node qa/live-recess.mjs` 会让两个浏览器在本机通过同一张邀请参加羽毛球接力。测试使用临时服务器。
+
+使用支持 WebGL 2 的 Chrome，执行 `npm run test:restore` 可复查画面中断、横屏恢复和输入中的草稿。先执行 `npm run dev`，再执行 `npm run test:comfort` 可复查触屏摇杆、镜头和本机偏好。
 
 ## 124 的开发入口
 
@@ -140,9 +146,9 @@ npm start
 | 等人、邀请和结伴 | [公开列表](src/live/pickup.mjs)、[在线邀请](server/play-invite.mjs)、[双人跟随](src/live/footpath.mjs) |
 | 课间活动 | [捉迷藏和纸飞机](server/hunt.mjs)、[羽毛球](server/shuttle.mjs)、[足球](server/football.mjs)、[骑行](server/rides.mjs) |
 | 取景和回忆 | [随手拍](src/live/film.mjs)、[机位](shared/camera-place.mjs)、[校外故事](src/live/street-stories.mjs)、[信箱](server/mail.mjs) |
-| 画面与启动 | [几何索引](src/campus-index.mjs)、[场景可见性](src/campus-cover.mjs)、[足迹](src/live/footprints.mjs)、[无损压缩](tools/compress-corners.mjs) |
+| 画面与启动 | [几何索引](src/campus-index.mjs)、[场景可见性](src/campus-cover.mjs)、[足迹](src/live/footprints.mjs)、[无损压缩](tools/compress-corners.mjs)、[画面恢复](src/render-pause.mjs)、[漫游手感](src/touch-move.mjs) |
 
-Node 测试用 npm run check。浏览器联调在 npm run dev 后运行 test:hunt、test:planes、test:shuttle、test:football、test:rides、test:stroll、test:public、test:walks、test:film、test:views、test:mail 或 test:signs。每项以 npm run 为前缀。测试自行启动临时回环服务器，避免连接实际存档。npm run test:load 另行执行本机模拟负载。
+Node 测试用 npm run check。浏览器联调在 npm run dev 后运行 test:hunt、test:planes、test:shuttle、test:football、test:rides、test:stroll、test:public、test:walks、test:film、test:views、test:mail 或 test:signs。每项以 npm run 为前缀。测试自行启动临时回环服务器，避免连接实际存档。`npm run test:mixed` 可单独复查同一网络下 64 位访客进校、10 人掉线重连和六种活动并行。另用 `npm run test:load` 复查 30、60 人分散和集中移动。两项均在本机运行，公网满载和手机真机表现仍需实测。
 
 源代码和网页通过同一个提交发布。发布前运行 npm run build，确保临时测试接口不会进入生产网页。沿用 123 数据时先用旧服务的备份命令导出数据库，在独立目录里验证。降级时 123 不会展示新增的信箱功能。不要让两个进程同时打开同一个存档。
 

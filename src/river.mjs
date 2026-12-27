@@ -194,5 +194,5 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
    renderer.setRenderTarget(prev)
   }
  }
- return {update}
+ return {update,invalidate(){when=-1}}
 }

@@ -3,6 +3,15 @@
 <meta name="theme-color" content="#12332e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23163332'/%3E%3Ctext x='4' y='25' font-size='24' fill='%23ffe3ae'%3E善%3C/text%3E%3C/svg%3E">
 <style>
+#renderAlert{position:fixed;inset:0;z-index:36;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 42%,#214e43f8,#0e2526fb 82%);touch-action:none;color:#fff4d6;line-height:1.6}
+#renderAlert>div{width:min(86vw,324px);max-height:88dvh;overflow:auto}
+#renderAlert :is(b,span,small){display:block}
+#renderAlert b{font-size:20px;letter-spacing:.08em;font-weight:600}
+#renderAlert span{color:#d0e2d7;margin:7px 0 0;font-size:14px}
+#renderAlert small{margin:18px auto 0;padding-top:14px;border-top:1px solid #ffe4ae38;font-size:13px;color:#ffe8b8}
+#renderAlert i{display:block;width:34px;height:34px;margin:0 auto 20px;border:2px solid #ffffed38;border-top-color:#f6d388;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){#renderAlert i{animation:campusResume 1.4s linear infinite}}
+@keyframes campusResume{to{transform:rotate(360deg)}}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#152826;color:#fcf9ee;font-family:"Noto Sans CJK SC","Microsoft Yahei",sans-serif;font-size:14px;user-select:none}button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;border-radius:9px;padding:10px 15px;transition:.16s}button:hover{background:#ffffff20}button:focus-visible{outline:2px solid #e0c38a}button:disabled{opacity:.65}#render{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#render:active{cursor:grabbing}
 [hidden]{display:none!important}#cover{background:var(--tint,linear-gradient(90deg,rgba(6,22,25,.89),rgba(6,22,25,.66) 31%,rgba(6,22,25,.15) 64%,rgba(6,22,25,.04))),linear-gradient(0deg,#071b2270,transparent 34%),url(COVERIMAGE) 4% 54%/max(133vw,177.9vh) auto;position:fixed;inset:0;z-index:12;display:flex;align-items:center}
 main{margin:0 8.2vw;max-width:630px;padding-bottom:3vh}.eyebrow{display:flex;gap:14px;align-items:center;color:#f7dcaa;font-weight:500;letter-spacing:.22em;font-size:13px}.eyebrow:before{content:"";width:41px;height:1px;background:currentColor}
@@ -47,6 +56,9 @@ header{display:flex;align-items:center;justify-content:space-between}header butt
 #touchWalk::before{content:"";position:absolute;inset:18%;border-radius:50%;border:1px solid #fcfaed35;pointer-events:none}
 #touchThumb{position:absolute;inset:30%;display:grid;place-items:center;border-radius:100%;border:1px solid #ead9bca1;color:#f6efe1;background:#4f625bd9;font-size:12px;pointer-events:none}
 #touchWalk.active #touchThumb{background:#917a52}
+#touchWalk.running{border-color:#ffe1a0;box-shadow:0 0 0 3px #ffcd7044,inset 0 0 15px #f9c76455}
+#touchWalk.active.running #touchThumb{background:#ffe3a0;color:#253229;font-weight:700;border-color:#fff9e4}
+#touchWalk.running::before{border-color:#fee9b3a6}
 #touchHint{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(46px,calc(30px + env(safe-area-inset-bottom)));color:#f5f2e8;background:#1024268a;padding:6px 9px;border-radius:8px;font-size:12px;pointer-events:none}
 @media(pointer:coarse){
  nav:has(#exteriorStops:not([hidden])){max-width:calc(100vw - 16px)}
@@ -77,6 +89,9 @@ EDITIONCSS
 LIVECSS
 </style></head><body>
 <canvas id="render"></canvas>
+<div id="renderAlert" role="status" aria-live="polite" hidden>
+ <div><i aria-hidden="true"></i><b>正在恢复校园画面</b><span>无需重新进校，恢复后可以继续走。</span><small hidden>还在等待浏览器分配画面资源。若长时间没有恢复，请保存手记后再刷新页面。</small></div>
+</div>
 COVERPAGE
 <div id="ui" hidden>
 <div class="glass" id="location"><div id="compass"><span>N</span><svg id="hand" width="21" height="21" viewBox="0 0 22 22"><path d="M11 1 19 20 11 16 3 20Z" fill="#efd7a7"/></svg></div><div><small id="locationEra">善高　2025</small><div id="loc"></div><div id="routeEndHint" role="status" aria-atomic="true"></div></div></div>

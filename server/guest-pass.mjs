@@ -31,6 +31,9 @@ export class GuestPasses {
   const now=this.now()
   for(const [k,e] of this.waiting)if(e.until<=now)this.waiting.delete(k)
  }
+ retained(key){
+  return typeof key==='string'&&key.length===32&&(this.waiting.get(key)?.until??0)>this.now()
+ }
  active(key,people){
   if(typeof key!=='string'||key.length!==32)return
   for(const person of people.values())if(this.live.get(person)===key)return person

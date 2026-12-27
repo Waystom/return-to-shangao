@@ -7,8 +7,12 @@ let clock=2400
 const passes=new GuestPasses(()=>clock)
 const stub={guest:true,id:'g',name:'天',balance:50,safe:{x:4}}
 const ticket=passes.issue(stub)
+assert(!passes.retained(ticket))
 passes.drop(stub)
+assert(passes.retained(ticket))
+assert(!passes.retained(null))
 clock+=25000
+assert(!passes.retained(ticket))
 assert.equal(passes.claim(ticket,new Map()),undefined)
 for(let i=0;i<131;i++){passes.issue(stub);passes.drop(stub)}
 assert.equal(passes.waiting.size,128)

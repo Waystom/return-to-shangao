@@ -46,6 +46,7 @@ import { T, readCoarse, district, northGate, roadY, exteriorRoute,
 import {panels,sunPhase,sectionLevel,cutArea,detailGLSL,surfaceColor} from './surfaces.mjs'
 import * as V from './vendor/district117.mjs'
 import {breathe,entryMeter,prepareView} from './launch.mjs'
+import {renderPause} from './render-pause.mjs'
 import {openWorld,flatNormals} from './blocks.mjs'
 import {collectBoom} from './live/classroom-boom.mjs'
 import {getAsset,loading} from './assets.mjs'
@@ -66,7 +67,7 @@ async function readPrints(file){
   campusPrint.value=map
  }finally{URL.revokeObjectURL(source)}
 }
-import {walkingStick} from './touch-move.mjs'
+import {walkingStick,outsideRun,movementControls} from './touch-move.mjs'
 import {renderRatio,RENDER_PROFILES} from './render-profile.mjs'
 let reflection,canopyControl,apronOK=false;
 const apronMode={value:0};
@@ -81,7 +82,9 @@ const initialSmooth=navigator.connection?.saveData||(matchMedia('(pointer:coarse
   ((navigator.deviceMemory??4)<=4||(navigator.hardwareConcurrency??8)<=4))
 let waterClock=0,waterFrame=0,greenFrame=0
 const quietAir=matchMedia('(prefers-reduced-motion: reduce)')
+const controls=movementControls(store,quietAir)
 function paint(outside=exteriorActive){
+ if(screenLife.paused)return
  const time=__LOCAL_TEST__&&globalThis.__qa?.recording?elapsed:waterClock
  greenFrame=waterClock
  skyTime.value=quietAir.matches?0:time
@@ -92,17 +95,31 @@ function paint(outside=exteriorActive){
 }
 const $=x=>document.getElementById(x),cv=$('render'),clamp=T.MathUtils.clamp,pi=Math.PI,{cos,sin,abs,hypot}=Math;
 const touchPad=$('touchWalk'),touchThumb=$('touchThumb');
-let touchPointer=null,lookPointer=null,touchX=0,touchY=0;
+let touchPointer=null,lookPointer=null,touchX=0,touchY=0,touchRun=false;
+function setStride(run){
+ if(touchRun===run)return
+ touchRun=run;touchPad.classList.toggle('running',run)
+ touchThumb.textContent=run?'奔跑':'移动'
+}
+function updateHint(){
+ const text=controls.run?'左下轻推走，推出圈外跑，右侧滑动环顾':'左手拖圆盘行走，右手滑动环顾'
+ if($('touchIntro'))$('touchIntro').textContent=text
+ touchPad.setAttribute('aria-label',controls.run?'拖动圆盘行走，推出圈外奔跑':'拖动圆盘行走')
+ return text
+}
+updateHint()
 function resetTouch(){
  const id=touchPointer;
- touchPointer=null;touchX=touchY=0;
+ touchPointer=null;touchX=touchY=0;setStride(false)
  touchThumb.style.transform='translate(0px, 0px)';
  touchPad.classList.remove('active');
  if(id!==null&&touchPad.hasPointerCapture(id))touchPad.releasePointerCapture(id);
 }
 function positionStick(e){
  const {left,top,width,height}=touchPad.getBoundingClientRect();
- [touchX,touchY]=walkingStick(e.clientX-left-width/2,e.clientY-top-height/2,width*.35);
+ const dx=e.clientX-left-width/2,dy=e.clientY-top-height/2
+ ;[touchX,touchY]=walkingStick(dx,dy,width*.35)
+ setStride(e.type==='pointermove'&&controls.run&&!live.hunt.inGame&&outsideRun(dx,dy,width,touchRun))
  touchThumb.style.transform='translate('+(touchX*width*.29)+'px,'+(-touchY*width*.29)+'px)';
 }
 function resetLook(){
@@ -667,8 +684,20 @@ float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);ret
 float noise(vec2 p){vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 f=floor(p);return mix(mix(hash(f),hash(f+vec2(1,0)),u.x),mix(hash(f+vec2(0,1)),hash(f+1.),u.x),u.y);}
 float ridge(vec2 p){vec2 f=abs(fract(p)-.5);vec2 t=smoothstep(vec2(.455),vec2(.497),f);return max(t.x,t.y);}
 `;
+const screenLife=renderPause(cv,()=>{
+ key.clear();release()
+},()=>{
+ key.clear();release()
+ // Even a completely still first-person camera has to submit a new frame.
+ // Reset cached views; texture handles from the previous context are gone.
+ prev=performance.now();lastX=1e6;dirty=true
+ renderer.shadowMap.needsUpdate=true
+ channelMirror?.invalidate();pondMirror?.invalidate()
+ if(effects)resize()
+})
 function initGraphics(){
  renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:"high-performance"});
+ screenLife.watch(renderer.getContext())
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
  scene=new T.Scene();scene.fog=new T.FogExp2(0xcddddc,.0048);
@@ -845,7 +874,7 @@ function setTime(i){
  lastX=1e6;dirty=true
 }
 function resize(){
- if(!renderer)return;
+ if(!renderer||screenLife.paused)return;
  let w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
  const finder=reading?.aperture
  if(finder?.isConnected&&reading.lens){
@@ -1216,6 +1245,7 @@ function drawAir(v){
  paint();linksPlan.paint(cam,v);dirty=false
 }
 function draw(){
+ if(screenLife.paused||renderer.getContext().isContextLost())return
  if(reading)return drawReading()
  if(bird.view())return drawAir(bird.view())
  if(showDistrict&&districtView){districtView.render(renderer);dirty=false;return}
@@ -1354,7 +1384,8 @@ function frame(now){
  requestAnimationFrame(frame)
  if(__LOCAL_TEST__&&globalThis.__qa?.recording)return
  let dt=Math.min(.09,(now-prev)*.001);prev=now;
- if(!opened)return
+ // The GL loss flag can precede its DOM event by a frame.
+ if(!opened||screenLife.paused||renderer.getContext().isContextLost())return
  waterClock+=dt
  if(live.motion.tick(dt,!!bird.view()||showDistrict,now))dirty=true
  const wx=reading?.x??px,wy=reading?.y??py
@@ -1386,8 +1417,8 @@ function frame(now){
  else if(walkIndex)advanceWalk(dt)
  else if((key.size||touchX||touchY)&&$('sheet').hidden&&$('viewer').hidden){
   let f=down('KeyW')-down('KeyS')+touchY,r=down('KeyD')-down('KeyA')+touchX
-  let speed=(live.hunt.inGame?live.hunt.speed:live.motion.speed*(down('ShiftLeft')||down('ShiftRight')?6.4:2.65))*dt/Math.max(1,hypot(f,r));
-  yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*1.59;pitch=clamp(pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.14,-1.46,1.46)
+  let speed=(live.hunt.inGame?live.hunt.speed:live.motion.speed*(touchRun||down('ShiftLeft')||down('ShiftRight')?6.4:2.65))*dt/Math.max(1,hypot(f,r));
+  yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*1.59*controls.turn;pitch=clamp(pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.14*controls.turn,-1.46,1.46)
   let a=px,b=py, dx=(sin(yaw)*f+cos(yaw)*r)*speed, dy=(cos(yaw)*f-sin(yaw)*r)*speed;
   if((f||r)&&live.motion.seat)live.motion.stand(true)
   manualStep(dx,dy)
@@ -1395,7 +1426,7 @@ function frame(now){
   if(ds>0){elapsed+=ds;bob=.022*sin(elapsed*6.1)}
   dirty=true
  }else bob=0
- let goal=(exteriorActive?exteriorFloorHeight(px,py):height(px,py))+1.64+bob+live.motion.eye;
+ let goal=(exteriorActive?exteriorFloorHeight(px,py):height(px,py))+1.64+(controls.bob?bob:0)+live.motion.eye;
  if(!(__LOCAL_TEST__&&globalThis.__qa?.pin)&&Math.abs(eye-goal)>.001){eye+=(goal-eye)*Math.min(1,dt*15);dirty=true}
  if(dirty)draw()
  else effects.settle(now)
@@ -1451,7 +1482,15 @@ const bird=makeOverlook({
 const atlas=makeGuide({locs,guided,jump,beginWalk,position:()=>({x:px,y:py,a:yaw,name:locationName()})})
 function plan(){atlas.paint()}
 function release(){resetTouch();resetLook();if(document.pointerLockElement)document.exitPointerLock()}
-function toggleFull(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('可按 F11 切换浏览器全屏'))}
+async function toggleFull(){
+ const doc=document,root=doc.documentElement
+ try{
+  if(doc.fullscreenElement||doc.webkitFullscreenElement)await (doc.exitFullscreen||doc.webkitExitFullscreen).call(doc)
+  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+ }catch{
+  tell(matchMedia('(pointer:coarse)').matches?'当前浏览器不支持全屏，可以横屏游玩':'可按 F11 切换浏览器全屏')
+ }
+}
 $('full').onclick=toggleFull;$('map').onclick=()=>toggle('guide');$('help').onclick=()=>toggle('info');$('close').onclick=()=>sheet();
 $('time').onclick=()=>setTime((day+1)%3)
 $('home').onclick=()=>{live.onHome();if(exteriorActive)toggleExterior();supersedePendingDistrict();sheet();release();$('cover').hidden=false;$('ui').hidden=true;opened=false;$('load').textContent='继续游戏'}
@@ -1829,13 +1868,13 @@ cv.onpointerup=e=>{
 };
 cv.onpointercancel=cv.onlostpointercapture=e=>{if(bird.view())return bird.up(e);if(e.pointerId===lookPointer)resetLook();};
 document.addEventListener('mousemove',e=>{
- if(document.pointerLockElement===cv){yaw+=e.movementX*.0021;pitch=clamp(pitch-e.movementY*.0021,-1.46,1.46);dirty=true}
+ if(document.pointerLockElement===cv){yaw+=e.movementX*.0021*controls.turn;pitch=clamp(pitch-e.movementY*.0021*controls.turn*controls.vertical,-1.46,1.46);dirty=true}
 });
 cv.onpointermove=e=>{
  if(bird.view())return bird.shift(e)
  if(e.pointerId!==lookPointer||!drag||document.pointerLockElement)return;
  const a=e.clientX-drag[0],b=e.clientY-drag[1];drag=[e.clientX,e.clientY];delta+=abs(a)+abs(b);
- yaw+=a*.0042;pitch=clamp(pitch-b*.0042,-1.46,1.46);dirty=true;
+ yaw+=a*.0042*controls.turn;pitch=clamp(pitch-b*.0042*controls.turn*controls.vertical,-1.46,1.46);dirty=true;
 };
 document.addEventListener('pointerlockchange',()=>{resetLook();if(document.pointerLockElement&&!live.hunt.inGame)tell('按 Esc 释放鼠标，按 M 打开导览')});
 async function boot(open=false){
@@ -1858,12 +1897,14 @@ async function boot(open=false){
   try{await Promise.all([load(meter),readLighting(renderer,bootFiles[0]),readPrints(bootFiles[2])])}finally{loading(null)}
   meter.complete();meter.model('布置街景',56)
   await breathe()
+  await screenLife.wait()
   channelMirror=canal(renderer,scene,sky,cam,glsl);pondMirror=canal(renderer,scene,sky,cam,glsl,true);
   campusMeshes=scene.children.filter(o=>!before.has(o));jump(0);setTime(0)
   showStreet(true);tiles()
   cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ')
   sky.position.copy(cam.position)
-  await prepareView(T,renderer,cam,sun,scene,effects,meter,[lighting.field.value,contactSettings.contactAtlas.value,campusPrint.value])
+  await prepareView(T,renderer,cam,sun,scene,effects,meter,[lighting.field.value,contactSettings.contactAtlas.value,campusPrint.value],screenLife)
+  await screenLife.wait()
   draw();ready=true;meter.model('进校',100)
   $('load').textContent='走进校园';requestAnimationFrame(frame);
   if(pendingPlace){const goal=pendingPlace;pendingPlace=null;arrive(...goal)}
@@ -2126,6 +2167,7 @@ function placePlayer(p,exact=false,beside=false){
  return true
 }
 const live=campusPhone({
+ controls,updateHint,
  album,albumIndex:()=>photoNum,arrive,stationPhoto,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,readingFrame,setReadingLens,matte,resize,reading:()=>reading,
  unloadedSpot(){
   const number=pendingPlace?pendingPlace[0]+1:0

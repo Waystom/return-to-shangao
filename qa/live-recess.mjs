@@ -1,6 +1,6 @@
 // Two fresh profiles. Only start an unlisted activity with our own guests.
 // Never publish a story, send a message, register, or log the invitation.
-import {chromium} from 'playwright-core'
+import {chromium,firefox,webkit} from 'playwright-core'
 import {checkCode} from './check-code.mjs'
 import {start} from '../server/start.mjs'
 import {mkdtempSync,rmSync} from 'node:fs'
@@ -9,7 +9,8 @@ import {tmpdir} from 'node:os'
 import assert from 'node:assert/strict'
 import {setTimeout as delay} from 'node:timers/promises'
 const scratch=mkdtempSync(join(tmpdir(),'sg124-release-'))
-let app,browser,step='setup'
+const mixed=process.env.PAIR_ENGINES==='1'
+let app,browser,touchBrowser,step='setup'
 const faults=[]
 try{
  if(!process.argv[2])app=await start({host:'127.0.0.1',port:0,origin:'',path:join(scratch,'game.sqlite'),weatherEnabled:false})
@@ -28,10 +29,15 @@ try{
  assert(await idle())
  const first=await stat('/play')
  assert(first.ok&&first.online===0&&first.games.length===0)
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,
+ if(mixed){
+  assert(app,'Cross-engine verification is local only')
+  browser=await firefox.launch({headless:true})
+  touchBrowser=await webkit.launch({headless:true})
+  console.log('Desktop Firefox',browser.version(),'and touch WebKit',touchBrowser.version())
+ }else browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,
   args:['--enable-webgl','--enable-gpu','--use-angle=gl','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
  async function profile(touch=false){
-  const p=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1120,height:712}})
+  const p=await (touch&&touchBrowser||browser).newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1120,height:712}})
   p.setDefaultTimeout(90000)
   await p.addInitScript(()=>localStorage.setItem('sg120.graphics','"smooth"'))
   p.on('pageerror',()=>faults.push('page'))
@@ -81,6 +87,8 @@ try{
  await b.p.waitForSelector('#schoolHud:visible')
  await a.p.waitForSelector('#sgBird[open][data-mode=end]')
  await a.p.locator('#sgBird [data-bird=leave]:visible').first().click()
+ await touchBrowser?.close()
+ touchBrowser=null
  await browser.close()
  browser=null
  assert.equal(faults.length,0)
@@ -88,8 +96,10 @@ try{
  console.log('✓ Private game ended cleanly. Remaining site occupancy:',h.online,'quiz:',h.quiz)
 }catch(e){
  console.log('Release check failed at',step,e.name)
+ if(app)console.log('Test location',e.stack?.split('\n').find(line=>line.includes('live-recess.mjs:'))?.split('live-recess.mjs:').at(-1)?.split(')')[0])
  process.exitCode=1
 }finally{
+ await touchBrowser?.close()
  await browser?.close()
  await app?.stop()
  rmSync(scratch,{recursive:true,force:true})

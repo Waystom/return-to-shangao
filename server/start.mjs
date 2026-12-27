@@ -121,7 +121,10 @@ function connect(ws,campus,limits,capacity,addr,closing) {
       const guestKey=request==='guest'&&message.continuity===1?message.pass:undefined
       const replacing=()=>!!campus.passes.active(guestKey,campus.people)
       if(campus.people.size>=capacity && (request==='register'||request==='guest'&&!replacing()))return full()
-      const check=request==='resume'?limits.resume:request==='guest'?limits.guest:limits.auth
+      // Classmates on one Wi-Fi network share an address. Give only a
+      // known, unexpired tab its own reconnect budget after a full arrival.
+      const guestBack=!!guestKey&&(replacing()||campus.passes.retained(guestKey))
+      const check=request==='resume'?limits.resume:guestBack?limits.reentry:request==='guest'?limits.guest:limits.auth
       if(!check(addr)) return retry(request,'当前登录尝试次数较多，请稍后再试')
       authenticating=true
       try {
@@ -134,7 +137,9 @@ function connect(ws,campus,limits,capacity,addr,closing) {
           const row=campus.db.q('SELECT id FROM students WHERE alias=?').get(name(message.name).key)
           if(!campus.people.has(row?.id)) return full()
         }
-        const student=campus.passes.claim(guestKey,campus.people)||finish()
+        const restored=campus.passes.claim(guestKey,campus.people)
+        if(guestBack&&!restored)return retry(request,'正在恢复访客身份，请稍候',1)
+        const student=restored||finish()
         if(campus.people.size>=capacity && !campus.people.has(student.id)) return full()
         person=campus.enter(student,{send,raw,close,busy},message.storyIndex===true,message.poseFormat,message.mailbox===true,message.continuity===1)
         clearTimeout(waiting)
@@ -163,6 +168,7 @@ export async function start({
     preview:limiter(Math.max(60,capacity*2),60000),
     auth:limiter(40,60000),
     guest:limiter(Math.max(40,capacity),60000),
+    reentry:limiter(Math.max(64,2*capacity),30000),
     resume:limiter(Math.max(64,2*capacity),30000)
   }
   const connectionLimit=limiter(Math.max(80,2*capacity+16),15000)
