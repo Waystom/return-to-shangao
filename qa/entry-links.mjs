@@ -19,6 +19,19 @@ await run(async(A,second)=>{
  await B.waitForSelector('#guestNick:visible')
  assert.match(await B.innerText('#coverLead'),/三号楼/)
  await visit('room=3-1-2&seat=19');await wait('去找同桌')
+ for(const [hash,label,where] of [
+  ['court=c1','去投篮','食堂前 · 中场北架'],['court=c15','去投篮','生活区'],
+  ['court=c18','去投篮','体艺馆'],['kick=field','去踢球','田径场'],
+  ['stroll','结伴散步','结伴散步'],['court=missing','走进校园','多人在线']
+ ]){
+  await visit(hash)
+  await B.waitForFunction(([label,where])=>document.getElementById('load').textContent===label&&
+   document.getElementById('coverLead').textContent.includes(where),[label,where])
+  assert.equal(await B.isVisible('#coverPlay'),hash==='court=missing')
+  if(hash==='court=c1')await B.shot('basketLink')
+ }
+ await light(B)
+ console.log('✓ Fixed basketball links show the selected basket, soccer and stroll show their actions, unknown courts return to the regular entrance')
  await visit('play');await B.waitForSelector(play)
  assert.equal(await B.evaluate(()=>document.activeElement.id==='recessNick'),false)
  for(const [w,h] of [[320,568],[360,640],[375,667],[390,844],[412,915],[568,320],[844,390]]){

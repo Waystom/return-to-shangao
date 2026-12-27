@@ -15,11 +15,15 @@ await run(async(A,next)=>{
  await A.click('#coverPlay')
  await panel(A);await A.shot('menuPlay');await A.fill('#recessNick','晚晴')
  await choose(A,'card');await A.waitForSelector('#sendCard [data-card=save]:enabled')
- const got=A.waitForEvent('download')
- await A.click('#sendCard [data-card=save]')
- const file='qa/stills/recessTicket.png'
- await (await got).saveAs(file)
- checkCode(file,base+'/#play')
+ const touch=await A.evaluate(()=>matchMedia('(pointer:coarse)').matches)
+ if(touch){
+  await A.tap('#sendCard [data-card=save]')
+  await A.waitForFunction(()=>document.querySelector('#keepPic img')?.naturalWidth===1080)
+ }
+ const [card]=await Promise.all([A.waitForEvent('download'),touch?
+  A.tap('#keepPic [data-keep=download]'):A.click('#sendCard [data-card=save]')])
+ checkCode(await card.path(),base+'/#play')
+ if(touch)await A.tap('#keepPic [data-keep=close]')
  await A.key('Escape');await A.waitForSelector('#sendCard',{state:'hidden'})
  await panel(A)
  await A.context().grantPermissions(['clipboard-read','clipboard-write'])

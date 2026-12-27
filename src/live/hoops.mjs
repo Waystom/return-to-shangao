@@ -435,6 +435,6 @@ export function hoopGame(api,s,ui,motion){
   return true
  }
  return {menu,card,enter,near,interact,keyboard,event,tick,exit,offer,hide:()=>view?.hide(),
-  hasInvite:()=>!!inviteParams(),get joining(){return joining},select(id){if(!id||selected!==id)inviteNote='';selected=id},get playing(){return !!gameID},setup(scene){view=basketRender(scene,s,audio)},
+  linkedCourt:()=>byCourt.get(siteLink()),hasInvite:()=>!!inviteParams(),get joining(){return joining},select(id){if(!id||selected!==id)inviteNote='';selected=id},get playing(){return !!gameID},setup(scene){view=basketRender(scene,s,audio)},
   render(p,cam){return view.step(p,cam,gameID,now(),contact,replay)}}
 }

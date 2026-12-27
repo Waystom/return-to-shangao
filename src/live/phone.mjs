@@ -511,12 +511,23 @@ export function campusPhone(api){
   else if(court.playing)close()
   else open('home')
  }
+ function entryLabel(){
+  if(s.active)return '继续游戏'
+  if(stroll.linked())return '结伴散步'
+  if(pitch.linked())return '去踢球'
+  if(memoriesUI.link())return '读同学的故事'
+  if(court.hasInvite())return '赴约打球'
+  const destination=life.heading()
+  if(destination)return destination
+  if(court.linkedCourt())return '去投篮'
+  return s.token?'回到校园':'走进校园'
+ }
  function busy(yes){
   startup=yes
   $('lobbyLead').disabled=$('coverPlay').disabled=$('widePlay').disabled=yes
   $('start').disabled=yes;$('quickFind').disabled=yes;$('accounts').disabled=yes
   if($('identify')){const b=$q('[type=submit]');b.disabled=yes;b.dataset.title=b.dataset.title||b.textContent;b.textContent=yes?'正在进校…':b.dataset.title}
-  $('load').textContent=yes?'正在进校…':s.active?'继续游戏':memoriesUI.link()?'读同学的故事':court.hasInvite()?'赴约打球':life.heading()?life.heading():s.token?'回到校园':'走进校园'
+  $('load').textContent=yes?'正在进校…':entryLabel()
   $('guestLine').hidden=!!s.token||s.active
   $('guestNick').disabled=yes;$('guestLook').disabled=yes
   $('arrival').hidden=true
@@ -650,9 +661,10 @@ export function campusPhone(api){
      else if(!s.guest)goTo(spawn)
     }
     if(!linked&&!met&&film.arrive())return
-    if(!linked&&!met&&!court.hasInvite()&&mail.count())notice('你有 '+mail.count()+' 封信等着拆开　·　校园通 → 信箱',5000)
-    else if(!linked&&!met&&!court.hasInvite())notice((s.guest&&!s.nick?'欢迎回到善高':(justCreated?'欢迎你，':'你好，')+s.me.name)+(touch()?(api.controls.run?'　·　摇杆推到圈外能跑':'　·　点「课间」选游戏'):'　·　按 Tab 打开校园通'))
-    if(justCreated&&!court.hasInvite()&&!roomLink&&!story)open('edit')
+    const enteringCourt=!!court.linkedCourt()
+    if(!linked&&!met&&!enteringCourt&&mail.count())notice('你有 '+mail.count()+' 封信等着拆开　·　校园通 → 信箱',5000)
+    else if(!linked&&!met&&!enteringCourt)notice((s.guest&&!s.nick?'欢迎回到善高':(justCreated?'欢迎你，':'你好，')+s.me.name)+(touch()?(api.controls.run?'　·　摇杆推到圈外能跑':'　·　点「课间」选游戏'):'　·　按 Tab 打开校园通'))
+    if(justCreated&&!enteringCourt&&!roomLink&&!story)open('edit')
     else court.offer()
     $('lesson').hidden=!!(linked||met||court.playing||court.joining||page==='hoops'||store.get('hint')||life.here())
     motion.sendLocation(true)
@@ -912,15 +924,15 @@ export function campusPhone(api){
  function updateCover(){
   const room=life.linked(),story=memoriesUI.link(),courtInvite=court.hasInvite()
   const frame=frameLink(location.hash)
-  const buddy=stroll.linked(),kick=pitch.linked()
-  const pending=buddy||kick||frame||!s.active&&(story||room||courtInvite)
+  const buddy=stroll.linked(),kick=pitch.linked(),basket=court.linkedCourt()
+  const pending=buddy||kick||frame||!s.active&&(story||room||basket)
   // Keep the actual button and its handler across invitations and back navigation.
   $('coverPlay').hidden=!!pending
   $('coverLead').textContent=!pending?defaultTag:buddy?'下课了　/　结伴散步':kick?'田径场　/　操场踢球':frame?'同一机位　/　'+momentName(frame.moment):story?'一封来自善高的回忆':
-   room?'同学邀约　/　'+roomLabel(room.id):'课间投篮　/　同学邀约'
+   room?'同学邀约　/　'+roomLabel(room.id):'课间投篮　/　'+basket.name
   $('cover').querySelector('main p').textContent=!pending?defaultLine:buddy?'等你，一起走一段。':kick?'走，上操场踢两脚。':frame?'来拍一张同样角度的善高。':story?'那天，你还记得吗？':
-   !room?'球场上，有同学在等你。':room.photo?'同学们，来拍张毕业照。':room.seat?'同桌，回来坐一会儿吧。':room.board?'黑板前，有同学在等你。':'下课了，我们班里见。'
-  if(!s.active)$('intro').textContent=buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':new URLSearchParams(location.hash.slice(1)).has('court')?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':touch()?api.updateHint():'可以直接以访客身份体验，注册后保留进度。'
+   !room?(courtInvite?'球场上，有同学在等你。':'下楼吧，先投三球。'):room.photo?'同学们，来拍张毕业照。':room.seat?'同桌，回来坐一会儿吧。':room.board?'黑板前，有同学在等你。':'下课了，我们班里见。'
+  if(!s.active)$('intro').textContent=buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':basket?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':touch()?api.updateHint():'可以直接以访客身份体验，注册后保留进度。'
   busy(false)
  }
  updateCover()
