@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {FindTables} from '../server/find.mjs'
 import {parseRoute,routeHash,isRoute,tripCode} from '../shared/itinerary.mjs'
+import {levelAt} from '../shared/snapshot.mjs'
 import {points} from '../shared/find-spots.mjs'
 import {inChart} from '../shared/find.mjs'
 
@@ -14,6 +15,7 @@ assert.deepEqual(ids.sort((a,b)=>a-b),Object.keys(points).map(Number))
 for(const n of ids){
  assert.deepEqual(points[n],locs[n-1].slice(1,3))
  assert.ok(inChart(...points[n]))
+ assert.equal(levelAt(n),locs[n-1][5]||0)
 }
 const stops=[15,83,74],key='cafebabec0ded001',code='trip'+key
 assert.ok(tripCode(code))

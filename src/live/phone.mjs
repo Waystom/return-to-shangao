@@ -5,6 +5,7 @@ import {readingView,sceneLink,momentFields,formMoment} from './reading-view.mjs'
 import {storyLetter} from './story-letter.mjs'
 import {directCalls} from './calls.mjs'
 import {canDraw,lightVisit} from './light-visit.mjs'
+import {routeCamera} from './route-camera.mjs'
 import {campusRoute} from './route.mjs'
 import {routeHash} from '../../shared/itinerary.mjs'
 import {photoNotes} from './photo-note.mjs'
@@ -67,11 +68,12 @@ export function campusPhone(api){
    if(s.active&&motion.loaded)writeHere()
   }
  },ids=>activity('route',routeHash(ids).slice(1)))
+ const lens=routeCamera(api,s,motion,notice)
  const route=campusRoute(api,activity,(ids,back)=>notes.plan(ids,back),()=>{
   if(startup||court.playing||court.joining)return '本次活动结束后再去现场。'
   if(!motion.loaded&&!canDraw($('render')))return '设备暂时无法打开三维校园。仍可以看相册、打卡或写手记。'
   return (spot,rank)=>api.arrive(spot.n-1,spot.day,null,null,null,0,rank)
- })
+ },lens)
  const lite=lightVisit(api,finder,notes)
  function activity(key,hash,back){
   if(startup||court.playing||court.joining)return
@@ -475,6 +477,7 @@ export function campusPhone(api){
   else notice(t,4100)
  }
  function onData(m){
+  if(lens.event(m)||m.t==='snap'||m.t==='error'&&m.request==='snap')return
   const released=m.t==='offline'&&motion.seat
   reading.event(m);motion.event(m);court.event(m);life.event(m,released);memoriesUI.event(m);calls.event(m)
   // Standing up on disconnect changes the actual writing location. Update the
@@ -753,7 +756,7 @@ export function campusPhone(api){
  })
  function keyboard(e){
   if(pictureKey(e)||reading.key(e))return
-  if(lite.open()||notes.opened()||route.open()){e.stopImmediatePropagation();return}
+  if(lite.open()||notes.opened()||route.open()||lens.open()){e.stopImmediatePropagation();return}
   if(menu.open()){
    if(e.target.id==='recessNick'&&e.code==='Enter'&&!e.isComposing)e.target.blur()
    e.stopImmediatePropagation();return

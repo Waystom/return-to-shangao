@@ -13,6 +13,14 @@
 3. 实时游玩要点「邀请同行」创建邀请，另一位拿到链接后点「加入同行」。最多 8 人，显示代表色、当前选择和印章进度。点对方颜色就能同看一站。两个人都在这一站、也都盖过章时，会多一枚绿色的同行章。
 4. 同行组只在服务器内存里，断线后约两分钟内可以恢复。离开前记得存票。票上的码只打开普通路线。三维校园是公共空间，同行组不会为大家单独开一所校园。
 
+### 在蒙子桥留一张合影
+
+1. 两个人都选蒙子桥，点「去现场」，用屏幕上的相机按钮打开「本站随拍」。打开时只拍风景。点「自拍」会拍到自己的游戏形象。
+2. 想合影，各自站在这一站附近，选看镜头、挥手、抱书或拿水，再点「我也入镜」，确认名单后点「一起拍」。名单对本次参与者可见。这里是公共校园，同一站主动加入的 2 到 8 位玩家可以一起拍照，不限同行组。任何一人都能按快门。
+3. 等待最多 90 秒。可以点「退出入镜」，关掉相机或走远也会取消。每张照片都要重新加入。每个人在自己的设备上取景和生成图片，天气、画质和光线可能不同。
+4. 「存原图」保留 1440 × 810 的 JPG。「放进路线」把这一张印在自己的纪念票上。每站可放一张，在路线里也能再次存原图。重选路线、离开或刷新前请存图。手记备份不包含随拍。
+5. 分享路线链接或扫码只会打开路线。转发照片和纪念票时，别人能看到照片里的游戏形象，请先问过同学。
+
 ## 想把写过的地方留在手里
 
 打开[我的手记本](https://shangao-121-production.up.railway.app/#book)，或在三维校园里打开「校园通 → 我的存档 → 我的手记本」。现场写到一半，也可以先点「把这段文字放进手记本」，选一张校园照片来配。一本手记中每个地点留一篇，遇到同一处已有文字可以先比较。
@@ -72,6 +80,7 @@ npm start
 | --- | --- |
 | 课间活动单、回班和邀请 | [交互入口](src/live/phone.mjs)、[活动单](src/live/recess.mjs)、[教室](src/live/room-life.mjs) |
 | 同行路线与集章 | [路线卡](src/live/route.mjs)、[同行连接](src/live/companions.mjs)、[地址校验](shared/itinerary.mjs)、[纪念票](src/live/route-ticket.mjs) |
+| 本站随拍 | [入镜和退出](server/snapshot.mjs)、[相机](src/live/route-camera.mjs)、[取景](src/live/station-view.mjs)、[双端验证](qa/route-camera.mjs) |
 | 手记本 | [读写与选页](src/live/notebook.mjs)、[格式](src/live/book-data.mjs)、[分页](src/live/book-print.mjs) |
 | 校园手记、地点链接和本地存图 | [相册手记](src/live/photo-note.mjs)、[手记画面](src/live/note.mjs)、[保存](src/live/keep.mjs) |
 | 故事、接写与地图 | [阅读](src/live/reading-view.mjs)、[地图](src/live/story-atlas.mjs)、[接写](server/echoes.mjs) |
@@ -80,7 +89,7 @@ npm start
 | 建筑和还原依据 | [校园场景](src/main.js)、[北校区核对记录](REFERENCES-119.md)、[周边估建](REFERENCES-117.md) |
 | 多人联机 | [服务入口](server/start.mjs)、[同步](server/campus.mjs)、[协议](PROTOCOL.md) |
 
-每次修改后重新运行 npm run build。开发构建可用 node qa/arrival-locations.mjs 检查 61 个地点的实际站位。可用 npm run test:book 和 npm run test:route 检查手记本和回校路线。可用 npm run dev 在本机临时开启测试入口，分发前请构建正式版。浏览器验证需要本机 Chrome，支持设置 CHROME 环境变量。可分别运行 npm run test:find、test:class、test:stories、test:basket。试验过的搭配是桌面和触屏模拟各一个窗口。qa/upgrade.mjs 与 qa/classroom-web.mjs 是跨版本工具，另需原始版本目录。
+每次修改后重新运行 npm run build。开发构建可用 node qa/arrival-locations.mjs 检查 61 个地点的实际站位。用 node qa/camera-locations.mjs --render=2,8 查看模拟合影取景。可用 npm run test:book 和 npm run test:route 检查手记本和回校路线。可用 npm run dev 在本机临时开启测试入口，分发前请构建正式版。浏览器验证需要本机 Chrome，支持设置 CHROME 环境变量。可分别运行 npm run test:find、test:class、test:stories、test:basket。试验过的搭配是桌面和触屏模拟各一个窗口。qa/upgrade.mjs 与 qa/classroom-web.mjs 是跨版本工具，另需原始版本目录。
 
 欢迎用校友自己的记忆和可公开的照片帮助校正。建议写明年份、大致楼层、从哪儿朝哪儿看。请不要提交真实玩家的账号、存档和邀请密钥，也请先取得照片中人物的同意或去掉可识别内容。
 

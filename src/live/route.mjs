@@ -6,7 +6,7 @@ import {prompts} from './photo-note.mjs'
 import {invitationCard,invitationCode} from './postcard.mjs'
 import {companions} from './companions.mjs'
 import {esc,icon} from './icons.mjs'
-import {dismissPicture} from './keep.mjs'
+import {deliverPicture,dismissPicture} from './keep.mjs'
 import {routeTicket} from './route-ticket.mjs'
 
 const $=id=>document.getElementById(id)
@@ -40,9 +40,15 @@ export function stationMap(stops){
   dots.map(([x,y],i)=>'<line x1="'+x+'" y1="'+y+'" x2="'+labels[i][0]+'" y2="'+labels[i][1]+'" stroke="#0d382f" stroke-width="3"/><circle fill="white" stroke="#013327" cx="'+x+'" cy="'+y+'" r="3"/>').join('')+'</svg>'+
   labels.map(([x,y],i)=>button('point',i+1,'','aria-label="查看第 '+(i+1)+' 站" data-at="'+i+'" style="left:'+x*100/348+'%;top:'+y*100/460+'%"')).join('')+'</div>'
 }
-export function campusRoute(api,activity,plan,visit){
+export function campusRoute(api,activity,plan,visit,lens){
  const album=new Map(api.album.map(([name,src,n,,,day])=>[n,{n,src,day,name:name.replaceAll('＊',''),estimate:name.includes('＊')}]))
  let box,stops=[],code='',at=0,marks=0,paired=0,page='',link,hideCard,quick,remote,request=0
+ const shots=new Map()
+ const photo=n=>shots.has(n)?{...album.get(n),...shots.get(n)}:album.get(n)
+ function drop(n){
+  if(!shots.has(n))return
+  URL.revokeObjectURL(shots.get(n).src);shots.delete(n)
+ }
  const open=()=>!!box?.open
  const url=(group=code)=>location.origin+location.pathname+routeHash(stops,group)
  const find=s=>box?.querySelector(s)
@@ -60,15 +66,19 @@ export function campusRoute(api,activity,plan,visit){
  }
  function close(clear=true){
   if(!box)return
-  clean();disconnect()
+  clean();disconnect();lens.close()
+  for(const n of shots.keys())drop(n)
   if(box.open)box.close()
   box.remove();box=null
-  quick?.remove();quick=null
+  $('routeDock')?.remove();quick=null
   if(clear&&parseRoute(location.hash))updateHash('')
   if(api.opened()&&!api.busy())$('render').focus({preventScroll:true})
  }
  function quickLabel(){
-  if(quick)quick.innerHTML=icon('ticket')+' 路线 '+(at+1)+'/'+stops.length
+  if(quick){
+   quick.innerHTML=icon('ticket')+' 路线 '+(at+1)+'/'+stops.length
+   $('routeLens').classList.toggle('hasShot',shots.has(stops[at]))
+  }
  }
  function enter(){
   const spot=album.get(stops[at])
@@ -76,7 +86,21 @@ export function campusRoute(api,activity,plan,visit){
   if(typeof go==='string'){feedback(go);return}
   if(!quick){
    quick=buttonElement()
-   $('bbQuick').prepend(quick)
+   const dock=document.createElement('div'),camera=document.createElement('button')
+   dock.id='routeDock';camera.id='routeLens';camera.title='本站随拍'
+   camera.setAttribute('aria-label','本站随拍')
+   camera.innerHTML=icon('camera')+'<span>随拍</span>'
+   camera.onclick=()=>{
+    if(!box||box.open||lens.open()||!api.opened()||api.busy())return
+    const n=stops[at]
+    lens.show(album.get(n),shot=>{
+     drop(n);shots.set(n,shot);quickLabel()
+     quick.click()
+     feedback('随拍只在你的路线里。离开前记得存图。')
+    })
+   }
+   dock.append(quick,camera)
+   $('bbQuick').prepend(dock)
   }
   quickLabel()
   box.close()
@@ -148,14 +172,16 @@ export function campusRoute(api,activity,plan,visit){
   refresh(stamp)
  }
  function refresh(pressed=false){
-  const place=album.get(stops[at]),marked=!!(marks&1<<at)
+  const place=photo(stops[at]),marked=!!(marks&1<<at)
   box.dataset.station=at
   const joint=!!(paired&1<<at)
-  const photo=find('.routeScene img')
-  if(photo.getAttribute('src')!==place.src){
-   photo.alt=place.name;photo.src=place.src
+  const img=find('.routeScene img')
+  if(img.getAttribute('src')!==place.src){
+   img.alt=place.name;img.src=place.src
   }
-  find('.routeScene small').textContent='第 '+two(at+1)+' 站　/　'+periods[place.day+1]+(place.estimate?' · 估建':' · 模型取景')
+  find('.routeScene').classList.toggle('taken',!!place.mode)
+  find('.routePhotos').hidden=!place.mode
+  find('.routeScene small').textContent='第 '+two(at+1)+' 站　/　'+periods[place.day+1]+(place.mode?' · 我的随拍':place.estimate?' · 估建':' · 模型取景')
   find('#routeLocation').textContent=place.name
   find('.routeMemory').textContent=prompts[place.n]||'再回到这里，你会想起哪一天？'
   find('.routeSign').classList.toggle('together',joint)
@@ -177,14 +203,14 @@ export function campusRoute(api,activity,plan,visit){
   const end=done()
   command.dataset.route=end?'ticket':marked?'next':'stamp'
   command.innerHTML=end?icon('ticket')+' 留张纪念票':marked?'去下一站 '+icon('forward'):'盖个章'
-  feedback(end?(paired?'集齐了，其中 '+count(paired)+' 站有同行章。':'这一程走完了。纪念票只带风景和路线。'):
+  feedback(end?(shots.size?'纪念票含 '+shots.size+' 张随拍。扫码只会打开原路线。':paired?'集齐了，其中 '+count(paired)+' 站有同行章。':'这一程走完了。纪念票只带风景和路线。'):
    joint?'这一站，你和同学一起盖了同行章。':code&&marked?'等同学在这一站也盖章，就能拿到同行章。':marked?'这一站盖过章了，下一个地方见。':'')
  }
  function show(){
   clean();page=box.dataset.pane='stops'
   const items=stops.map((n,j)=>button('point','<span>'+two(j+1)+'</span><b>'+esc(album.get(n).name)+'</b><em></em>','','data-at="'+j+'"')).join('')
   box.innerHTML='<header><h2>'+icon('ticket')+' 回校路线</h2>'+button('map',icon('pin')+' 地图')+button('share',icon('share')+' 分享','shareTrip')+closeX+'</header>'+
-   '<div class="routeBody"><section><div class="routeScene"><img alt=""><div class="routeSign"></div><div class="routePlace"><small></small><h3 id="routeLocation" aria-live="polite"></h3></div></div>'+
+   '<div class="routeBody"><section><div class="routeScene"><img alt=""><div class="routePhotos" hidden>'+button('getpic','存原图')+button('resetpic','移除随拍')+'</div><div class="routeSign"></div><div class="routePlace"><small></small><h3 id="routeLocation" aria-live="polite"></h3></div></div>'+
    '<p class="routeMemory"></p></section><aside><div class="routeMeta"><span class="routeCount" aria-live="polite"></span>'+button('plan','重新选站')+'</div>'+
    '<div class="routeStops">'+items+'</div><div class="routeCompany"></div></aside></div>'+
    '<footer><p class="routeStatus" aria-live="polite"></p><div class="routeActions">'+button('write',icon('edit')+' 写手记')+button('enter',icon('portal')+' 去现场')+button('stamp','盖个章','routeNext')+'</div></footer>'
@@ -218,18 +244,29 @@ export function campusRoute(api,activity,plan,visit){
   const node=$('routeURL')
   try{
    await navigator.clipboard.writeText(node.value)
-   if(node.isConnected)feedback(['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'已复制本机地址。跨设备请用公网或局域网链接。':'链接已复制，手记不随路线分享。')
+   if(node.isConnected)feedback(['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'已复制本机地址。跨设备请用公网或局域网链接。':'链接已复制，不含手记和随拍。')
   }catch{
    if(!node.isConnected)return
-   node.focus();node.select();feedback('请复制上方链接，里面没有手记。')
+   node.focus();node.select();feedback('请复制上方链接，里面没有手记和随拍。')
   }
  }
  async function act(el){
   const k=el.dataset.route
-  if(k==='close')return close()
+  if(k==='close')return exitRoute()
+  if(k==='exit')return close()
+  if(k==='getpic'){
+   const place=photo(stops[at])
+   if(place.blob)deliverPicture(place.blob,'重返善高_'+place.name.replaceAll(' ','')+'_'+place.mode+'.jpg',feedback,
+    {title:place.name,preview:true,tip:'照片只在本机生成，分享前请先征得同学同意。'})
+   return
+  }
+  if(k==='resetpic'){drop(stops[at]);quickLabel();refresh();return}
   if(k==='back')return show()
   if(k==='map')return map()
-  if(k==='plan')return plan(stops,back())
+  if(k==='plan'){
+   if(shots.size&&!confirm('重选路线后，这些随拍会被清除。照片保存好了吗？'))return
+   return plan(stops,back())
+  }
   if(k==='share')return share()
   if(k==='copy')return copy()
   if(k==='card'){hideCard=invitationCard(url());return}
@@ -252,10 +289,15 @@ export function campusRoute(api,activity,plan,visit){
   if(k==='ticket'&&done()){
    const token=++request
    el.disabled=true;feedback('正在整理沿途的风景…')
-   try{await routeTicket(stops.map(n=>album.get(n)),url(''),()=>request===token,feedback,paired)}
+   try{await routeTicket(stops.map(photo),url(''),()=>request===token,feedback,paired)}
    catch{if(token===request)feedback('图片还没载入，可以稍后再试。')}
    finally{if(el.isConnected)el.disabled=false}
   }
+ }
+ function exitRoute(){
+  if(!shots.size)return close()
+  panel('exit','收好随拍了吗？','<div class="routeAsk"><p>这里有 '+shots.size+' 张现场随拍，只在当前路线保留。离开后无法恢复。'+(done()?'返回路线可以存一张纪念票。':'可以回到路线继续盖章。')+'</p>'+
+   button('back','返回路线','shareTrip')+button('exit','清除随拍并离开')+'</div>')
  }
  function offer(){
   const route=parseRoute(location.hash)
@@ -263,7 +305,7 @@ export function campusRoute(api,activity,plan,visit){
   close(false)
   stops=route.stops;code=route.code;at=0;marks=0;paired=0
   box=document.createElement('dialog');box.id='sgRoute';box.setAttribute('aria-label','回校路线')
-  box.oncancel=e=>{e.preventDefault();if(page==='stops')close();else show()}
+  box.oncancel=e=>{e.preventDefault();if(page==='stops')exitRoute();else show()}
   box.onclick=e=>{
    const el=e.target.closest('[data-route]')
    if(el&&!el.disabled)act(el)

@@ -223,3 +223,111 @@
 #sgRoute .routeStops .joined em{font:600 12px/1.2 sans-serif;border:1px solid currentColor;border-radius:7px;padding:4px;white-space:nowrap}
 #sgRoute .routeStops .joined:not([aria-current=true]) em{color:#1d6555}
 #sgRoute .routeStops button.joined{max-width:100%}
+/* In-world route camera. The resulting picture stays in this route tab. */
+#ui #routeDock{display:flex;gap:5px;pointer-events:none;align-items:center}
+#ui #routeDock button{pointer-events:auto}
+#ui #bbQuick #routeLens{background:#103d34ed;color:#fff3ca;border-color:#f6e4a9aa;position:relative}
+#ui #bbQuick #routeLens.hasShot:after{content:"";position:absolute;right:3px;top:1px;width:9px;height:9px;border-radius:50%;background:#ffde8a}
+#sgRoute .routePhotos{position:absolute;left:10px;top:10px;z-index:1;display:flex;gap:5px}
+#sgRoute .routePhotos button{font-size:13px;color:#fff6df;background:#112b27d9;min-height:38px;padding:6px 10px}
+@media(max-width:500px),(max-height:440px){
+ #sgRoute .routePhotos{left:6px;top:6px;gap:4px}
+ #sgRoute .routePhotos button{font-size:12px;min-height:35px;padding:6px 9px}
+}
+#sgRoute .routePhotos[hidden],#sgLens [hidden]{display:none}
+#sgRoute .routeScene.taken img{object-fit:contain}
+#sgLens{
+ --pine:#133e37;position:fixed;inset:0;margin:auto;padding:0;border:0;max-height:95vh;max-height:95dvh;
+ background:#fbf8ec;color:var(--pine);border-radius:22px;width:min(95vw,810px);
+ max-width:96vw;overflow:auto;text-align:left;scrollbar-width:thin;box-shadow:0 27px 100px #051e1fb3
+}
+#sgLens::backdrop{background:#092124c9;backdrop-filter:blur(7px)}
+#sgLens button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--pine);
+ min-height:44px;padding:9px 15px;border-radius:13px;line-height:1.4;cursor:pointer;
+ background:#e4ebde;font-size:15px;font-weight:600;white-space:nowrap;touch-action:manipulation
+}
+#sgLens header,#sgLens h2{display:flex;align-items:center;gap:9px}
+#sgLens header{padding:14px 20px}
+#sgLens header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#71513a;font-size:14px}
+#sgLens h2{font:700 21px/1.5 var(--book);white-space:nowrap;letter-spacing:.04em;margin:0 auto 0 0}
+#sgLens [data-lens=close]{width:40px;min-height:40px;padding:0;border-radius:50%;flex:none}
+#sgLens .snapFrame{position:relative;background:#142c26}
+#sgLens canvas{display:block;width:100%;height:auto;max-height:45vh;max-height:45dvh;object-fit:contain}
+#sgLens .snapFrame span{position:absolute;left:15px;bottom:12px;padding:5px 12px;border-radius:8px;background:#092927b8;color:#ffefbc;font:12px/1.5 sans-serif;letter-spacing:.05em}
+#sgLens section{padding:17px 24px 21px}
+#sgLens .snapModes,#sgLens .snapBtns,#sgLens .snapLobby{display:flex;gap:9px;align-items:center}
+#sgLens .snapModes button,#sgLens .snapBtns button{flex:1}
+#sgLens .snapGestures{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+#sgLens .snapGestures button{background:transparent;border:1px solid #173b3424;min-height:38px;font-size:14px;padding:6px 3px}
+#sgLens .snapGestures button[aria-pressed=true]{color:#fff7e0;background:#246753;border-color:#246753}
+#sgLens section p{font-size:14px;line-height:1.65;color:#405f54;margin:12px 0}
+#sgLens section .snapStatus{color:#8b4023}
+#sgLens[data-waiting] :is(.snapGestures,.snapModes,.snapBtns,section p:not(.snapStatus)){display:none}
+#sgLens .snapLobby{padding:12px;background:#f5edd6;border-radius:11px}
+#sgLens .snapLobby div{flex:1;min-width:0}
+#sgLens .snapLobby time{display:inline-block;margin-left:7px;font-variant-numeric:tabular-nums;color:#893925;font-size:13px}
+#sgLens .snapLobby small{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:12px;margin-top:5px}
+#sgLens .snapLobby small span{word-break:break-all}
+#sgLens .snapLobby [aria-current=true]{color:#913722;font-weight:700}
+#sgLens .snapMajor{background:var(--pine);color:#fff5d5}
+#sgLens [aria-pressed=true]{background:#eec887;color:#5f341e;opacity:1}
+#sgLens button:disabled:not([aria-pressed=true]){opacity:.55;cursor:auto}
+#sgLens button:focus-visible{outline:3px solid #d38b38;outline-offset:-3px}
+@media(max-width:800px),(max-height:570px){
+ #ui #routeLens span{display:none}
+ #sgLens header{padding:11px 14px}
+ #sgLens h2{font-size:17px}
+ #sgLens header span{font-size:12px}
+ #sgLens section{padding:13px}
+ #sgLens .snapGestures{gap:4px;margin-top:6px}
+ #sgLens .snapGestures button{min-height:37px;font-size:13px}
+ #sgLens button{padding:8px;min-height:42px;font-size:14px}
+ #sgLens .snapFrame span{left:9px;bottom:7px;padding:3px 8px}
+ #sgLens .snapModes,#sgLens .snapBtns,#sgLens .snapLobby{gap:6px}
+ #sgLens section p{font-size:13px;margin:10px 0}
+ #sgLens .snapLobby{padding:9px;display:grid;grid-template-columns:1fr 1fr}
+ #sgLens .snapLobby div{grid-column:span 2}
+ #sgLens[data-waiting] section p{margin-bottom:0}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #sgLens{width:min(96vw,975px)}
+ #sgLens .snapGestures button{min-height:33px;padding:4px 0;font-size:12px}
+ #sgLens .snapPanel{display:grid;grid-template-columns:1fr minmax(276px,43%)}
+ #sgLens section{padding:0 11px 12px}
+ #sgLens .snapFrame{align-self:start}
+ #sgLens canvas{max-height:calc(95dvh - 60px)}
+ #sgLens button{padding:5px 7px;min-height:35px;font-size:13px}
+ #sgLens header{padding:6px 14px}
+ #sgLens section p{font-size:12px;line-height:1.5;margin:6px 0}
+}
+@media(max-height:350px),(max-width:345px){
+ #sgLens h2 svg{display:none}
+ #sgLens header{padding:6px 11px}
+ #sgLens .snapLobby{padding:6px;font-size:13px}
+ #sgLens .snapLobby small{font-size:12px;line-height:1.45;max-height:90px;overflow:auto}
+ #sgLens .snapLobby button{font-size:12px}
+ #sgLens section p{font-size:12px;margin:7px 0}
+}
+
+/* Leave the location and weather readouts free on short or narrow screens. */
+@media(pointer:coarse){
+ #ui #bbQuick #routeDock button{min-width:40px;min-height:40px}
+}
+@media(max-width:440px) and (min-height:541px){
+ #ui #bbQuick:has(#routeDock){top:170px}
+}
+@media(max-height:540px){
+ #ui:not(:has(#exteriorStops:not([hidden]))) #bbQuick{
+  top:71px;right:10px;left:auto;flex-wrap:wrap;align-items:center;
+  justify-content:flex-end;max-width:calc(100vw - 249px)
+ }
+ #ui #bbQuick button{padding:7px 9px!important;min-height:38px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #location{max-width:min(42vw,221px)}
+}
+@media(max-height:540px) and (max-width:620px){
+ #ui #bbQuick .classQuick #classQuick{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #ui #bbQuick .classQuick svg{width:17px;height:17px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #bbQuick{max-width:calc(100vw - 227px)}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #location{max-width:199px}
+}

@@ -1,3 +1,5 @@
+import {points} from '../../shared/find-spots.mjs'
+import {levelAt} from '../../shared/snapshot.mjs'
 import {roomAt} from '../../shared/fixtures.mjs'
 
 const {abs,hypot,cos,sin,PI}=Math
@@ -25,6 +27,28 @@ export function meetingSpots(p,ground,boom){
   if(boom&&boom(p.x,p.y,p.z+1.34,dx/d,dy/d,0,d+.12)<d+.06)return
   spots.push({x,y})
  }
+ // The dormitory doorway and the aisle beside the office desk are
+ // narrower than a standard row. Try model-tested marks in those two gaps.
+ // Any furniture or door change falls back to the general search.
+ for(const n of [16,79]){
+  const [cx,cy]=points[n]
+  if(p.u!==levelAt(n)||hypot(p.x-cx,p.y-cy)>.02)continue
+  const marks=n===16?[[.32,-.76],[-.36,-.76],[0,-1.5],[-.72,-1.5],[.72,-1.5],[-.46,.81],[.41,.81]]:
+   [[-.72,-.05],[-.04,.84],[-.82,.83],[-.06,-.87],[-.83,-.94],[-.48,1.75],[.14,2]]
+  for(const [dx,dy]of marks)probe(dx,dy,.65,false)
+  if(spots.length===8)return spots
+  spots.splice(1)
+ }
+ // Occupy two staggered rows where the pavement allows it. Keep the
+ // original anchor and first companion, and only use reachable positions.
+ const x=cos(p.yaw),y=-sin(p.yaw)
+ for(const [side,back]of [[1,0],[-1,0],[.5,1],[-.5,1],[1.5,1],[-1.5,1],[2,0],[-2,0],[.5,-1],[-.5,-1],[1.5,-1],[-1.5,-1]]){
+  probe(.865*(side*x-back*y),.865*(side*y+back*x),.81,true)
+  if(spots.length===8)return spots
+ }
+ // A partial row can occupy the only way to fit eight on a narrow
+ // landing. Re-run the radial search from the original anchor there.
+ spots.splice(1)
  // Create a stable set for all eight colours regardless of arrival order.
  for(const r of [.865,1.56,2.32,.88,1.52,1.33,1.95,.68,2.85]){
   const divisions=r>1.2?48:32

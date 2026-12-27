@@ -3,6 +3,7 @@ import {validMoment} from '../shared/moment.mjs'
 import {Echoes} from './echoes.mjs'
 import {poseVersion,poseRecord,poseBatch} from '../shared/pose-stream.mjs'
 import {Rendezvous} from './rendezvous.mjs'
+import {Snapshots} from './snapshot.mjs'
 import {Graduation} from './graduation.mjs'
 import {Blackboard} from './blackboard.mjs'
 import { Hoops } from './hoops.mjs'
@@ -54,12 +55,13 @@ export class Campus {
     this.pending=false
     this.lastAdmin=db.q('SELECT max(id) AS n FROM admin_actions').get().n||0
     this.throttle={
-      call:limiter(16,5000), photo:limiter(15,5000), thread:limiter(40,5000), chalk:limiter(30,1500), chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
+      snap:limiter(10,5000), call:limiter(16,5000), photo:limiter(15,5000), thread:limiter(40,5000), chalk:limiter(30,1500), chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
       friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
     }
     this.hoops=new Hoops(this)
     this.board=new Blackboard(this)
     this.photo=new Graduation()
+    this.snap=new Snapshots()
     this.calls=new Rendezvous(this)
     this.echoes=new Echoes(this)
   }
@@ -123,6 +125,7 @@ export class Campus {
     this.hoops.leave(p)
     this.board.leave(p)
     this.photo.leave(p)
+    this.snap.leave(p)
     this.calls.leave(p)
     for (const other of this.people.values()) other.seen.delete(p.id)
     this.changed.delete(p)
@@ -152,7 +155,7 @@ export class Campus {
     this.hoops.tick()
     this.board.tick()
     this.photo.tick()
-    if(this.frame%8===0)this.calls.tick()
+    if(this.frame%8===0){this.calls.tick();this.snap.tick()}
     const frame=++this.frame
     if(!this.changed.size && !this.pending) return
     let work=this.pending
@@ -285,6 +288,7 @@ export class Campus {
     p.pose=pose
     this.board.move(p)
     this.photo.move(p)
+    if(p.snapshot)this.snap.move(p)
     this.changed.add(p)
   }
   social(p,m) {
@@ -313,6 +317,7 @@ export class Campus {
       this.account(other)
       this.board.privacy(p,other)
       this.photo.privacy(p,other)
+      this.snap.privacy(p,other)
       this.calls.tick()
       this.echoes.privacy(p,other)
       if(!on && !id.startsWith('g-')){
@@ -416,6 +421,7 @@ export class Campus {
   handle(p,m) {
     requireThat(this.people.get(p.id)===p,'登录失效')
     if(m.t==='move') return this.move(p,m)
+    if(m.t==='snap'&&m.op==='out')return this.snap.leave(p)
     const check=Object.hasOwn(this.throttle,m.t)?this.throttle[m.t]:this.throttle.other
     if(m.t!=='logout') requireThat(check(p.id),'操作过于频繁，请稍后再试')
     switch(m.t){
@@ -441,6 +447,7 @@ export class Campus {
       case 'use': return this.use(p,m)
       case 'hoop': return this.hoops.handle(p,m)
       case 'chalk': return this.board.handle(p,m)
+      case 'snap': return this.snap.handle(p,m)
       case 'photo': return this.photo.handle(p,m)
       case 'call': return this.calls.handle(p,m)
       case 'favorite': {

@@ -1,6 +1,7 @@
 import {deliverPicture} from './live/keep.mjs'
 import {assemble} from './live/yearbook-stage.mjs'
 import {portrait} from './live/portrait.mjs'
+import {createSightCheck} from './live/station-probe.mjs'
 import {campusPhone} from './live/phone.mjs'
 import {createClassroom} from './live/classroom.mjs'
 import {overcast,wet} from './live/weather.mjs'
@@ -1195,7 +1196,7 @@ function draw(){
   syncArenaOverlap?.(exteriorMesh.userData.arenaVisible(),exteriorMesh.userData.sportsAnnexVisible());
  }
  cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ');sky.position.copy(cam.position);
- live.motion.render(cam)
+ if(tripod?.landscape)live.motion.parkActors(true);else live.motion.render(cam)
  if(tripod?.freeze){cam.position.copy(tripod.pos);cam.rotation.copy(tripod.rot);cam.fov=tripod.fov;cam.updateProjectionMatrix()}
  sky.position.copy(cam.position)
  if(reflection)reflection.visible=V.RA({x:px,y:py,z:eye,day,profile:graphicsProfile,coarse:matchMedia("(pointer:coarse)").matches,width:innerWidth,height:innerHeight,exterior:exteriorActive,floatTarget:true})
@@ -1848,7 +1849,7 @@ async function graduationFrame(data,progress=()=>true){
  }
 }
 if(__LOCAL_TEST__)globalThis.__qa={
- graduationFrame,
+ graduationFrame,stationPhoto,portrait,
  T,contactSettings,campusPrint,bird,getStreet:()=>exteriorMesh,guided,walk:()=>({walkIndex,still,tourDistance}),
  manualStep,settle:()=>effects.finishNow(),lighting,jump,locs,move,can,steps,height,draw,setTime,toggleExterior,toggleDistrict,walkCheckpoints,beginWalk,advanceWalk,
  get:()=>({px,py,up,yaw,pitch,eye,day,flight,opened,ready,exteriorActive,showDistrict,location:locationName(),stats:renderer?.info.render}),
@@ -1947,6 +1948,38 @@ function endReading(){
  if(exteriorActive)exteriorMesh?.userData.prepareAt(px,py)
  lastX=1e6;dirty=true
 }
+// Capture this station from the eye point or the opt-in portrait camera.
+// Draw once to an independent canvas. Nothing is submitted to the server.
+let sightCheck=null
+function stationPhoto(poses){
+ if(!opened||tripod||reading||live.playing||bird.view()||showDistrict||exteriorActive||renderer.getContext().isContextLost())return null
+ const p=live.motion.getPose(),s=live.session
+ if(poses&&(!poses.length||!poses.some(o=>o.id===s.id)||poses.some(o=>!s.players.has(o.id)||s.blocked(o.id))))return null
+ const out=document.createElement('canvas'),w=out.width=1440,h=out.height=810
+ const old=cam.fov,aspect=cam.aspect
+ const omit=scene.children.filter(o=>o.visible&&o.userData.omitFromNote)
+ try{
+  cam.aspect=w/h
+  for(const o of omit)o.visible=false
+  rooms?.focus('')
+  if(poses){
+   live.motion.parkActors(true)
+   sightCheck??=createSightCheck(renderer,scene)
+   tripod=portrait(cam,p,s,rooms,poses,can,sightCheck)
+   if(!tripod)return null
+  }else tripod={landscape:true}
+  renderer.setDrawingBufferSize(w,h,1)
+  effects.resize(w,h,RENDER_PROFILES[graphicsProfile].ambientOcclusion)
+  cam.updateProjectionMatrix()
+  draw();effects.finishNow(3)
+  out.getContext('2d',{alpha:false}).drawImage(cv,0,0)
+  if(__LOCAL_TEST__)return {frame:out,day,plan:tripod}
+  return {frame:out,day}
+ }finally{
+  for(const o of omit)o.visible=true
+  tripod=null;cam.aspect=aspect;cam.fov=old;resize();dirty=true
+ }
+}
 const localPhoto=seconds=>{
  if(tripod)return
  live.close();release();sheet();endWalk();key.clear()
@@ -2002,7 +2035,7 @@ function placePlayer(p,exact=false,beside=false){
  return true
 }
 const live=campusPhone({
- album,albumIndex:()=>photoNum,arrive,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,readingFrame,reading:()=>reading,
+ album,albumIndex:()=>photoNum,arrive,stationPhoto,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,readingFrame,reading:()=>reading,
  unloadedSpot(){
   const number=pendingPlace?pendingPlace[0]+1:0
   pendingPlace=null;requestedSky='';requestedLight=-1
@@ -2060,7 +2093,7 @@ const live=campusPhone({
  enter,day:()=>day,opened:()=>opened,rooms:()=>rooms,
  home:()=>$('home').click(),
  park:()=>{release();key.clear();opened=false;$('cover').hidden=false;$('ui').hidden=true;$('accounts').textContent='登录 / 注册'},
- busy:()=>$('sgRoute')?.open||$('findGame')?.open||$('sgBook')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
+ busy:()=>$('sgLens')?.open||$('sgRoute')?.open||$('findGame')?.open||$('sgBook')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
  labels:()=>!$('ui').hidden&&!live.page&&!tripod,
  invalidate:()=>dirty=true,go:placePlayer,
  stop:()=>{endWalk();endExteriorGuide();release();key.clear();sheet()},

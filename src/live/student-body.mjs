@@ -1,9 +1,10 @@
 import {PI,TAU,sin,cos,max,abs,pow,clamp,smooth,shade,mix,sample} from './student-mesh.mjs'
+import {stature} from './student-look.mjs'
 import {pigment} from './student-face.mjs'
 
 export const dimensions=look=>({
  width:[1,.925,1.066,1.012][look.shape],depth:[1,.93,1.075,1.055][look.shape],
- height:[1.7,1.58,1.62,1.66,1.74,1.78,1.82][look.stature]
+ height:stature(look)
 })
 const uniformColors=[0x285ebe,0x243756,0x26655c,0x922c3d,0x414754,0x665a88]
 const bags=[0,0x273c5c,0xbcae9d,0xd2a3a7,0x526053,0x343541]

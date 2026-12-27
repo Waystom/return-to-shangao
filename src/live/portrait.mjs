@@ -1,8 +1,10 @@
+import {stationView} from './station-view.mjs'
 import {distance} from './session.mjs'
 
 // Find a view perpendicular to the group, preferring open directions. Apply
 // the pose only to this render, without sending movement for anyone.
-export function portrait(cam,local,s,rooms){
+export function portrait(cam,local,s,rooms,poses=null,can=null,check=null){
+ if(poses)return stationView(cam,local,s,rooms,poses,can,check)
  const near=Array.from(s.players.values()).filter(p=>p.id!==s.id&&!s.blocked(p.id)&&
   p.pose.zone===local.zone&&Math.abs(p.pose.z-local.z)<.9&&distance(local,p.pose)<4.05&&distance(local,p.pose)>.46)
   .sort((a,b)=>distance(local,a.pose)-distance(local,b.pose)).slice(0,5)

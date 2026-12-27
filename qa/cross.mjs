@@ -121,6 +121,46 @@ try{
   await page.waitForFunction(()=>document.querySelector('#interact span')?.textContent.startsWith('起身'))
   await shot('seat')
   console.log('✓',engine,'full 3D WebGL + seat')
+  await click('#interact')
+  await page.waitForFunction(()=>!document.querySelector('#interact span')?.textContent.startsWith('起身'))
+  await page.goto(base+'#route=74.83')
+  await click('#sgRoute [data-route=enter]')
+  page.setDefaultTimeout(65000)
+  if(process.env.TRACE_LENS){
+   page.on('console',m=>{if(m.text().startsWith('CAMERA'))console.log(Date.now(),m.text())})
+   await page.evaluate(()=>{
+    const r=globalThis.__qa?.renderer()
+    if(!r)return
+    const gl=r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+    console.log('CAMERA',ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL2')
+    for(const method of ['render','readRenderTargetPixels','setDrawingBufferSize']){
+     const call=r[method]
+     r[method]=function(...args){
+      if(!document.querySelector('#sgLens[open]'))return call.apply(this,args)
+      const time=performance.now(),name=method+(method==='render'?' '+(args[1]===globalThis.__qa.cam()?'main':'other'):'')
+      console.log('CAMERA',name,'start')
+      try{return call.apply(this,args)}finally{console.log('CAMERA',name,'end',Math.round(performance.now()-time),r.info.render.triangles)}
+     }
+    }
+   })
+  }
+  const timer=Date.now()
+  await click('#routeLens')
+  await page.waitForSelector('#sgLens .snapFrame[data-people="0"] canvas')
+  const previewed=Date.now()
+  console.log('✓',engine,'landscape preview',previewed-timer,'ms')
+  await click('[data-lens=me]')
+  await page.waitForSelector('#sgLens .snapFrame[data-people="1"] canvas')
+  console.log('✓',engine,'selfie preview',Date.now()-previewed,'ms')
+  await shot('self')
+  await click('[data-lens=put]')
+  await page.waitForSelector('.routeScene.taken img')
+  await click('[data-route=getpic]')
+  await page.waitForFunction(()=>document.querySelector('#keepPic img')?.naturalWidth===1440)
+  await click('[data-keep=close]')
+  await click('[data-route=resetpic]')
+  await click('[data-route=close]')
+  console.log('✓',engine,'route camera, landscape, selfie and original JPG')
  }
  assert.equal(errors.length,0)
  console.log('PASS',engine)

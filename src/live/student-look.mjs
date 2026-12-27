@@ -16,6 +16,8 @@ export const options = [
  ['mark','小饰物','不戴|红绳|运动表|发夹|笑脸徽章']
 ].map(([key,label,c])=>({key,label,choices:c.split('|')}))
 
+export const stature=look=>[1.7,1.58,1.62,1.66,1.74,1.78,1.82][look?.stature]??1.7
+
 export function parseLook(look){
  const out={}
  for(const {key,choices} of options){

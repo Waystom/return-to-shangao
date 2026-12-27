@@ -91,7 +91,7 @@ export function createActors(scene,cam,s){
   const now=performance.now()
   const rank=p=>shooters?.has(p.id)||portrait?.party.has(p.id)?-1:distance(p.pose,here)*(active.get(p.id)?.cached===false ? .86 : 1)
   // A replay only renders the shooter, even when their socket has since closed.
-  const candidates=portrait?.desks?[...portrait.party].map(id=>s.players.get(id)).filter(p=>p&&p.id!==s.id&&!s.blocked(p.id)):shooters?.clipActor?[shooters.clipActor]:Array.from(s.players.values()).filter(a=>!s.blocked(a.id)&&a.id!==s.id&&
+  const candidates=portrait?.desks||portrait?.samples?[...portrait.party].map(id=>s.players.get(id)).filter(p=>p&&p.id!==s.id&&!s.blocked(p.id)):shooters?.clipActor?[shooters.clipActor]:Array.from(s.players.values()).filter(a=>!s.blocked(a.id)&&a.id!==s.id&&
     distance(a.pose,here)<65).sort((a,b)=>rank(a)-rank(b)).slice(0,25)
   const narrow=window.innerWidth<800
   let built=0,closeCount=0
@@ -107,7 +107,7 @@ export function createActors(scene,cam,s){
   let moving=false
   for(const p of candidates){
    const id=p.id,own=id===s.id,seat=portrait?.desks?.get(id)
-   const target=seat?{...seat,action:'sit',pitch:0}:own?here:p.pose,d=distance(here,target)
+   const target=portrait?.samples?.get(id)||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
    let o=active.get(id)
    if(own&&!third&&!o)continue
    const important=own||shooters?.has(id)||portrait?.party.has(id)
@@ -127,8 +127,8 @@ export function createActors(scene,cam,s){
     if(!o.doll.detailed&&(important||!built)){o.doll.detail();built++}
    }
    o.doll.quality(limit)
-   const y=o.state
-   const go=own||seat||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
+   const y=portrait?.samples?{...target}:o.state
+   const go=own||seat||portrait?.samples||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
    if(go==='snap')Object.assign(y,target)
    else{
     const k=1-Math.exp(-dt*18)
@@ -148,11 +148,15 @@ export function createActors(scene,cam,s){
    o.shade.position.set(g.position.x,g.position.y+.026,g.position.z)
    if(visible){
     let deskPose=null
-    if(seat){
+    if(portrait?.samples){
+     // Look into this camera, keep eyes open and suppress transitional steps only in the picture.
+     const r=Math.hypot(portrait.pos.x-y.x,portrait.pos.z+y.y)
+     deskPose={yaw:0,pitch:Math.atan2(portrait.pos.y-y.z-o.doll.height+.1,r)-.064}
+    }else if(seat){
      const dx=portrait.pos.x-y.x,dy=-portrait.pos.z-y.y
      deskPose=dx>0?{yaw:y.yaw-Math.atan2(dx,dy),pitch:Math.atan2(portrait.pos.y-y.z-o.doll.height+.49,Math.hypot(dx,dy))}:{yaw:0,pitch:0}
     }
-    o.doll.animate({...y,t:time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:p.held||''},dt)
+    o.doll.animate({...y,t:y.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:y.prop??(p.held||'')},dt)
     moving=true
    }
    if(own)continue
