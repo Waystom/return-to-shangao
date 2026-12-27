@@ -58,6 +58,25 @@ export class Store {
         owner TEXT NOT NULL REFERENCES students(id), target TEXT NOT NULL REFERENCES students(id),
         PRIMARY KEY (owner,target)
       );
+      -- The only copy of the letter is a private story. A removable grant
+      -- lets one friend read it. No change to story/preview visibility.
+      CREATE TABLE IF NOT EXISTS envelopes (
+        story TEXT PRIMARY KEY REFERENCES stories(id) ON DELETE CASCADE,
+        owner TEXT NOT NULL REFERENCES students(id), peer TEXT NOT NULL REFERENCES students(id),
+        opened INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0,
+        CHECK (owner<>peer)
+      );
+      CREATE INDEX IF NOT EXISTS mail_to ON envelopes(peer,owner);
+      CREATE INDEX IF NOT EXISTS mail_from ON envelopes(owner,peer);
+      CREATE TABLE IF NOT EXISTS mail_pauses (uid TEXT PRIMARY KEY REFERENCES students(id));
+      -- Remains active if the service is temporarily switched to v123.
+      CREATE TRIGGER IF NOT EXISTS leave_letters AFTER DELETE ON ties WHEN old.accepted=1 BEGIN
+        DELETE FROM envelopes WHERE (owner=old.sender AND peer=old.recipient)
+                                OR (owner=old.recipient AND peer=old.sender);
+      END;
+      CREATE TRIGGER IF NOT EXISTS stop_letters AFTER UPDATE OF banned ON students WHEN new.banned=1 BEGIN
+        DELETE FROM envelopes WHERE owner=new.id OR peer=new.id;
+      END;
       CREATE TABLE IF NOT EXISTS favorites (
         uid TEXT PRIMARY KEY REFERENCES students(id), seat TEXT NOT NULL
       );

@@ -1,0 +1,165 @@
+/* A short reading walk. Paper reader and editor share large tap targets. */
+:is(#sgPaperWalk,#spine){
+ --ink:#163e36;--muted:#5c7164;--rust:#9a3e20;--stroke:#d9dccf;
+ border:none;padding:0;background:#f8f6ed;color:var(--ink);
+ border-radius:20px;overflow:hidden;width:min(904px,95vw);height:min(746px,94dvh);
+ max-width:none;max-height:none;box-shadow:0 18px 64px #0c242254;
+}
+:is(#sgPaperWalk,#spine)[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+:is(#sgPaperWalk,#spine)::backdrop{background:#061e1cbb;backdrop-filter:blur(7px)}
+:is(#sgPaperWalk,#spine) :is(h2,h3,p){margin:0}
+:is(#sgPaperWalk,#spine) header{
+ padding:19px 24px 23px;display:flex;justify-content:space-between;
+ align-items:center;background:linear-gradient(90deg,#143b35 4%,#16393180 60%,#22382d27),url(assets/break/river.webp) center 42%/cover;
+ color:#fffbed;border-bottom:3px solid #deba80;
+}
+:is(#sgPaperWalk,#spine) header h2{font:800 26px/1.4 var(--book);letter-spacing:.14em;margin-top:4px}
+:is(#sgPaperWalk,#spine) header small{font-size:12px;letter-spacing:.13em;color:#ffe8be}
+:is(#sgPaperWalk,#spine) button{display:inline-flex;justify-content:center;align-items:center;gap:7px;
+ background:#e5ebdf;border-radius:11px;min-height:42px;font:600 14px/1.5 sans-serif;white-space:nowrap}
+:is(#sgPaperWalk,#spine) button:hover{background:#d8e6d6}
+:is(#sgPaperWalk,#spine) button:disabled{opacity:.52;cursor:default}
+:is(#sgPaperWalk,#spine) button:focus-visible{outline:2px solid #bd6e35;outline-offset:-2px}
+:is(#sgPaperWalk,#spine) button svg{flex:none;width:19px}
+:is(#sgPaperWalk,#spine) header button{padding:0;width:42px;height:42px;border-radius:50%;border:1px solid #fbf5e56b;background:#102f29a3}
+:is(#sgPaperWalk,#spine) header button:hover{background:#051f1a}
+:is(#sgPaperWalk,#spine) footer{display:flex;position:relative;gap:16px;justify-content:space-between;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--stroke)}
+:is(#sgPaperWalk,#spine) footer>div{display:flex;gap:8px;align-items:center}
+:is(#sgPaperWalk,#spine) footer small{font-size:13px;color:var(--muted)}
+:is(#sgPaperWalk,#spine) footer button:last-child{background:#12493f;color:#fffae7}
+:is(#sgPaperWalk,#spine) footer button:last-child:hover{background:#0c362d}
+#paperWalkText{display:grid;grid-template-columns:29% minmax(0,1fr);min-height:0;background:linear-gradient(90deg,#edeedf 28%,#f9f5ea 29%,#fffdf5 32%)}
+#paperTOC,#paperScene,#spine :is(.spineChosen,#spineLine,#spineCatalog){min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#paperTOC{padding:16px 12px;display:flex;gap:5px;flex-direction:column}
+#paperTOC button{background:none;text-align:left;justify-content:flex-start;padding:10px 13px;min-height:51px;flex:none;width:100%;font-size:15px;gap:15px}
+#paperTOC button span{font:600 13px/1.5 monospace;color:var(--rust)}
+#paperTOC button b{overflow:hidden;text-overflow:ellipsis}
+#paperTOC button[aria-current=true]{background:#154a40;color:#fffbec}
+#paperTOC button[aria-current=true] span{color:#e9c17b}
+#paperTOC button[aria-current=false]:not(:disabled):hover{background:#d8e6d6}
+#paperScene{padding:36px clamp(22px,4vw,48px) 45px;user-select:text;word-break:break-word;outline-offset:-3px}
+#paperScene small{font-size:13px;color:var(--rust);letter-spacing:.06em}
+#paperScene h3{font:700 clamp(24px,2.45vw,34px)/1.54 var(--book);margin:18px 0 9px;letter-spacing:.05em}
+#paperScene .paperFrom{color:var(--muted);font-size:13px;margin-bottom:26px;line-height:1.6}
+#paperScene p{white-space:pre-wrap;color:#17352e;font:500 19px/2.16 var(--book);letter-spacing:.042em;background:repeating-linear-gradient(transparent,transparent calc(2.16em - 1px),#19393120 calc(2.16em - 1px),#19393120 2.16em)}
+#paperStep #paperNo{font:600 14px monospace;padding:0 6px}
+#paperStep button:not(:last-child){width:42px;padding:0;border-radius:50%}
+#paperStep button:last-child{margin-left:10px}
+#paperStep:empty{display:none}
+#sgPaperWalk .paperNone{grid-column:1/-1;display:grid;place-content:center;gap:30px;padding:26px;text-align:center;background:#f8f6ed;font:600 19px/1.6 var(--book)}
+#sgPaperWalk .paperNone button{margin-inline:6px}
+#spine .spineBody{min-height:0;display:grid;grid-template-columns:1.04fr .96fr}
+#spine .spineFind,#spine .spineChosen{display:flex;flex-direction:column;padding:18px 16px 8px;min-height:0;min-width:0;gap:12px}
+#spine .spineChosen{background:#f1eddf;border-left:1px solid var(--stroke)}
+#spine[data-dir=true]{width:min(560px,95vw);height:auto;max-height:95dvh}
+#spine[data-dir=true] .spineBody{grid-template-columns:100%;overflow:auto}
+#spine .spineFind>div:first-child{display:flex;gap:6px;flex:none;align-items:center}
+#spineSearch,#spineLink{display:block;font-size:16px;box-sizing:border-box;min-width:0;font-family:inherit;color:#193f36;background:#fffef9;border-radius:12px;padding:9px 14px;border:1px solid #cbd5c9}
+#spineSearch{flex:1;width:100%}
+#spineSearch:focus{outline:2px solid #bdd9c9}
+#spineLink{position:absolute;bottom:95%;left:2%;width:96%}
+#spine #mineToggle[aria-pressed=true]{background:#19483d;color:white}
+#spine #spineCatalog,#spine #spineLine{flex:1}
+#spine .spinePages button{display:flex;gap:14px;width:100%;background:none;border-radius:0;color:var(--ink);text-align:left;padding:11px 10px;border-bottom:1px solid var(--stroke)}
+#spine .spinePages button:hover{background:#e8eedf}
+#spine .spinePages button[aria-pressed=true]{background:#e0eadc}
+#spine .spinePages i{width:30px;height:30px;flex:none;border-radius:50%;background:#ebecdd;display:grid;place-items:center;font:600 16px sans-serif}
+#spine .spinePages button[aria-pressed=true] i{background:#205246;color:white}
+#spine :is(.spinePages,#spineLine) button span{display:grid;min-width:0;flex:1;text-align:left;gap:4px}
+#spine :is(.spinePages,#spineLine) button :is(b,small){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#spine :is(.spinePages,#spineLine) button small{font-size:12px;font-weight:400;color:var(--muted)}
+#spine .spineChosen h3{display:flex;align-items:center;gap:6px;justify-content:space-between;font:700 18px/1.4 var(--book);padding:0 8px;min-height:42px}
+#spineCount{font:500 13px sans-serif;letter-spacing:.03em;color:var(--rust)}
+#spine #spineLine>div{display:flex;gap:2px;align-items:center;border-bottom:1px solid #dacfbb}
+#spine #spineLine button{background:none;min-width:0;border-radius:8px;padding:9px;flex:none;gap:14px}
+#spine #spineLine button:hover{background:#e6ddcd}
+#spine #spineLine [data-spine=view]{flex:1}
+#spine #spineLine [data-spine=up] svg,#spine #spineLine [data-spine=down] svg{transform:rotate(-90deg)}
+#spine #spineLine [data-spine=remove]{color:var(--rust)}
+#spine #spineLine em{font:italic 600 19px serif;color:var(--rust)}
+#spine .spinePager{padding:14px 4px;display:flex;gap:12px;align-items:center;justify-content:center}
+#spine .noSpine{text-align:center;display:grid;justify-items:center;align-content:center;gap:15px;min-height:15vh;padding:18px 10px;font-size:14px;line-height:1.8;color:var(--muted)}
+#spine .noSpine b{font-size:18px}
+#spine .noSpine p{max-width:23em}
+#spine #spineNote{min-width:0}
+#spineHint{line-height:1.65;font-size:13px;color:var(--rust)}
+#spineNote:has(#spineHint:not(:empty)) small{display:none}
+.walkRibbon{display:flex;gap:6px;align-items:center;border-radius:14px;background:#eeeada;padding:5px}
+.walkRibbon button:first-child{margin-right:auto;padding-inline:9px}
+.walkRibbon button{min-height:37px;font-size:13px;white-space:nowrap}
+#liveModal[data-page=journal] #journalResults+.storyActions button{flex:auto;font-size:13px;min-width:0;padding:7px}
+
+@media(max-width:720px){
+ :is(#spine,#sgPaperWalk){border-radius:15px;height:min(94dvh,865px)}
+ :is(#spine,#sgPaperWalk) header{padding:12px 15px 16px}
+ :is(#spine,#sgPaperWalk) header h2{font-size:23px}
+ #paperWalkText{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);background:#fffcf5}
+ #paperTOC{flex-direction:row;padding:8px 10px;border-bottom:1px solid var(--stroke);background:#eef0e1;gap:3px}
+ #paperTOC button{min-height:41px;width:auto;max-width:40vw;gap:7px;border-radius:12px;padding:9px 12px;font-size:13px}
+ #paperScene{padding:20px 21px 38px}
+ #paperScene h3{margin:12px 0 7px}
+ #paperScene p{font-size:17px;letter-spacing:.03em}
+ #paperScene .paperFrom{margin-bottom:17px}
+ #sgPaperWalk .paperNone{grid-row:1/-1;font-size:17px}
+ :is(#spine,#sgPaperWalk) footer{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 13px 14px}
+ :is(#spine,#sgPaperWalk) footer>div{gap:7px;justify-content:center}
+ :is(#spine,#sgPaperWalk) footer button{font-size:13px;padding:9px 13px;min-height:41px}
+ #paperStep button:last-child{margin-left:auto}
+ :is(#spine,#sgPaperWalk) footer :is(small,#spineHint){font-size:12px;line-height:1.5;text-align:center}
+ #spine .spineBody{grid-template-columns:100%;grid-template-rows:53% 47%}
+ #spine .spineFind,#spine .spineChosen{padding:10px 11px 5px;gap:7px}
+ #spine .spineChosen{border-top:1px solid #d6cdbb}
+ #spine .spineChosen h3{font-size:15px;min-height:24px;padding-inline:4px}
+ #spine[data-dir=true] .spineBody{grid-template-rows:100%}
+ #spine #spineLine button{padding:8px;gap:10px}
+ #spine #spineLine em{font-size:16px}
+ #spine .spinePages button{padding:8px}
+ #spine :is(.spinePages,#spineLine) button b{font-size:14px}
+ #spine .noSpine{min-height:0;padding:8px 10px;gap:5px;font-size:13px}
+ #spine .noSpine b{font-size:15px}
+ #spine .spineButtons button{flex:auto;padding-inline:7px}
+ #spine .spineButtons button svg{width:16px}
+ #spine .spineBody #mineToggle{font-size:13px;min-height:38px;padding:8px}
+ #spineSearch{padding:9px 11px}
+ #spineSearch::placeholder{font-size:13px}
+ #liveModal[data-page=journal] #journalResults+.storyActions button{padding-inline:0;font-size:12px}
+}
+@media(max-width:390px){
+ #paperStep button{min-height:38px;padding:8px 9px}
+ #paperStep button:not(:last-child){width:37px}
+ #paperStep #paperNo{padding:0 3px;font-size:13px}
+ #spine .spineButtons button{padding-inline:6px;gap:4px}
+ #spine .spineChosen,#spine .spineFind{padding-block:5px;gap:3px}
+ .walkRibbon button{padding:5px;font-size:12px}
+ .walkRibbon svg{display:none}
+ .walkRibbon button[aria-label] svg{display:inline-block}
+ #liveModal[data-page=journal] #journalResults+.storyActions svg{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ :is(#spine,#sgPaperWalk){height:98dvh}
+ :is(#spine,#sgPaperWalk) header{padding:5px 12px 6px;min-height:45px}
+ :is(#spine,#sgPaperWalk) header small{display:none}
+ :is(#spine,#sgPaperWalk) header button{width:35px;height:35px;min-height:35px}
+ :is(#spine,#sgPaperWalk) header h2{font-size:19px;margin:0}
+ :is(#spine,#sgPaperWalk) footer{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 12px 7px}
+ :is(#spine,#sgPaperWalk) footer small{display:none}
+ :is(#spine,#sgPaperWalk) footer>div{flex:none}
+ :is(#spine,#sgPaperWalk) footer button{font-size:12px;padding:7px 11px;min-height:36px}
+ #spine #spineNote{flex:auto}
+ #spine:not([data-dir=true]) .spineBody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:100%}
+ #spine :is(.spineFind,.spineChosen){padding:6px;gap:4px}
+ #spine .spineChosen h3{font-size:15px;min-height:29px}
+ #spine #spineLine button{padding:6px;gap:6px}
+ #spineSearch{width:100px;padding:7px 9px}
+ #spine .spineBody #mineToggle{font-size:12px;padding:4px 6px}
+ #paperWalkText{grid-template-columns:30% minmax(0,1fr);grid-template-rows:100%}
+ #paperTOC{padding:5px;flex-direction:column}
+ #paperTOC button{width:100%;gap:7px;min-height:36px;padding:7px}
+ #paperScene{padding:10px 16px}
+ #paperScene h3{font-size:21px;margin:5px 0}
+ #paperScene .paperFrom{margin-bottom:10px}
+ #paperScene p{font-size:16px}
+ #paperStep>div{width:100%;flex:auto}
+ #paperStep button:last-child{margin-left:auto}
+ #paperStep button:not(:last-child){width:37px}
+}

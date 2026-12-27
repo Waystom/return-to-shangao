@@ -112,7 +112,7 @@ await run(async(A,newplayer)=>{
   await A.key('y');await A.do('compose')
   await A.fill('#postStory [name=title]',title);await A.fill('#postStory [name=text]','那年六月，晚自习前。\n这回我们把合影也带走吧。')
   await A.selectOption('#postStory select','public')
-  await A.click('#postStory button');await page(A,'read');await A.shot('story')
+  await A.click('#postStory button[type=submit]');await page(A,'read');await A.shot('story')
   const sitting=await A.innerText('#interact span')
   assert.match(sitting,/起身/)
   await A.do('readHere')

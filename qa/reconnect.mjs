@@ -108,6 +108,6 @@ await run(async(A,other)=>{
  await back.waitFor()
  await back.tap()
  await sit(A)
- console.log('✓ Kept a local preview through a new guest identity. Occupied desk declined, free desk resumed after tapping, once per drop.')
+ console.log('✓ Kept a local preview through a guest reconnect. Occupied desk declined, free desk resumed after tapping, once per drop.')
  assert.ok(!packets.some(f=>f.includes(line)))
 },true)

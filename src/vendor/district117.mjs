@@ -24144,7 +24144,7 @@ bc717.pdf#page=6", address: "https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1
       i(n(0.17), 0.61, 9868942, true), i(n(0.148), 0.648, 12434352, true);
     }
   }
-  function pk({ box: i, face: t, sign: e }) {
+  function pk({ box: i, face: t, sign: e }, plant) {
     let n = (o) => Math.min(11.555, Yn(o) - Qg(o) - 1.12), r = [Qr, Bs, M2, -146, -143.3, -138.5, -132, -126.7, ...x1.slice(1, -1).map((o) => o[1]), ...w2.flatMap(([o, a]) => [o - a - ar, o -
     a, o + a, o + a + ar]), ...S2.flatMap((o) => [o - v2, o - $a, o + $a, o + v2]), 733, 771, ...Array.from({ length: 6 }, (o, a) => a * 150)].sort((o, a) => o - a);
     for (let o = 1; o < r.length; o++) {
@@ -24213,11 +24213,13 @@ bc717.pdf#page=6", address: "https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1
         i(l, o, 1.04, 0.31, 1.91, 0.31, Rn);
         continue;
       }
+      if(!plant?.(l,o,h/4.06,c,.128)) {
       a === 1 && o >= 731 && o < 772 ? (i(l, o, 0.388 + h * 0.01, 0.35, 0.776, 0.36, 12434608, u), i(l, o, (0.776 + h) / 2 + h * 0.01, 0.35, h - 0.776, 0.36, 7361340, u)) : i(l, o, h * 0.51,
       0.35, h, 0.36, 7361340, u);
       for (let d = 0; d < 4; d++) {
         let p = 2.4 * d + c;
         i(l + 1.22 * Math.cos(p), o + 1.35 * Math.sin(p), h + 0.66 + d * 0.36, 1.83, 2.1, 1.97, [4746053, 5469770, 6916428, 8561244][(c + d) % 4], p, true);
+      }
       }
       if (c % 3 === 1) {
         i(l - a * 0.46, o, 0.57, 1.65, 0.13, 0.42, 8869689, u), i(l - a * 0.25, o, 0.81, 1.65, 0.46, 0.12, 8476215, u);
@@ -24444,7 +24446,7 @@ bc717.pdf#page=6", address: "https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1
       t(...ee(f, 15.35 * d), 0.32, 4.4, 0.53, 0.89, 8486775, p), t(...ee(f, 15.35 * d), 0.77, 4.14, 0.47, 0.77, f % 3 > 1 ? 7507781 : 5665088, p);
     }
   }
-  function yk({ box: i, face: t }) {
+  function yk({ box: i, face: t }, plant) {
     let e = [[-376.9, 627.4], [-379.8, 632.5], [-378.2, 637.8], [-378.5, 646.3], [-382.8, 649.2], [-391, 649.8]];
     for (let a = 1; a < e.length; a++) {
       let c = e[a - 1], l = e[a];
@@ -24452,6 +24454,7 @@ bc717.pdf#page=6", address: "https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1
     }
     for (let a of [638.5, 641.2, 644.2, 647.4]) i(...ee(a, -18.7), 0.292, 0.24, 0.24, 0.24, 9077110, 0, true);
     function n(a, c, l, u = false) {
+      if(plant?.(a,c,l,c,.073))return;
       if (u) {
         let h = 0.69 + 0.055 * l;
         i(a, c, h / 2, 0.33 * l, h, 0.33 * l, 12434608), i(a, c, 2 * l + h / 2, 0.33 * l, 4 * l - h, 0.33 * l, 7887168);
@@ -24491,10 +24494,10 @@ bc717.pdf#page=6", address: "https://pdf.dfcfw.com/pdf/H2_AN201901281289313313_1
       i(l, a, 0.29, 6.5, 0.47, 1.84, 9145214, 0.12), i(l, a, 0.64, 6.1, 0.5, 1.47, 6060367, 0.12), n(l, a, 0.92);
     }
   }
-  function Zw(i, { finish: t, group: e = new Vt() } = {}) {
+  function Zw(i, { finish: t, group: e = new Vt(), plant } = {}) {
     e.name = "施家南路 · 体育中心至财富广场", e.visible = false;
     let n = lk(e, t), r = new Set(Zl.footprints.map((a) => a[0])), s = Lp(s_.filter((a) => !r.has(a[0])));
-    s && n.area(510).group.add(s.mesh), pk(n), _k(n), Zv(n, Zl.footprints), Cw(n), yk(n), Sw(n, ee, Sn), vw(n, ee), fk(n), dk(n), gw(n, ee), fw(n), n.flush();
+    s && n.area(510).group.add(s.mesh), pk(n,plant), _k(n), Zv(n, Zl.footprints), Cw(n), yk(n,plant), Sw(n, ee, Sn), vw(n, ee), fk(n), dk(n), gw(n, ee), fw(n), n.flush();
     let o = n.area(0).group;
     return e.userData.arenaVisible = () => o.visible, e.parent !== i && i.add(e), e;
   }
@@ -26471,6 +26474,7 @@ inside-retail-footprint + 2022 street-view", branchName: null, streetview: rA },
     }
     let h = (b, ...y) => b.slice(1).forEach((_, M) => u(b[M], _, ...y));
     function f(b, y, _, M, v = 0) {
+      if((i.userData.plant||i.parent?.userData.plant)?.(b,y,_*.89,M,v))return;
       l(b, y, 1.45 * _ + v / 2, 0.32 * _, 0.34 * _, 3.45 * _ + v, 6771521, M);
       for (let w = 0; w < 3; w++) r.push([b + Math.cos(M + w * 2) * _, y + Math.sin(M + w * 2) * _, (3.8 + w * 0.63) * _ + v, (2.5 - w * 0.36) * _, (2.25 - w * 0.22) * _, (1.74 + w * 0.1) * _,
       oG[(w + M) % 5], M + w]);
@@ -26755,17 +26759,18 @@ inside-retail-footprint + 2022 street-view", branchName: null, streetview: rA },
   var pG = typeof window > "u" ? null : (i) => {
     typeof requestIdleCallback == "function" ? requestIdleCallback(i, { timeout: 300 }) : requestAnimationFrame(() => setTimeout(i, 0));
   };
-  function yA(i, t, { defer: e = pG, onVisualReady: n } = {}) {
+  function yA(i, t, { defer: e = pG, onVisualReady: n, plant } = {}) {
     let r = new Vt(), s = Fv(r, t, { dressingLimit: Mx }), o = Lw(r, { finish: wo, veget: t });
     ES(kt, o, je);
     let a = new Vt();
     a.name = "施家南路 · 体育中心至财富广场";
     let c = new Vt();
+    c.userData.plant=plant;
     c.name = "康济滨河公园 · 施家路至解放东路", a.visible = c.visible = false, r.add(a, c), r.userData.arenaVisible = () => a.visible && a.userData.arenaVisible?.(), r.userData.
     sportsAnnexVisible = () => o.visible && o.userData.sportsAnnexPresent === true;
     let l = AS(r, { finish: wo, frontGroup: t2(null, { showCrossing: false }) }), u = new Vt();
     u.name = "柳洲公园 · 南轴与徐家港步桥", u.visible = false, r.add(u), E7(l);
-    let h = [{ group: a, build: () => Zw(r, { finish: wo, group: a }), show: (m, x) => x > -580 && x < 1290, warm: (m, x) => x > -580 && x < 1290 && (m <= -43 || m < 0 && x > -91), need: (m, x) => m <=
+    let h = [{ group: a, build: () => Zw(r, { finish: wo, group: a, plant }), show: (m, x) => x > -580 && x < 1290, warm: (m, x) => x > -580 && x < 1290 && (m <= -43 || m < 0 && x > -91), need: (m, x) => m <=
     -132 || m < -75 && x > -78 }, { group: c, build: () => xA(r, c), show: (m, x) => x > 540, warm: (m, x) => x > 405, need: (m, x) => x > 540 }, { group: u, build: () => {
       C7(u, { makeWater: false }), iS(u), $w(u);
     }, show: (m, x) => m > 35 && x > -190 && x < 20, warm: (m, x) => m > 40 && x > -185 && x < 15, need: (m, x) => m > 72 && x > -185 && x < 15 }];
@@ -27170,6 +27175,8 @@ inside-retail-footprint + 2022 street-view", branchName: null, streetview: rA },
  }
 `;
 
+// 124: expose the existing planting and light anchors in this exact build.
+export { Iv as gateLampX, ax as avenuePlots, ee as avenueAt, be as highStreet, Ei as highWidth, Lr as quays, Lo as quayDirections };
 export { kt as T, cv as readCoarse, lv as district, Wa as northGate, Si as roadY, xu as exteriorRoute,
  f6 as moveExteriorRoute, _A as exteriorRouteLocation, bu as exteriorAllowed, yA as makeExteriorRoute, bA as exteriorFloorHeight,
  VA as exteriorEndHint, oM as academyView, aM as academyHeading, sM as southStopView, je as westRoadY,

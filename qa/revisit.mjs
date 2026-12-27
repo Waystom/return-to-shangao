@@ -17,10 +17,10 @@ await run(async(p,another,path)=>{
  const smooth=process.argv.includes('--mobile')
  if((await p.getAttribute('#coverGraphics','aria-pressed')==='true')!==smooth)await p.click('#coverGraphics')
  const suffix=smooth?'2':''
- const expected=['world121.bin','contactp'+suffix+'.bin','daylightp'+suffix+'.bin','paper'+suffix+'.webp'].map(name=>statSync('docs/assets/'+name).size)
+ const expected=['world124.bin','contactp'+suffix+'.bin','daylightp'+suffix+'.bin','paper'+suffix+'.webp'].map(name=>statSync('docs/assets/'+name).size)
  const expectedBytes=expected.reduce((a,b)=>a+b,0)
  const expectedParts=expected.reduce((a,b)=>a+Math.ceil(b/chunkBytes),0)
- assert.ok(expectedBytes<(smooth?15000000:21000000))
+ assert.ok(expectedBytes<(smooth?10000000:16000000))
  console.log(smooth?'smooth':'detail',expectedBytes,expectedParts)
  const reads=[]
  p.on('websocket',socket=>socket.on('framesent',e=>{

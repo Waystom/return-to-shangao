@@ -29,7 +29,7 @@ async function pin(p,card,touch=false){
  }
  await p.waitForSelector('#findConfirm:enabled')
 }
-const before3d=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(a=>/world(121)?\.bin|assets\/textures/.test(a.name)).map(a=>a.name))
+const before3d=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(a=>/world(121|124)?\.bin|assets\/textures/.test(a.name)).map(a=>a.name))
 async function reveal(p,n=100){
  await choose(p,'pin');await wait(p,'reveal')
  assert.equal(await p.locator('.findVerdict strong').textContent(),'+'+n)

@@ -1,3 +1,4 @@
+import {coverField,coverGLSL,snowCover,breeze} from './weather-cover.mjs'
 import {T} from '../vendor/district117.mjs'
 import {lighting} from '../daylight.mjs'
 import {currentClock} from './session.mjs'
@@ -20,16 +21,18 @@ function precipitation(scene,snow){
  if(!snow)for(let i=0;i<n;i++)pos.copyWithin(i*6+3,i*6,i*6+3)
  geo.setAttribute('position',new T.BufferAttribute(pos,3))
  const m=new T.ShaderMaterial({
-  uniforms:{tick:{value:0},wind:{value:1},vol:lighting.field,skyOnly:lighting.fallback},
+  uniforms:{highCover:coverField,tick:{value:0},wind:{value:1},vol:lighting.field,skyOnly:lighting.fallback},
   transparent:true,depthWrite:false,
   vertexShader:[
+  coverGLSL,
   'uniform float tick,wind,skyOnly; uniform highp sampler3D vol; varying float fade;',
   'void main(){',
   ' float s='+ (snow?'1.16':'11.24')+'*(1.+0.48*position.y);',
   ' vec3 p=mod(position*vec3(28.,17.,28.)+vec3(wind*tick,-s*tick,wind*tick*.38)-cameraPosition,vec3(28.,17.,28.))-vec3(14.,6.,14.);',
   snow?' p.x+=.24*sin(2.3*tick+position.z*86.);gl_PointSize=clamp(28./max(1.,length(p)),1.,6.);':' if(gl_VertexID % 2==1)p+=vec3(-wind,s,-.38*wind)*.021;',
   ' vec3 w=p+cameraPosition; vec3 uv=(vec3(w.x,-w.z,w.y)-vec3(-224.,-112.,.035))/vec3(320.,432.,24.);',
-  ' float visible=1.; if(skyOnly<.5&&all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))visible=smoothstep(.37,.73,texture(vol,uv).r);',
+  ' float visible=1.; if(skyOnly<.5&&all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))visible=.37+.63*smoothstep(.061,.72,texture(vol,uv).r);',
+  ' visible*=smoothstep(-.164,.063,w.y-topSurface(w));',
   ' fade=visible*smoothstep(.45,2.,length(p))*(1.-smoothstep(8.,14.,length(p)));',
   ' gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);',
   '}'].join('\n'),
@@ -71,6 +74,8 @@ export function createWeather({scene,sky,sun,hemi,lights,applyDay,invalidate}){
   const code=w?.code??0
   const clouds=code<2?0:code===2?.25:code===3?.5:code<=48?.72:.9
   overcast.value=clouds;wet.value=rainAmount(code)
+  snowCover.value=isSnow(code)?code===71?.59:code===73?.88:1:0
+  breeze.value=clamp((w?.wind||4)/12,.13,1.75)
   sun.intensity*=1-.81*clouds
   if(clouds){
    const u=sky.material.uniforms
@@ -82,7 +87,7 @@ export function createWeather({scene,sky,sun,hemi,lights,applyDay,invalidate}){
   was=period;invalidate()
  }
  function tick(dt,hidden,day){
-  if(air!==hidden){air=hidden;last=-1;if(air){wet.value=0;overcast.value=0}}
+  if(air!==hidden){air=hidden;last=-1;if(air){wet.value=0;overcast.value=0;snowCover.value=0}}
   if(!air&&(Math.floor(time()/60000)!==last||day!==was))sync()
   const c=w?.code??0
   const snowing=isSnow(c)

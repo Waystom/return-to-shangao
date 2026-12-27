@@ -1,6 +1,9 @@
 // Near foliage follows the spatial clusters of the editable Blender tree.
 // Four different botanical silhouettes share a single texture and shadow mask.
 import {T,fitVegetationPatch} from './vendor/district117.mjs'
+import {distantBranches} from './horizon.mjs'
+import {skyTime,breeze,snowCover} from './live/weather-cover.mjs'
+import {lampField,lampHeader} from './lamps.mjs'
 import {lighting,lightHeader} from './daylight.mjs'
 import clearance from './treeline.json'
 // Wall-side growth is limited in the building frame only. The single-sided
@@ -169,23 +172,40 @@ export function canopyMaterial(glsl,tint,sun){
  leaf.onBeforeCompile=s=>{
   s.uniforms.leaves={value:atlas};s.uniforms.tod=tint
   s.uniforms.sunbeam=sun
-  s.uniforms.campusDaylight=lighting.field
-  s.vertexShader=vr+'varying vec3 barkPos; varying float hue; varying float elevation;\n'+s.vertexShader.replace(
+  s.uniforms.skyTime=skyTime;s.uniforms.windLoad=breeze;s.uniforms.snowCover=snowCover
+  s.uniforms.campusLamps=lampField;s.uniforms.campusDaylight=lighting.field
+  s.vertexShader=vr+'uniform float skyTime,windLoad; varying vec3 barkPos; varying float hue; varying float elevation;\n'+s.vertexShader.replace(
     '#include <begin_vertex>',`
     #include <begin_vertex>
-    transformed=growToWall(transformed);
     growth=sprig;
-    vec4 b=vec4(transformed,1.);
     vec3 loc=vec3(0.);
     #ifdef USE_INSTANCING
-     b=instanceMatrix*b;
      loc=instanceMatrix[3].xyz;
+     vec3 original=(instanceMatrix*vec4(transformed,1.)).xyz;
+     float reach=1.-smoothstep(18.,49.,length(original-cameraPosition));
+     if(windLoad>.001&&reach>.001){
+      float height=original.y-loc.y;
+      float flex=smoothstep(.24,7.12,height);
+      float leafMove=smoothstep(.013,.27,growth.z);
+      float gust=sin(1.206*skyTime-dot(loc.xz,vec2(.245,.063)));
+      float sway=sin(2.48*skyTime-dot(original.xz,vec2(.7,.22))+.498*original.y);
+      float tip=sin(skyTime*4.31+1.959*original.x-1.82*original.y-.33*original.z);
+      float amount=windLoad*reach*((.037+.067*gust+.021*sway)*flex+leafMove*(.011*sway+.009*tip));
+      vec3 drift=vec3(amount,amount*(.141*tip-.239),-.37*amount);
+      transformed+=vec3(dot(instanceMatrix[0].xyz,drift),dot(instanceMatrix[1].xyz,drift),dot(instanceMatrix[2].xyz,drift))/
+       max(vec3(.0001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));
+     }
+    #endif
+    transformed=growToWall(transformed);
+    vec4 b=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     b=instanceMatrix*b;
     #endif
     barkPos=(modelMatrix*b).xyz;
     elevation=b.y-loc.y;
     hue=fract(sin(dot(floor(loc.xz*14.),vec2(24.332,62.707)))*421.432);
    `)
-  s.fragmentShader='varying vec3 growth;varying vec3 barkPos;varying float elevation;varying float hue;uniform sampler2D leaves;uniform vec3 sunbeam;uniform float tod;\n'+glsl+lightHeader+s.fragmentShader
+  s.fragmentShader='varying vec3 growth;varying vec3 barkPos;varying float elevation;varying float hue;uniform sampler2D leaves;uniform vec3 sunbeam;uniform float tod,snowCover;\n'+glsl+lampHeader+lightHeader+s.fragmentShader
     .replace('#include <color_fragment>',`
     #include <color_fragment>
     vec3 plantGlow=vec3(0.);
@@ -205,8 +225,17 @@ export function canopyMaterial(glsl,tint,sun){
       shading=smoothstep(.134,.814,blotches+.317*open-.178);
       diffuseColor.rgb*=fresh*(.47+.561*open)*(.42+.773*shading)*(.077+1.31*d.rgb);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.23,.64,.13))),.142);
+      if(snowCover>.01){
+       float shelf=.76*noise((barkPos.xz+vec2(.96,.419)*barkPos.y)*.943);
+       shelf+=.36*noise(st*3.151)+.21*noise(barkPos.xy*.74)+.27*shading+.067*open;
+       float winter=smoothstep(.928,1.367,shelf)*snowCover;
+       float snow=clamp(winter*(.387+open*.77),0.,.83);
+       vec3 pale=vec3(.554,.649,.744)*(.73+.21*blotches+.4*d.g);
+       diffuseColor.rgb=mix(diffuseColor.rgb,pale,snow);
+       diffuseColor.rgb*=mix(vec3(1.),vec3(.85,.955,1.071),snowCover);
+      }
       sunmask=(.213+viewSun*1.47)*(.439+.618*open);
-      plantGlow=vec3(.926,.824,.516)*diffuseColor.rgb*sunmask*(1.-.857*tod);
+      plantGlow=vec3(.926,.824,.516)*diffuseColor.rgb*sunmask*(1.-.857*tod)*(1.-.874*snowCover);
     }else{
       float nearBark=1.-smoothstep(8.,31.,ds);
       vec3 p=barkPos;
@@ -231,6 +260,11 @@ export function canopyMaterial(glsl,tint,sun){
    `).replace('#include <aomap_fragment>',`
     #include <aomap_fragment>
     float sky=readLight(barkPos,vec3(0.,1.,0.)).x;
+    if(tod>.9){
+     vec3 facing=inverseTransformDirection(normal,viewMatrix);
+     vec3 lit=campusGlow(barkPos,facing,sky,.429);
+     totalEmissiveRadiance+=diffuseColor.rgb*(.774*lit+vec3(.029,.043,.076)*sky);
+    }
     reflectedLight.indirectDiffuse*=mix(.51,1.15,smoothstep(.087,.927,sky));
     reflectedLight.directSpecular*=.196;
     reflectedLight.indirectSpecular*=.26;
@@ -309,6 +343,7 @@ export function addCrowns(name,list,veget,geos,scene,materials){
   canopyBuffer(geo,small,name.includes('银杏'))
   geo.computeBoundingBox()
  }
+ const branches=distantBranches(T,models[1],name)
  for(const subset of pieces.values()){
   let meshes=models.map((geo,i)=>{
    // Share the prototype buffers. Each spatial patch owns only its
@@ -328,7 +363,7 @@ export function addCrowns(name,list,veget,geos,scene,materials){
    fitVegetationPatch(m,subset)
    m.count=0;scene.add(m);return m
   })
-  veget.push({name,list:subset,small,meshes})
+  veget.push({name,list:subset,small,meshes,branches})
  }
 }
 // The avenue reuses tree shapes from the campus, but its plantings have
@@ -356,7 +391,8 @@ export function bindStreetCanopies(group,veg){
 }
 
 export function updateCrowns(veg,x,y,exclude,smooth,air=false){
- for(const {list,meshes,small} of veg){
+ for(const {list,meshes,small,branches} of veg){
+  if(branches)meshes[1].geometry.setIndex(smooth&&!air&&!(__LOCAL_TEST__&&globalThis.__qa?.noHorizon)?branches:null)
   const c=[0,0,0]
   const near=small?(smooth?144:408):(smooth?353:1017)
   const mid=small?2209:(smooth?2405:4281)

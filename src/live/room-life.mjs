@@ -25,7 +25,7 @@ export function classLife(api,s,ui,motion){
  let wing=3,floor=1,shareView=null,returnDesk=null
  const here=()=>motion.loaded?roomOf(motion.getPose()):''
  const nameOf=id=>id===s.id?'我':s.blocked(id)?'同学':s.players.get(id)?.name||'同学'
- const people=id=>[...s.players.values()].filter(p=>!s.blocked(p.id)&&p.id!==s.id&&roomOf(p.pose)===id)
+ const people=id=>[...s.players.values()].filter(p=>!p.away&&!s.blocked(p.id)&&p.id!==s.id&&roomOf(p.pose)===id)
  const homeKey=()=>s.guest?'lastRoom':s.id+'.lastRoom'
  const seatHome=()=>byId.get(s.account.favorite)
  function pick(id){

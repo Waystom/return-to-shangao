@@ -1,8 +1,18 @@
+import {cornerMagic,cornerStream} from './corner-stream.mjs'
 // Pass compressed Uint8Array bytes, as returned by new Uint8Array(await res.arrayBuffer()).
 // Also accepts the original gzip world.bin. For loadContacts pass the returned signature.
 export async function unpackWorld(raw) {
   const buf=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const packed=new Uint8Array(buf), header=new DataView(buf)
+  if(header.getUint32(0,true)===cornerMagic){
+    const feed=cornerStream(packed,null,true)
+    const bytes=new ArrayBuffer(feed.size),triangles=new Int32Array(bytes,feed.header)
+    new Uint8Array(bytes,0,feed.header).set(feed.source)
+    let at=0
+    for(const [count] of feed.meta.blocks){triangles.set(feed.block(count),at);at+=count*10}
+    feed.finish()
+    return {bytes,signature:feed.signature}
+  }
   // 'SGD1', original gzip CRC32 and ISIZE, then original metadata and 10 varint columns.
   if(header.getUint32(0,true)!==0x31444753)return {bytes:buf,signature:raw.subarray(-8)}
   const size=header.getUint32(8,true),off=(header.getUint32(12,true)+7)&~3

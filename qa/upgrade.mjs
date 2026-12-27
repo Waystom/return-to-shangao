@@ -1,4 +1,4 @@
-// Run with the unpacked 122 project as the only argument. This creates synthetic
+// Run with the unpacked 123 project as the only argument. This creates synthetic
 // players in a NEW temporary database. Never point it at a saved game directory.
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
@@ -13,10 +13,10 @@ import {DatabaseSync} from 'node:sqlite'
 import {start} from '../server/start.mjs'
 import {byId} from '../shared/fixtures.mjs'
 import {spawn} from '../server/validate.mjs'
-const before=resolve(process.argv[2]||'../重返善高_122_约球')
-assert.equal(JSON.parse(readFileSync(join(before,'package.json'))).version,'0.122.0')
+const before=resolve(process.argv[2]||'../重返善高_123_回班')
+assert.equal(JSON.parse(readFileSync(join(before,'package.json'))).version,'0.123.0')
 const legacy=(await import(pathToFileURL(join(before,'server/start.mjs')))).start
-const scratch=mkdtempSync(join(tmpdir(),'sg123-upgrade-'))
+const scratch=mkdtempSync(join(tmpdir(),'sg124-upgrade-'))
 const path=join(scratch,'simulation.sqlite')
 async function play(launch,fn){
  const app=await launch({host:'127.0.0.1',port:0,capacity:4,path,origin:'',weatherEnabled:false})
@@ -58,8 +58,7 @@ const check=(amount)=>{
   assert.equal(db.prepare('pragma integrity_check').get().integrity_check,'ok')
   assert.equal(db.prepare('pragma foreign_key_check').all().length,0)
   assert.equal(db.prepare('select count(*) as n from students').get().n,1)
-  if(amount===null)assert.equal(db.prepare("select name from sqlite_master where name='responses'").get(),undefined)
-  else assert.equal(db.prepare('select count(*) as n from responses').get().n,amount)
+  assert.equal(db.prepare('select count(*) as n from responses').get().n,amount)
  }finally{db.close()}
 }
 try{
@@ -78,8 +77,8 @@ try{
    if(visibility==='public')publicId=m.story.id;else ownId=m.story.id
   }
  })
- check(null)
- console.log('✓ Isolated 122 server, registration, seat, two posts, legacy database integrity')
+ check(0)
+ console.log('✓ Isolated 123 server, registration, seat, two posts, legacy database integrity')
  await play(start,async join=>{
   const p=await join({t:'resume',token,storyIndex:true,poseFormat:1})
   assert.equal(p.entry.id,author)
@@ -99,7 +98,7 @@ try{
   assert.equal((await p.take('thread')).items.length,1)
  })
  check(1)
- console.log('✓ 122 → 123 resume, profile, bag, seat, privacy, legacy guest, first reply')
+ console.log('✓ 123 → 124 resume, profile, bag, seat, privacy, legacy guest, first reply')
  await play(legacy,async join=>{
   const p=await join({t:'resume',token})
   assert.equal(p.entry.stories.length,2)
@@ -108,10 +107,43 @@ try{
  check(1)
  await play(start,async join=>{
   const p=await join({t:'login',name:profile.name,password:profile.password})
+  token=p.entry.token
   assert.equal(p.entry.id,author)
   p.send({t:'thread',op:'open',id:publicId})
   assert.equal((await p.take('thread')).items[0].text,'还记得。')
  })
  check(1)
- console.log('✓ 123 → 122 → 123 maintenance rollback and re-upgrade preserves replies')
+ console.log('✓ 124 → 123 → 124 maintenance rollback and re-upgrade preserves replies')
+ let other,letterId
+ await play(start,async join=>{
+  const p=await join({t:'resume',token,mailbox:true})
+  const r=await join({...profile,name:'旧版朋友',mailbox:true})
+  other=r.entry.token
+  p.send({t:'friend',op:'add',id:r.entry.id});await p.take('account')
+  r.send({t:'friend',op:'accept',id:p.entry.id});await r.take('account');await p.take('account')
+  p.send({t:'mail',op:'send',id:r.entry.id,title:'风吹过',text:'手写信'})
+  const response=await p.take('mail')
+  assert.equal(response.op,'sent')
+  letterId=response.story.id
+  assert.equal((await r.take('mail')).box.inbox[0].id,letterId)
+ })
+ await play(legacy,async join=>{
+  const p=await join({t:'resume',token})
+  const r=await join({t:'resume',token:other})
+  assert.equal(r.entry.stories.length,1)
+  assert.equal(r.entry.stories[0].id,publicId)
+  assert.equal(p.entry.stories.find(x=>x.id===letterId).visibility,'private')
+  r.send({t:'friend',op:'remove',id:p.entry.id})
+  await r.take('account');await p.take('account')
+  p.send({t:'friend',op:'add',id:r.entry.id});await p.take('account')
+  r.send({t:'friend',op:'accept',id:p.entry.id});await r.take('account');await p.take('account')
+ })
+ await play(start,async join=>{
+  const p=await join({t:'resume',token,mailbox:true})
+  const r=await join({t:'resume',token:other,mailbox:true})
+  assert.equal(p.entry.mailbox.outbox.length,0);assert.equal(r.entry.mailbox.inbox.length,0)
+  assert.equal(p.entry.stories.find(x=>x.id===letterId).text,'手写信')
+  assert.equal(p.entry.account.friends[0].status,'friend')
+ })
+ console.log('✓ Private original stays private in 123, removing and readding the friend in 123 also revokes the 124 letter')
 }finally{rmSync(scratch,{recursive:true,force:true})}

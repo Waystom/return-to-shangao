@@ -1,3 +1,4 @@
+import {basis,aimArm} from './student-arms.mjs'
 import {T} from '../vendor/district117.mjs'
 import {V,clamp,smooth,sin,cos} from './student-mesh.mjs'
 
@@ -16,18 +17,6 @@ export function palmBall(hoop){
   z:-.355+.033*u+.002*v-.075*sin(Math.PI*u)}
 }
 const lerp=(a,b,k)=>a+(b-a)*k
-function basis(d,x){
- const y=d.clone().normalize().negate()
- const z=x.clone().cross(y).normalize()
- return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z))
-}
-function armFrame(dir){
- return basis(dir,V(1,0,0))
-}
-const unit=x=>x.clone().normalize()
-function orient(bone,parent,q,k){
- bone.quaternion.slerp(parent.clone().invert().multiply(q),k)
-}
 // Analytic two-link arm solve. The pole vector keeps the shooting elbow
 // underneath the ball and allows the guide hand to move away independently.
 function reach(bones,side,base,joint,ball,charge,lift,t,k,scale){
@@ -54,16 +43,8 @@ function reach(bones,side,base,joint,ball,charge,lift,t,k,scale){
   wrist.lerp(shoulder.clone().add(V(-62,414,-311)),follow)
   grip.premultiply(new T.Quaternion().setFromAxisAngle(axis,-2.68*smooth(t,.018,.19)))
  }
- const dir=wrist.sub(shoulder)
- const d=clamp(dir.length(),118,527.95),u=unit(dir)
  const pole=V(s*lerp(.855,guide?.947:.277,charge),-1,lerp(-.27,-.93,charge))
- pole.addScaledVector(u,-pole.dot(u)).normalize()
- const a=(d*d+275*275-253*253)/(2*d)
- const elbow=u.clone().multiplyScalar(a).addScaledVector(pole,Math.sqrt(Math.max(0,275*275-a*a)))
- const up=armFrame(elbow),down=armFrame(u.multiplyScalar(d).sub(elbow))
- orient(bones[arm],joint,up,k)
- orient(bones[fore],up,down,k)
- orient(bones[hand],down,grip,k)
+ aimArm(bones,side,shoulder,joint,wrist,grip,pole,k)
  bones[fingers].rotation.z=lerp(bones[fingers].rotation.z,s*(-.145-.12*follow),k)
 }
 export function shoot(joints,hoop,scale){

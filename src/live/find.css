@@ -191,7 +191,7 @@
 #recess .recessList{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #recess::backdrop{background:#081a1abb;backdrop-filter:blur(8px)}
 #recess header,#recess footer{display:flex;align-items:center;gap:9px;justify-content:space-between}
-#recess header{background:linear-gradient(90deg,#0c332ff7,#124c43a6,#0c322f36),url('./assets/photos/02d1.jpg') 50% 36%/cover;color:#fffbeb;padding:23px 25px 26px;border-bottom:4px solid #d2ae77}
+#recess header{background:linear-gradient(90deg,#0c332ff7,#124c43a6,#0c322f36),url('./assets/break/gate.webp') 50% 36%/cover;color:#fffbeb;padding:23px 25px 26px;border-bottom:4px solid #d2ae77}
 #recess header small{color:#ffdd9f;font-size:13px;letter-spacing:.16em}
 #recess h2{margin:10px 0 0;font:700 31px/1.3 var(--book);letter-spacing:.12em}
 #recess button{display:flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer;width:40px;height:40px;border-radius:50%;background:#e6ede2;color:#205949;padding:0;flex:none}

@@ -1,4 +1,5 @@
-// All sounds are made locally. No samples, network requests or audio graph before a gesture.
+// Procedural Foley plus optional, locally hosted ambient loops.
+import {fieldSounds} from './field-sounds.mjs'
 import {rainAmount} from './weather.mjs'
 import {roomAt} from '../../shared/fixtures.mjs'
 const {abs,hypot,min,max,cos,sin,random}=Math
@@ -8,7 +9,7 @@ const proximity=(distance,reach)=>unit(1-max(distance,0)/reach)**2
 
 // Geometric bounds from the 119 school grounds. The open galleries get some
 // reflections, but unlike the enclosed rooms still let weather through.
-function surroundings({x,y,z,u,zone,place=''},fixtures){
+function surroundings({x,y,z,u,zone,yaw=0,place='',bike},fixtures){
  const street=zone==='street'
  const id=street?'':roomAt(x,y,u)
  const garden=!street&&!u&&x>34&&x<45.3&&y> -2.36&&y<15.09
@@ -33,7 +34,10 @@ function surroundings({x,y,z,u,zone,place=''},fixtures){
  const water=street?river:max(river,pond*.5,jets,garden?.52:0)*proximity(z-1,12)
  const trees=/林荫|公园|小花园|河边|明伦园|内庭|内院|西岸/.test(place)?1:
    street?.18:max(river*.9,pond*.72,radius<33?.16:.51)
- return {cover,floor,water,trees,fan:!!(id&&fixtures?.[id+':fan'])}
+ const bank=river>=max(pond,jets)
+ const dx=bank?-129.7-x:garden?40.2-x:-x,waterY=bank?0:garden?5.9-y:-33.26-y
+ const pan=.79*(dx*cos(yaw)-waterY*sin(yaw))/max(hypot(dx,waterY),1.5)
+ return {cover,floor,water,trees,pan,roll:bike?.speed||0,fan:!!(id&&fixtures?.[id+':fan'])}
 }
 
 function conditions(weather){
@@ -135,10 +139,12 @@ function soundscape(ctx){
   }
  }
 
+ const sounds=fieldSounds(ctx,master,emit)
  let nextBird=rand(3,8),nextWater=0,nextRain=0,nextGust=0,gust=.6
  function environment(area,w){
   const t=now(),{wind,rain,birds}=w,{cover,water,trees,fan}=area
   if(t>=nextGust){gust=rand(.35,1.05);nextGust=t+rand(1,4.3)}
+  sounds.area(t,area,w,gust)
   const breeze=gust*(.22+wind*.84),open=1-.87*cover
   air(t,.019+open*(.041+.092*breeze),.58,176+124*breeze)
   leaves(t,open*trees*(.011+.039*breeze),.68,817+761*breeze)
@@ -164,8 +170,8 @@ function soundscape(ctx){
    }else nextBird=t+rand(1.1,3)
   }
  }
- function step(area,rain,side,strength){
-  const t=now()+.003,{floor,cover}=area
+ function step(area,rain,side,strength,delay=0){
+  const t=now()+.003+delay,{floor,cover}=area
   const turf=floor==='grass',soft=turf||floor==='rubber',wood=floor==='wood'
   const impact=rand(1.13,1.48)*strength
   const h=(wood?205:soft?106:140)*rand(.86,1.11)
@@ -199,13 +205,52 @@ function soundscape(ctx){
    pulse(t+.021,758,1.1,.082,.147*a,side)
   }
  }
+ function cue(id,pan=0,band=0){
+  const t=now()+.003
+  if(id==='step'||id==='lure'){
+   const pace=rand(.24,.29),v=(id==='lure'?.57:[1.4,1,.71][band]||1)
+   for(let i=0;i<3;i++)step({floor:'tile',cover:.91},0,pan+(i%2?.08:-.08),v*(1-i*.083),i*pace)
+  }else if(id==='kick'){
+   const gain=.67/(1+band*.12)
+   pulse(t,960,1.01,.036,gain*.58,pan,.001,470)
+   pulse(t+.002,281,2.9,.111,gain,pan,.002,122)
+   pulse(t+.009,139,4.1,.194,gain*.91,pan,.008,68)
+  }else if(id==='post'){
+   pulse(t,2870,4.4,.054,.17,pan,.001,1410)
+   pulse(t+.002,574,28,.345,.275,pan,.003,502)
+  }else if(id==='racket'){
+   const strong=band===2?1.3:band===1?.94:.65
+   pulse(t,2350,1.2,.064,.217*strong,pan,.001,1716)
+   pulse(t+.004,810,3.65,.084,.277*strong,pan,.002,482)
+   pulse(t+.021,3360,3.1,.083,.092*strong,pan)
+  }else if(id==='ring'){
+   const gain=.49/(1+Math.max(0,band)*.108)
+   if(!sounds.hit(id,gain,pan))pulse(t,3000,18,.245,gain,pan,.002)
+  }else if(id==='palm'){
+   if(!sounds.hit('palm',.522,pan,1))pulse(t,1263,1.3,.151,.239,pan)
+   pulse(t+.025,364,1.32,.17,.331,pan)
+  }else if(id==='clap'){
+   if(sounds.hit('palm',.238,pan,rand(.84,1.02)))return
+   pulse(t,1240,1.28,.136,.162,pan)
+   pulse(t+.012,461,2.03,.071,.204,pan)
+   pulse(t+.046,2600,1.28,.119,.071,-pan)
+  }else if(id==='tag'){
+   pulse(t,870,1.6,.096,.334,pan)
+   pulse(t+.036,251,2.2,.24,.62,pan,.005,152)
+   pulse(t+.086,1570,2.23,.21,.123,-pan)
+  }else if(id==='bell'){
+   if(!sounds.hit('bell',.086))pulse(t,1960,9,.48,.29,0,.005)
+  }else if(id==='fold'){
+   if(!sounds.hit(id,.355,pan,rand(.932,1.097)))pulse(t,2570,.71,.32,.235,pan,.035,1530)
+  }
+ }
  function mute(off){
   const t=now()
   if(off)for(const src of active)src.stop(t+.072)
   master.gain.cancelScheduledValues(t)
   master.gain.setTargetAtTime(off?0:.8,t,off?.012:.105)
  }
- return {step,event,environment,mute}
+ return {step,event,environment,mute,cue,load:sounds.load}
 }
 
 export function createAmbient(){
@@ -261,7 +306,7 @@ export function createAmbient(){
   }
   const prev=previous
   previous=p
-  if(!prev||p.zone!==prev.zone||prev.action==='sit'||p.action==='sit'||p.action==='jump'){
+  if(!prev||p.bike||prev.bike||p.zone!==prev.zone||prev.action==='sit'||p.action==='sit'||p.action==='jump'){
    remaining=.19
    return
   }
@@ -283,5 +328,7 @@ export function createAmbient(){
  function event(f,value,here){
   if(playing&&ctx.state==='running')audio.event(f,value,here)
  }
- return {enable,tick,event}
+ function cue(...a){if(playing&&ctx.state==='running')audio.cue(...a)}
+ function warm(id){if(enabled&&audio&&!globalThis.document?.hidden)audio.load(id)}
+ return {enable,tick,event,cue,warm}
 }

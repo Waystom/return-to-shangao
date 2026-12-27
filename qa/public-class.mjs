@@ -14,7 +14,7 @@ if(!save)mkdirSync(root,{recursive:true})
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--enable-webgl','--enable-gpu','--use-angle=gl','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
 const health=async()=>{
  const h=await (await fetch(base.href+'health',{signal:AbortSignal.timeout(20000)})).json()
- assert.ok(h.ok&&h.edition===123)
+ assert.ok(h.ok&&h.edition===124)
  return h.online
 }
 const errors=[]
@@ -28,7 +28,7 @@ const act=(p,k)=>p.locator('#liveModal [data-do="'+k+'"]:visible').first().click
 const ready=(p,k)=>p.waitForSelector('#liveModal[data-page="'+k+'"]:visible',{timeout:165000})
 const model=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/\.bin\?/.test(r.name)).length)
 const card=async(p,hash,name)=>{
- const f=root+'123_'+name+'.png'
+ const f=root+'124_'+name+'.png'
  const saveBtn=p.locator('#sendCard [data-card=save]:enabled')
  await saveBtn.waitFor()
  const got=p.waitForEvent('download')

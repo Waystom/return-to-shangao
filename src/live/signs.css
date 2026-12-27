@@ -1,0 +1,80 @@
+/* Hand gestures and consent, available without a membership. */
+#signMenu,#signNote,#signBar{--ink:#143f36;--pine:#103a33;--paper:#fdf9ed;--gold:#ffdb96;--rust:#a64626;font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:var(--ink);font-size:14px;line-height:1.5}
+#signMenu{margin:auto;padding:0;width:min(545px,calc(100vw - 30px));max-height:calc(100% - 22px);border:0;border-radius:23px;box-shadow:0 26px 74px #061a1b57;background:var(--paper);overflow:hidden}
+#signMenu[open]{display:flex;flex-direction:column}
+#signMenu::backdrop{background:#051f2091;backdrop-filter:blur(7px)}
+:is(#signMenu,#signNote,#signBar) button{display:inline-flex;align-items:center;justify-content:center;border:none;min-height:41px;font:inherit;font-weight:600;letter-spacing:0;border-radius:12px;background:none;gap:7px;color:inherit;touch-action:manipulation;line-height:1.42;padding:8px 12px;cursor:pointer}
+:is(#signMenu,#signNote,#signBar) button:hover{filter:brightness(1.06)}
+:is(#signMenu,#signNote,#signBar) button:focus-visible{outline:2px solid #c6823a;outline-offset:-3px}
+#signMenu header{display:flex;align-items:center;justify-content:space-between;padding:18px 23px;gap:16px;background:var(--pine);color:var(--paper);flex:none}
+#signMenu header small{font-weight:500;color:var(--gold);font-size:12px;letter-spacing:.14em}
+#signMenu h2{font:700 27px/1.5 "STSong","Noto Serif CJK SC",serif;letter-spacing:.06em;margin:0}
+#signMenu header button{border-radius:100%;background:#ffffff1c;min-height:40px;padding:10px}
+.signBody{padding:21px 23px 8px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#signMenu .signList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#signMenu .signList button{align-items:stretch;flex-direction:column;overflow:hidden;gap:0;border-radius:13px;padding:0;background:#dfeade;box-shadow:inset 0 0 0 1px #1337290a}
+#signMenu .signList strong{font-weight:600;line-height:35px}
+#signMenu .signList button:nth-child(even){background:#f5e4c7}
+#signMenu .signList button:disabled{opacity:.54;cursor:default}
+#signMenu .signList button:hover:not(:disabled){box-shadow:inset 0 0 0 2px #b77439}
+#signMenu .signList canvas{display:block;width:100%;height:auto;background:linear-gradient(#fff2,#fff8)}
+#signMenu .signTip{font-size:13px;color:#50665e;line-height:1.65;margin:10px 0 16px}
+#signMenu .signLine{display:flex;align-items:center;justify-content:space-between;margin:0;padding:11px 0 7px;border-top:1px solid #103e3725}
+#signMenu .signLine>b{font:700 19px "STSong","Noto Serif CJK SC",serif}
+#signMenu .signLine button{color:#6b6d66;padding:6px 0;font-size:13px}
+#signMenu .signLine button:before{content:"";width:27px;height:16px;background:radial-gradient(circle at 8px 8px,#fff 0 5px,#fff0 6px),#878d88;border-radius:10px}
+#signMenu .signLine [aria-pressed=true]:before{background:radial-gradient(circle at 19px 8px,#fff 0 5px,#fff0 6px),#216454}
+#signMenu .signLine [aria-pressed=true]{color:#28594c}
+#signMenu .signPeers{display:grid;gap:6px}
+#signMenu .signPeers p{border-radius:13px;padding:18px;color:#52685f;background:#e9ebdf;font-size:13px;margin:0}
+#signMenu .signPeers button{background:#e4ebdd;justify-content:flex-start;padding:11px 16px;text-align:left}
+#signMenu .signPeers button span{flex:1;min-width:0}
+#signMenu .signPeers button b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#signMenu .signPeers small{font-weight:400;color:#547068}
+#signMenu [data-sign=save]{background:#f9e3b2;display:flex;width:100%;margin-bottom:14px}
+#signMenu footer{display:flex;align-items:center;gap:10px;justify-content:space-between;flex:none;padding:6px 23px 18px}
+#signMenu footer span{font-size:12px;color:#50665d}
+#signMenu footer button{white-space:nowrap;background:var(--pine);color:var(--paper)}
+#signNote,#signBar{position:fixed;display:flex;align-items:center;gap:12px;color:#fff8e6;z-index:15;border:1px solid #f1e8c844;box-shadow:0 9px 32px #0e1a1738;background:#0b322ff5;backdrop-filter:blur(9px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);border-radius:19px}
+#signNote{top:max(103px,env(safe-area-inset-top));padding:15px 15px 15px 20px}
+#signNote b,#signNote small{display:block;max-width:320px;overflow-wrap:anywhere}
+#signNote small{font-size:12px;color:#f5e8c8c4}
+#signNote section{display:flex;gap:4px;align-items:center}
+#signNote button{white-space:nowrap}
+#signNote [data-sign=quiet]{font-size:12px;color:#f5f3dfb8}
+#signNote [data-sign=cancel]{background:#ffffff17}
+#signNote [data-sign=yes],#signBar [data-sign=save]{background:var(--gold);color:#3c321c}
+#signBar{padding:6px;gap:6px;bottom:max(88px,calc(env(safe-area-inset-bottom) + 68px))}
+#signBar span{padding-left:12px;color:#ffdc99}
+#signBar [data-sign=dismiss]{padding-inline:8px}
+body[data-signing] #signBar{bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px))}
+body[data-signing] :is(#ui,#liveToast),body[data-hunt] :is(#signBar,#signNote),body:has(#liveModal:not([hidden])) #signBar,body:has(#ui[hidden]) #signBar{display:none!important}
+@media(pointer:coarse),(max-width:600px){
+ #socialDock button[data-do=signs]{display:none}
+ #signBar{bottom:max(181px,calc(env(safe-area-inset-bottom) + 160px))}
+}
+@media(max-width:545px){
+ #signMenu{width:calc(100vw - 24px);border-radius:18px}
+ #signMenu header{padding:14px}
+ .signBody{padding:15px 12px 8px}
+ #signMenu h2{font-size:22px}
+ #signMenu .signList{gap:5px}
+ #signMenu .signList button{font-size:12px}
+ #signMenu footer{padding:4px 13px 14px}
+ #signMenu footer button{padding-inline:9px;font-size:13px}
+ #signNote{top:max(20vh,95px);flex-direction:column;align-items:stretch;gap:9px;min-width:min(84vw,277px);padding:15px}
+ #signNote section{justify-content:flex-end}
+ #signNote [data-sign=quiet]{margin-right:auto;padding-inline:0}
+}
+@media(max-height:500px){
+ #signMenu header{padding:5px 16px}
+ #signMenu header small{display:none}
+ #signMenu h2{font-size:20px}
+ .signBody{padding:12px 14px 5px}
+ #signMenu .signList{transform:none}
+ #signMenu .signList canvas{max-height:72px;object-fit:contain}
+ #signMenu footer{padding:5px 14px 8px}
+ #signNote{top:10px}
+ #signBar{bottom:auto;top:78px}
+ body[data-signing] #signBar{bottom:10px;top:auto}
+}

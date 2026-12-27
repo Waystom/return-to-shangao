@@ -17,7 +17,7 @@ if(process.argv.includes('--preview')){
    const url=new URL(route.request().url())
    const path=resolve('.'+url.pathname)
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><body style="margin:0;overflow:hidden">'})
-   if(url.hostname!=='shoot.local'||!path.startsWith(resolve('src')+'/')||!path.endsWith('.mjs'))return route.abort()
+   if(url.hostname!=='shoot.local'||(!path.startsWith(resolve('src')+'/')&&!path.startsWith(resolve('shared')+'/'))||!path.endsWith('.mjs'))return route.abort()
    return route.fulfill({contentType:'text/javascript',body:readFileSync(path)})
   })
   await p.goto('http://shoot.local/')

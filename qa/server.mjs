@@ -1,5 +1,6 @@
 // node qa/server.mjs — tests a real loopback HTTP and WebSocket server on random ports.
 import assert from 'node:assert/strict'
+import {chunkBytes} from '../shared/chunk.mjs'
 import { mkdtempSync,rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +16,7 @@ import { chinaDay,spawn } from '../server/validate.mjs'
 import { Weather,readReport } from '../server/weather.mjs'
 import { Store } from '../server/store.mjs'
 
-const directory=mkdtempSync(join(tmpdir(),'sg123-check-'))
+const directory=mkdtempSync(join(tmpdir(),'sg124-check-'))
 const path=join(directory,'campus.sqlite')
 const password='测试账户 8a7x'
 const look={skin:1,hair:2,uniform:3}
@@ -69,18 +70,24 @@ async function foundation() {
   const cached=await fetch(url,{headers:{'If-None-Match':site.headers.get('etag')}})
   assert.equal(cached.status,304)
   assert.equal(cached.headers.get('content-security-policy'),site.headers.get('content-security-policy'))
-  const tagged=await fetch(url+'/assets/world121.bin?v=8a79b74c4973ae9f',{method:'HEAD'})
+  for(const model of ['world121.bin','world124.bin']){
+  const path=url+'/assets/'+model
+  const version=path+'?v=8a79b74c4973ae9f'
+  const tagged=await fetch(version,{method:'HEAD'})
   assert.match(tagged.headers.get('cache-control'),/immutable/)
-  const old=await fetch(url+'/assets/world121.bin',{method:'HEAD'})
+  const old=await fetch(path,{method:'HEAD'})
   assert.equal(old.headers.get('cache-control'),'public, no-cache')
-  const asset=url+'/assets/world121.bin?v=8a79b74c4973ae9f'
-  const parts=await Promise.all([0,1,2].map(async i=>{
+  const asset=version
+  const n=Math.ceil(Number(tagged.headers.get('content-length'))/chunkBytes)
+  assert.ok(n>=2)
+  const parts=await Promise.all(Array.from({length:n},async(_,i)=>{
    const r=await fetch(asset+'&part='+i)
    assert.equal(r.headers.get('x-asset-part'),String(i))
    return Buffer.from(await r.arrayBuffer())
   }))
   assert.ok(Buffer.concat(parts).equals(Buffer.from(await (await fetch(asset)).arrayBuffer())))
   assert.equal((await fetch(asset+'&part=999')).status,404)
+  }
   const pic=await fetch(url+'/assets/photos/31.jpg')
   assert.equal(pic.headers.get('content-type'),'image/jpeg')
   assert.ok((await pic.arrayBuffer()).byteLength>3000)
@@ -420,7 +427,7 @@ try {
   await test()
   await app.stop()
   await capacity()
-  console.log('PASS · 123 独立服务器')
+  console.log('PASS · 124 独立服务器')
 } finally {
   await app?.stop()
   rmSync(directory,{recursive:true,force:true})

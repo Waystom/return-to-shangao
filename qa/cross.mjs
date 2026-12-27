@@ -11,7 +11,7 @@ const engine=process.env.ENGINE||'webkit'
 assert.ok(['webkit','firefox'].includes(engine))
 mkdirSync('qa/stills',{recursive:true})
 const touch=engine==='webkit'
-const dest=mkdtempSync(join(tmpdir(),'sg123-cross-'))
+const dest=mkdtempSync(join(tmpdir(),'sg124-cross-'))
 const server=await start({host:'127.0.0.1',port:0,path:join(dest,'q.sqlite'),origin:'',weatherEnabled:false})
 const base='http://127.0.0.1:'+server.port+'/'
 let browser,page

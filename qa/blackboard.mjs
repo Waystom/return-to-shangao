@@ -163,7 +163,7 @@ function fake(){
  assert.equal(game(),null)
  console.log('✓ student leaving during choice, 3-way rotation and block')
 }
-const tmp=mkdtempSync(join(tmpdir(),'sg123-chalk-'))
+const tmp=mkdtempSync(join(tmpdir(),'sg124-chalk-'))
 const app=await start({host:'127.0.0.1',port:0,path:join(tmp,'temp.sqlite'),origin:'',weatherEnabled:false})
 const peers=[]
 try{

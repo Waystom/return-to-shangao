@@ -187,7 +187,7 @@ function clockTest(c){
 }
 
 async function network(c){
-  const directory=mkdtempSync(join(tmpdir(),'sg123-invites-'))
+  const directory=mkdtempSync(join(tmpdir(),'sg124-invites-'))
   const clients=[]
   let app
   async function connect(){
@@ -288,4 +288,4 @@ const first=byCourt.values().next().value
 clockTest(first)
 clockTest([...byCourt.values()].find(c=>c.u===1))
 await network(first)
-console.log('PASS · 123 专属约球')
+console.log('PASS · 124 专属约球')

@@ -1,0 +1,97 @@
+/* 124 · Choose a way to spend the break. The three small cover pictures
+   use the same models and props as the playable campus. */
+#recess{width:min(868px,95vw);max-height:min(94dvh,880px)}
+#recess header{padding:17px 23px 21px}
+#recess header h2{font-size:26px;letter-spacing:.08em;margin-top:5px}
+#recess header small{font-size:12px}
+#recess .recessTabs{display:flex;gap:4px;margin:12px 22px;flex:none}
+#recess .recessTabs button{width:auto;height:36px;padding:3px 20px;font-weight:500;font-size:14px;border-radius:20px;color:#496359;background:transparent}
+#recess .recessTabs button[aria-pressed=true]{background:#12493f;color:#fffce6}
+#recess .recessTabs button[aria-pressed=false]:hover{background:#dfebdd}
+#recess .recessList{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start;gap:0 16px;padding:0 22px 4px;scroll-padding:6px}
+#recess .recessList>div{grid-column:span 3}
+#recess .recessList>div:nth-child(n+4){min-height:62px;gap:6px;padding:0 4px}
+#recess .recessList>div:nth-child(n+4) a{padding:9px 0;gap:12px}
+#recess .recessList>div:nth-child(n+4) span{width:38px;height:38px}
+#recess .recessList>div:not(.recessPhoto) a b{font-size:16px}
+#recess .recessList>div:not(.recessPhoto) small{line-height:1.45;margin-top:1px}
+#recess .recessList .recessPhoto{position:relative;isolation:isolate;overflow:hidden;grid-column:span 2;border-radius:16px;border:0;color:#fffef0;height:clamp(133px,22vh,188px);margin-bottom:7px;box-shadow:0 2px 6px #10242329}
+#recess .recessPhoto:before,#recess .recessPhoto:after{position:absolute;content:"";inset:0;z-index:-1}
+#recess .recessPhoto:before{background:#244e43 var(--art) center 38%/cover}
+#recess .recessPhoto:after{background:linear-gradient(to top,#021e1afc,#031d19b8 23%,#021d1000 64%,#0315153b)}
+#recess .recessPhoto a{display:flex;align-items:end;padding:12px 15px;height:100%;width:100%;color:#fffdf0}
+#recess .recessPhoto a:focus-visible{outline:3px solid #fed797;outline-offset:-3px;border-radius:16px}
+#recess .recessPhoto a span{display:none}
+#recess .recessPhoto a b{font-size:19px;font-weight:700;letter-spacing:.04em;text-shadow:0 1px 4px #0016125c}
+#recess .recessPhoto a em{display:inline-block;position:absolute;left:11px;top:11px;font:600 12px/1.4 "Noto Sans CJK SC",sans-serif;color:#fff7df;background:#0c3431dc;border:1px solid #f1eddc52;padding:3px 9px;border-radius:19px;letter-spacing:0}
+#recess .recessPhoto a small{color:#fffbe8;line-height:1.36;font-size:12px;margin-top:1px}
+#recess .recessList .recessPhoto button{position:absolute;right:9px;top:8px;background:#103b37ce;color:#fff6d6;backdrop-filter:blur(5px);border:1px solid #efebcf52;width:35px;height:35px}
+#recess .recessPhoto button svg{width:17px;height:17px}
+#recess .recessList .recessPhoto button:hover{background:#fff4cd;color:#193e33}
+#recess footer{box-shadow:0 -6px 17px #1a3c2708;padding-block:12px 15px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #recess .recessPhoto:before{transition:transform .32s}
+ #recess .recessPhoto:has(a:hover):before{transform:scale(1.045)}
+}
+@media(max-width:820px){
+ #recess header{padding:12px 15px 15px}
+ #recess header h2{font-size:22px}
+ #recess .recessTabs{margin:9px 14px}
+ #recess .recessTabs button{padding-inline:14px;font-size:13px}
+ #recess .recessList{gap:0 11px;padding-inline:14px}
+ #recess .recessList .recessPhoto{height:clamp(128px,20dvh,160px)}
+ #recess .recessPhoto a b{font-size:17px}
+ #recess .recessPhoto a{padding-inline:10px}
+ #recess .recessList>div:nth-child(n+4){padding:0;min-height:60px}
+ #recess .recessList>div:nth-child(n+4) a{gap:8px}
+ #recess .recessList>div:not(.recessPhoto) small{font-size:12px}
+ #recess .recessList>div:not(.recessPhoto) b{font-size:15px}
+ #recess .recessList>div:not(.recessPhoto) span{display:none}
+ #recess footer{padding-block:10px}
+}
+@media(max-width:670px) and (min-height:521px){
+ #recess .recessList{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:13px}
+ #recess .recessList>div{grid-column:span 2}
+ #recess .recessList .recessPhoto{grid-column:span 1;height:clamp(128px,20.5dvh,172px);margin-bottom:10px}
+ #recess .recessList .recessPhoto:nth-child(3){grid-column:span 2;height:94px;margin-bottom:3px}
+ #recess .recessList .recessPhoto:nth-child(3):before{background-position:center 37%;background-size:cover;background-repeat:no-repeat}
+ #recess .recessList .recessPhoto:nth-child(3):after{background:linear-gradient(90deg,#082822f5,#082823ac 37%,#0a190c00 66%)}
+ #recess .recessList .recessPhoto:nth-child(3) a{align-items:center;padding-top:30px;padding-left:15px}
+ #recess .recessPhoto a b{font-size:18px}
+ #recess .recessPhoto a small{font-size:11px;white-space:nowrap}
+ #recess .recessPhoto a em{font-size:11px;padding:3px 8px}
+ #recess .recessList>div:nth-child(n+4) span{display:grid}
+ #recess .recessTabs{display:grid;grid-template-columns:repeat(4,1fr);margin:8px 12px}
+ #recess .recessTabs button{width:100%;padding-inline:3px}
+ #recess header h2{font-size:21px}
+ #recess footer{padding-block:10px}
+}
+@media(max-width:380px){
+ #recess header h2{font-size:18px}
+ #recess .recessList{padding-inline:9px;column-gap:7px}
+ #recess .recessTabs{margin:6px 9px}
+ #recess .recessTabs button{height:33px;font-size:12px}
+ #recess .recessPhoto a b{font-size:16px}
+ #recess .recessPhoto a em{left:7px;top:8px;padding-inline:6px}
+ #recess .recessPhoto a{padding:8px}
+ #recess .recessList>div:nth-child(n+4){min-height:55px}
+ #recess .recessList>div:nth-child(n+4) a{padding-block:7px}
+ #recess .recessList>div:nth-child(-n+2) a small{display:none}
+ #recess footer{padding-block:6px}
+}
+@media(max-height:520px){
+ #recess{max-height:98dvh}
+ #recess header{padding:7px 13px}
+ #recess header h2{font-size:18px;margin:0}
+ #recess header small{display:none}
+ #recess .recessTabs{margin:5px 12px}
+ #recess .recessTabs button{height:29px;font-size:12px}
+ #recess .recessList{padding-inline:12px;gap:0 8px}
+ #recess .recessList .recessPhoto{height:117px;margin-bottom:4px}
+ #recess .recessPhoto a b{font-size:15px}
+ #recess .recessPhoto a small{display:none}
+ #recess .recessPhoto a em{font-size:11px;left:8px;top:8px;padding:3px 6px}
+ #recess .recessList>div:nth-child(n+4){min-height:53px}
+ #recess .recessList>div:nth-child(n+4) a{padding-block:5px}
+ #recess footer{padding-block:6px}
+}

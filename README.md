@@ -1,8 +1,46 @@
-# 重返善高 123 · 回班
+# 重返善高 124 · 下课了
 
-[打开课间活动单](https://shangao-121-production.up.railway.app/#play)　[课间广播](https://shangao-121-production.up.railway.app/#radio)　[走进校园](https://shangao-121-production.up.railway.app/)　[看图找校园](https://shangao-121-production.up.railway.app/#quiz=today)
+[**打开课间活动单**](https://shangao-121-production.up.railway.app/#play)　[看看谁在等人](https://shangao-121-production.up.railway.app/#play=open)　[去操场踢球](https://shangao-121-production.up.railway.app/#kick=field)　[从校门出发骑车](https://shangao-121-production.up.railway.app/#ride=gate)　[走进校园](https://shangao-121-production.up.railway.app/)
 
-嘉善高级中学北校区的校友复原游戏。下课以后，和当年的同桌再见一面。可以先用访客昵称，页面上的学生都是实时在线的玩家。
+这是一个由校友复原的嘉善高级中学北校区。我们想留住 2025 届记忆里的那个初夏，也想让每个人在学校的某个角落，写下自己的故事。画面里的学生都由真人操作。访客可以直接进校，在首页填昵称、换形象，或从「课间去哪儿？」挑个活动。
+
+![放学后，两位测试玩家沿人民大道并肩骑行](screens/ride.jpg)
+
+**第一次来**，试试从 [食堂前的球场](https://shangao-121-production.up.railway.app/#bird=solo) 出发，去 [三号楼临河的窗台](https://shangao-121-production.up.railway.app/#note=83)，再 [沿着河岸走一段](https://shangao-121-production.up.railway.app/#stroll)。等同学进校，发一张双人邀请给他。走散了可以互相招呼，想让他看到你眼前的风景，可以把机位指给他。
+
+**想在群里约人**，发活动单或操场链接即可。想和指定同学一起玩，先建局，再从游戏里邀请在线同学或私发该局的链接。固定入口只选玩法。操场是大家共用的，最多 16 人上场。在「公开局」中可以加入正在等人的队伍，也能主动开放自己的一局。公开列表只给出活动和人数。
+
+公网沿用最早的网址，地址里的 121 是服务名。已打开旧页面请刷新，页脚显示「124　下课了」。试玩服务受托管额度和网络影响。校内建筑和校外街景有估建部分，欢迎 [校友提供线索或纠错](https://github.com/Waystom/return-to-shangao/issues/new/choose)。
+
+## 一节课间可以做什么
+
+| 想玩的活动 | 从这里开始 |
+| --- | --- |
+| [找纸飞机](https://shangao-121-production.up.railway.app/#planes=shelf) | 在图书馆二层、三号楼二楼或食堂一楼找飞机。单人两分钟找五架，位置每天变。按 Q 捡起，E 看提示。单人提示计入成绩。[合作模式](https://shangao-121-production.up.railway.app/#planes=shelf&team=1) 支持 2–6 人找八架，按 F 给同伴指路。 |
+| [捉迷藏](https://shangao-121-production.up.railway.app/#hide=wing) | 2–16 人。先躲再找，隔墙看不到对方。E 留假脚步或判断声音方向，靠近并面向对方按 Q。找到的人加入寻找队伍。M 切换小地图。 |
+| [打羽毛球](https://shangao-121-production.up.railway.app/#bird=rally) | 单人九球练落点。双人可以接力 100 秒，也能[隔网对打](https://shangao-121-production.up.railway.app/#bird=duel)。用方向键或触屏选落点，进绿区按空格挥拍。 |
+| [操场踢球](https://shangao-121-production.up.railway.app/#kick=field) | 一人练点球，多人共享一个球。按住空格蓄力，松开射门。Q 短传或停球，Z 追球，贴近静止的球时按 Z 对门。R 单人摆球、多人回防。点比分或按 M 切换位置图。南门在左，北门在右。 |
+| [放学骑一程](https://shangao-121-production.up.railway.app/#ride=gate) | 校门到绝味鸭脖约 1.81 公里，自行车沿固定道路行驶。1、2、3 调速，空格刹车，停车按 R 掉头，E 打铃，V 换视角，I 约同学并排骑。两人都能刹车，还能交换领骑。到站可以下车步行、拍照、写故事或读附近的回忆。 |
+| [结伴散步](https://shangao-121-production.up.railway.app/#stroll) | 一对一邀请十分钟内有效。确认后可以招手、看方向、分享取景。离同伴五米以内可主动点「跟着走」，手动移动立即接管。两个人都能随时结束。 |
+| 击掌和合影 | 按 U 挥手，Shift + U 打开动作。击掌要对方接受。纪念图保存在本机，拍完再决定是否转发。 |
+
+## 故事从一个位置开始
+
+1. **把回忆放在现场。** 按 Y 打开「校园故事」。靠近标记按 Q 可读同一处的多篇故事。地图能按地点、楼层和昵称找回忆。切到「放学路」，十个站点按实际行进距离排列。点站名选故事，点箭头去现场。
+2. **留下当时的构图。** Shift + P 打开随手拍，可以变焦、换画幅、预览时光和天气。拍照时隐藏人物，照片可以下载，或放进当前浏览器的本机胶卷，最多 36 张。写故事时可以附上机位，让读者回到相同视角。故事只带取景参数，照片不会随故事上传。
+3. **把几段回忆连起来。** 在「故事散步」里选 2–8 篇公开故事，调整次序后分享。收件人可以先在手机上读，也能进校回到现场。链接只含公开故事编号，已删除、不可见的内容不能通过这条路找回。
+4. **只写给一位同学。** 互为好友的正式账号可以从「校园信箱」寄信。收件人到同层、距离约 3.6 米内才能拆。信件有撤回和暂停收信功能，解除好友关系或屏蔽会取消阅读权限。寄件人保留私人原稿，收信人不会收到发送者的全部私人故事。请留意，撤回无法收回对方已经保存的截图。
+5. **一起校对校园。** 随手拍里的「旧照」可以选本机图片，划开或叠放比较。旧照留在浏览器里，对照卡只有勾选后才会带上原图。投稿前请获得许可，遮住人脸、车牌和私人信息。
+
+## 在雨天或晚自习回去
+
+按 T 试试夕照、雨或雪。屋檐能遮挡地面雨雪，露天脚印会消散，夜晚沿着校内路灯往球场走。声音需要手动开启。河岸、檐雨、树叶、折纸、挥掌、车铃和车轮等声音为游戏合成，未使用校内实录。天气预览与脚印只在本机生效。
+
+短暂断线会自动尝试重连。在同一标签页内，访客临时身份、背包和屏蔽名单可以在约 25 秒内恢复，刷新或关页后失效。捉迷藏、找纸飞机、羽毛球及骑行的重连宽限约为 20 秒。其他活动可能需要重新加入。访客不保留长期进度。多人同时在线的上限由服务器配置，试玩默认 64 人。
+
+[课间活动单](screens/menu.jpg)　[羽毛球](screens/bird.jpg)　[操场踢球](screens/kick.jpg)　[放学路十站](screens/road.jpg)　[击掌](screens/five.jpg)　[旧照对位演示](screens/split.jpg)　[夜间的蒙子桥](screens/night.jpg)
+
+上面的截图来自本地试玩。画面里的角色、文章都是用来演示的。对照图的两边均来自游戏。
 
 ## 陪同学走一遍放学的路
 
@@ -74,7 +112,7 @@ npm run check
 npm start
 ```
 
-用浏览器打开 [本机校园](http://127.0.0.1:3123/)。同一台电脑可以用普通和隐私窗口两人一起玩。自己电脑的试玩数据与公网独立。使用完按 Ctrl+C 关服。
+用浏览器打开 [本机校园](http://127.0.0.1:3124/)。同一台电脑可以用普通和隐私窗口两人一起玩。自己电脑的试玩数据与公网独立。使用完按 Ctrl+C 关服。
 
 | 想修改的内容 | 从哪里开始 |
 | --- | --- |
@@ -95,9 +133,22 @@ npm start
 
 在已经安装 Playwright 的 Firefox 和 WebKit 的环境里，还可以运行 npm run test:engines。它分别检查触屏或鼠标操作、课间广播、手记和教室。
 
+## 124 的开发入口
+
+| 想修改的内容 | 从哪里开始 |
+| --- | --- |
+| 等人、邀请和结伴 | [公开列表](src/live/pickup.mjs)、[在线邀请](server/play-invite.mjs)、[双人跟随](src/live/footpath.mjs) |
+| 课间活动 | [捉迷藏和纸飞机](server/hunt.mjs)、[羽毛球](server/shuttle.mjs)、[足球](server/football.mjs)、[骑行](server/rides.mjs) |
+| 取景和回忆 | [随手拍](src/live/film.mjs)、[机位](shared/camera-place.mjs)、[校外故事](src/live/street-stories.mjs)、[信箱](server/mail.mjs) |
+| 画面与启动 | [几何索引](src/campus-index.mjs)、[场景可见性](src/campus-cover.mjs)、[足迹](src/live/footprints.mjs)、[无损压缩](tools/compress-corners.mjs) |
+
+Node 测试用 npm run check。浏览器联调在 npm run dev 后运行 test:hunt、test:planes、test:shuttle、test:football、test:rides、test:stroll、test:public、test:walks、test:film、test:views、test:mail 或 test:signs。每项以 npm run 为前缀。测试自行启动临时回环服务器，避免连接实际存档。npm run test:load 另行执行本机模拟负载。
+
+源代码和网页通过同一个提交发布。发布前运行 npm run build，确保临时测试接口不会进入生产网页。沿用 123 数据时先用旧服务的备份命令导出数据库，在独立目录里验证。降级时 123 不会展示新增的信箱功能。不要让两个进程同时打开同一个存档。
+
 ## 进校资源
 
-细节模式首次进校主要四项合计 20.64 MB，流畅模式约 14.79 MB。首页和自主打开的照片另计。构建会验证三角形、阴影、光照和纹理源数据。流畅模式读取 2048 像素的标牌图集，细节模式读取 4096 像素无损版本。切换画质后刷新以更换图集。
+细节模式首次进校主要四项合计 15.84 MB，流畅模式约 9.99 MB。首页和自主打开的照片另计。构建会验证三角形、阴影、光照和纹理源数据。流畅模式读取 2048 像素的标牌图集，细节模式读取 4096 像素无损版本。切换画质后刷新以更换图集。
 
 ## 运行环境
 

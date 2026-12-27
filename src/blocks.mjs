@@ -1,10 +1,12 @@
-// SGD1 encodes ten independent streams of deltas. Keep a cursor for each,
+import {cornerMagic,cornerStream} from './corner-stream.mjs'
+// The 121 representation encodes ten independent streams of deltas. Keep a cursor for each,
 // then decode just the next Blender mesh into one reusable working buffer.
 // The encoder embeds the verified column boundaries in the client bundle.
 export async function openWorld(raw,positions){
  const unzipped=new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip')))
  let file=new Uint8Array(await unzipped.arrayBuffer())
  const head=new DataView(file.buffer)
+ if(head.getUint32(0,true)===cornerMagic)return cornerStream(file,positions)
  const fail=()=>{throw Error('校园模型分块与资源清单不一致')}
  if(head.getUint32(0,true)!==0x31444753||positions.length!==11)fail()
  const len=head.getUint32(12,true)

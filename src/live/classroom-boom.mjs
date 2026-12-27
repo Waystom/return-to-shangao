@@ -9,14 +9,15 @@ const pageSize=16384
 
 // Each selected triangle occupies 18 bytes. Repeated references from adjacent cells
 // use 4 bytes per ID. No reference to the large source byte buffer remains after build.
-export function collectBoom(meta){
+export function collectBoom(meta,inspect){
   const pages=[]
   const sizes=new Uint32Array(stride*layers+1)
-  let length=0
+  let length=0,haveGates=false
   function add(ax,ay,az,bx,by,bz,cx,cy,cz) {
     if(max(az,bz,cz)<-30 || min(az,bz,cz)>28000 ||
        max(ax,bx,cx)<-284000 || min(ax,bx,cx)>124000 ||
        max(ay,by,cy)<-152000 || min(ay,by,cy)>340000)return
+    if(inspect)inspect(ax,ay,az,bx,by,bz,cx,cy,cz)
     // Quantisation in 1.25 cm increments covers the entire campus and its approaches.
     const i=length&(pageSize-1)
     if(!i)pages.push(new Int16Array(9*pageSize))
@@ -33,6 +34,7 @@ export function collectBoom(meta){
     length++
   }
   function block([count,key,skip,id,layer],data){
+    if(id===221&&!key&&meta.names?.[221]?.includes('蒙子桥'))haveGates=true
     if(id===43 || (key && !key.startsWith('@')))return
     let rows
     if (key) {
@@ -79,6 +81,16 @@ export function collectBoom(meta){
     }
   }
   function finish(panels){
+    // Each iron bar is narrower than the normal broad-phase cutoff and
+    // camera rays can pass BETWEEN them. The four open leaves of 蒙子桥
+    // run down the edges of the span. Keep a continuous camera stop there.
+    if(haveGates)for(const side of [-1,1]){
+      for(const [a,b] of [[-138602,-135758],[-121328,-124172]]){
+        const y0=65702+side*2645,y1=65702+side*2560
+        add(a,y0,414,b,y1,414,b,y1,2830)
+        add(b,y1,2830,a,y0,2510,a,y0,414)
+      }
+    }
     place(null)
     for(let i=1;i<sizes.length;i++)sizes[i]+=sizes[i-1]
     const indices=new Uint32Array(sizes.at(-1))

@@ -167,7 +167,7 @@ function matches(c){
 
 
 async function network(c){
-  const dir=mkdtempSync(join(tmpdir(),'sg123-hoops-'))
+  const dir=mkdtempSync(join(tmpdir(),'sg124-hoops-'))
   const sockets=[]
   let app
   async function connect(){
@@ -251,4 +251,4 @@ physics()
 matches(first)
 matches([...byCourt.values()].find(c=>c.u===1))
 await network(first)
-console.log('PASS · 123 课间投篮')
+console.log('PASS · 124 课间投篮')

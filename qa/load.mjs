@@ -11,10 +11,10 @@ import { WebSocket } from 'ws'
 import {PoseStream,poseVersion} from '../shared/pose-stream.mjs'
 
 const base=fileURLToPath(new URL('../',import.meta.url))
-const versions=process.argv[2]?[Number(process.argv[2])]:[120,123]
+const versions=process.argv[2]?[Number(process.argv[2])]:[120,124]
 const seconds=Number(process.argv[3]||12)
-assert.ok(versions.every(v=>v===120||v===123)&&Number.isInteger(seconds)&&seconds>=5&&seconds<=60,
-  'Usage: node qa/load.mjs [120|123] [seconds, 5..60]')
+assert.ok(versions.every(v=>v===120||v===124)&&Number.isInteger(seconds)&&seconds>=5&&seconds<=60,
+  'Usage: node qa/load.mjs [120|124] [seconds, 5..60]')
 const now=()=>performance.now()
 const until=t=>sleep(Math.max(0,t-now()))
 const percentile=(xs,k)=>Number(xs.sort((a,b)=>a-b)[Math.max(0,Math.ceil(xs.length*k)-1)]?.toFixed(1))
@@ -76,7 +76,7 @@ async function run(v){
       const peer={ws,id:'',i}
       clients.push(peer)
       await once(ws,'open',{signal:AbortSignal.timeout(5000)})
-      const stream=new PoseStream(),packed=v===123&&!process.argv.includes('--legacy')
+      const stream=new PoseStream(),packed=v===124&&!process.argv.includes('--legacy')
       ws.send(JSON.stringify({t:'guest',poseFormat:packed?poseVersion:0,look:{hair:2}}))
       const hello=JSON.parse(String((await once(ws,'message',{signal:AbortSignal.timeout(5000)}))[0]))
       assert.equal(hello.t,'welcome',hello.message)
@@ -143,7 +143,7 @@ async function run(v){
       const count=(await fetch(url+'/health').then(r=>r.json())).online
       assert.equal(count,n)
       const elapsed=(s.stopping-start)/1000
-      const out={v,n,format:v===123&&!process.argv.includes('--legacy')?'SG1':'JSON',pattern:dense?'dense':'spread',seconds:round(elapsed),inputs:n*ns,
+      const out={v,n,format:v===124&&!process.argv.includes('--legacy')?'SG1':'JSON',pattern:dense?'dense':'spread',seconds:round(elapsed),inputs:n*ns,
         bytes:s.bytes,KiBps:round(s.bytes/1024/elapsed),batches:s.batches,records:s.records,
         closeHz:round(s.lags.length/n/2/elapsed),p50ms:percentile(s.lags,.5),p95ms:percentile(s.lags,.95),
         stopSeen:s.stopLags.length,stopMaxMs:percentile(s.stopLags,1)}

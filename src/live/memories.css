@@ -209,3 +209,49 @@ body:has(#readScene[open]) :is(#ui,#liveModal,#liveToast){visibility:hidden}
  #keepPic .storyActions button{width:100%}
  #keepPic footer{overflow:auto;max-height:100%}
 }
+
+/* Two projections for the story atlas. Street stops use distance along the ride. */
+#plateSwitch,#milePlate{width:min(100%,396px);flex:none}
+#plateSwitch{display:flex;border-radius:12px;background:#c6d5c7;padding:4px;gap:3px}
+#plateSwitch button{flex:1;min-height:36px;padding:7px 0;font-size:14px;background:none;border:0;box-shadow:none;color:#33594a;border-radius:9px}
+#plateSwitch button[aria-pressed=true]{background:#fffdf4;box-shadow:0 1px 4px #193f3521;color:#164532;font-weight:650}
+#plateSwitch svg,.mileKey svg,.mileRow svg{width:18px;height:18px;vertical-align:middle}
+#milePlate{--spine:#b38a52;background:#fffef6;color:#193d33;overflow:hidden;border-radius:13px;box-shadow:0 2px 8px #18322220}
+.mileHead{padding:13px 14px 14px;background:linear-gradient(90deg,#10342ce8,#24453e99),url(assets/break/bike.webp) 50% 41% / cover;color:#fffef4;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mileHead b{display:block;letter-spacing:.055em;font:600 20px/1.4 "Noto Serif CJK SC",serif;margin-top:2px}
+.mileHead small{font-size:11px;color:#feebc4}
+#milePlate .mileHead button{flex:none;min-height:34px;border:1px solid #fff9;border-radius:20px;padding:6px 10px;font-size:12px;color:#fffdf6;background:#173d35b3}
+#milePlate .mileHead button[aria-pressed=true]{color:#244b40;background:#fff3cd}
+.mileList{padding:4px 5px 0}
+.mileRow{display:flex;align-items:center;position:relative;gap:4px}
+.mileRow::before{position:absolute;z-index:1;top:0;bottom:0;left:15px;width:2px;background:var(--spine);content:"";pointer-events:none}
+.mileRow:first-child::before{top:50%}.mileRow:last-child::before{bottom:50%}
+#milePlate .mileRow button{background:none;border:0;border-radius:10px;height:44px;min-height:44px;box-shadow:none;color:inherit}
+#milePlate .mileRead{display:grid;grid-template-columns:16px 47px minmax(0,1fr) auto;gap:5px;align-items:center;padding:0 7px 0 8px;flex:1;min-width:0;font-size:14px;text-align:left}
+.mileRead i{box-sizing:border-box;width:11px;height:11px;z-index:2;justify-self:center;border:2px solid var(--spine);background:#fffef6;border-radius:50%}
+.mileRow.mileHere i{background:#b74420;border-color:#fff5e0;box-shadow:0 0 0 3px #b74420}
+.mileRead small{color:#707c70;font:11px ui-monospace,monospace;letter-spacing:-.04em}
+.mileRead span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.mileRead em{font-size:10.5px;font-style:normal;color:#983d1d}
+.mileRead b{color:#336655;font-size:12px;font-weight:600;white-space:nowrap}
+#milePlate .mileRow button:hover{background:#d8eadc}
+#milePlate .mileRow.mileOn .mileRead{color:#123d31;background:#f8e6b7}
+#milePlate .mileGo{width:44px;flex:none;padding:0}
+#milePlate .mileGo svg{transform:rotate(38deg);color:#205949}
+.mileKey{font-size:12px;display:flex;justify-content:center;gap:4px;align-items:center;padding:10px 3px 13px;color:#556459}
+.mileKey svg{transform:rotate(38deg);width:15px;height:15px}
+#sgCycle .mileExit{width:100%;margin-top:8px}
+@media(min-width:761px){
+ #liveModal[data-atlas=on] .phoneBody{grid-template-rows:min-content 1fr min-content min-content}
+ #liveModal[data-atlas=on] .memoryMap{grid-row:1/5}
+ #liveModal[data-atlas=on] .phoneBody>.storyActions{grid-column:2;grid-row:3}
+ #liveModal[data-atlas=on] .nowPlace{grid-row:4}
+}
+@media(max-width:389px){
+ #milePlate .mileRead{font-size:13px;grid-template-columns:16px 38px minmax(0,1fr) auto;gap:4px;padding-right:5px}
+ .mileRead small{font-size:10px}.mileRead em{display:none}
+ .mileHead{padding:10px}.mileHead b{font-size:17px}
+}
+
+@media(min-width:761px){.storySummary [data-do=roadBack]{display:none}}
+#plateSwitch{scroll-margin-top:12px}

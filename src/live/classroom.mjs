@@ -56,7 +56,7 @@ function doorAt(x,y,u) {
 
 // Re-use exactly the 119 models at their original coordinates. Only the 104 door leaves
 // and the 208 ceiling fans in regular classrooms leave the static furnishing batches.
-function splitDynamic(meta) {
+export function splitDynamic(meta) {
   const groups = []
   for (const [name,kit] of Object.entries(meta.kits)) {
     const door = /^棕色门扇[23]$/.test(name)
@@ -153,13 +153,13 @@ function buildToggles(T,scene) {
 }
 
 // Direction points along the leaf from hinge to handle, not along its surface normal.
-function swing(f) {
+export function swing(f) {
   const side = f.id.endsWith(':front')?1:-1
   return {f, side, hx:f.x+side*.597, hy:f.y+.053, tx:0, ty:1,
           position:0, target:0, angle:PI/2}
 }
 
-function panelDistance2(d,x,y) {
+export function panelDistance2(d,x,y) {
   const a=x-d.hx, b=y-d.hy
   const h=Math.min(1.194, Math.max(0,a*d.tx+b*d.ty))
   return (a-h*d.tx)**2+(b-h*d.ty)**2

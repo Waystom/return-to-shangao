@@ -1,44 +1,27 @@
+import {packCorners} from './compress-corners.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import zlib from 'node:zlib'
 import {openWorld} from '../src/blocks.mjs'
 import {unpackWorld} from '../src/world-codec.mjs'
-const file='docs/assets/world.bin',out='docs/assets/world121.bin'
+const file='docs/assets/world.bin',out='docs/assets/world124.bin',previous='docs/assets/world121.bin'
 // Git tracks one lossless representation. Rebuild the uncompressed layout used
 // by route checks from that representation on a clean checkout. Never replace
 // an artist's local export. The stored signature binds the baked contacts.
-if(!fs.existsSync(file)&&fs.existsSync(out)){
- const source=fs.readFileSync(out)
+if(!fs.existsSync(file)&&(fs.existsSync(out)||fs.existsSync(previous))){
+ const source=fs.readFileSync(fs.existsSync(out)?out:previous)
  const {bytes,signature}=await unpackWorld(source)
  const restored=zlib.gzipSync(new Uint8Array(bytes),{level:6})
  assert.ok(restored.subarray(-8).equals(signature),'Bad original world signature')
  fs.writeFileSync(file,restored,{flag:'wx'})
- console.log('Reconstructed local world.bin from the tested world121.bin')
+ console.log('Reconstructed local world.bin from the tested model')
 }
 const raw=fs.readFileSync(file),plain=zlib.gunzipSync(raw)
 const off=(plain.readUInt32LE()+7)&~3
 assert.ok(off>=4&&off<plain.length&&(plain.length-off)%40===0)
 const data=new Int32Array(plain.buffer,plain.byteOffset+off,(plain.length-off)/4)
-const dst=Buffer.allocUnsafe(12+off+5*data.length)
-dst.write('SGD1')
-raw.copy(dst,4,raw.length-8)
-plain.copy(dst,12,0,off)
-export const boundaries=[]
-let j=12+off
-for(let c=0;c<10;c++){
-  boundaries.push(j)
-  let last=0
-  for(let i=c;i<data.length;i+=10){
-    const v=data[i], delta=(v-last)|0
-    last=v
-    let u=((delta<<1)^(delta>>31))>>>0
-    while(u>127){dst[j++]=128|(u&127);u>>>=7}
-    dst[j++]=u
-  }
-}
-boundaries.push(j)
-const compressed=zlib.gzipSync(dst.subarray(0,j),{level:6})
-console.log({triangles:data.length/10,original:raw.length,compressed:compressed.length,originalPayload:plain.length,newPayload:j,percentReduction:(100*(1-compressed.length/raw.length)).toFixed(2)})
+export const {compressed,boundaries,emitted,size}=packCorners(plain,raw.subarray(-8))
+console.log({triangles:data.length/10,emitted,original:raw.length,compressed:compressed.length,originalPayload:plain.length,newPayload:size,percentReduction:(100*(1-compressed.length/raw.length)).toFixed(2)})
 const {bytes,signature}=await unpackWorld(compressed)
 assert.ok(Buffer.from(bytes).equals(plain),'Geometry must match before shipping')
 assert.ok(Buffer.from(signature).equals(raw.subarray(-8)),'Contact signature must match')

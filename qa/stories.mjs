@@ -27,7 +27,7 @@ async function write(p,pub){
   await p.shot('storyWeather')
   await p.selectOption('#postStory select','public')
  }
- await p.click('#postStory button')
+ await p.click('#postStory button[type=submit]')
  await page(p,'read')
 }
 function seed(path){

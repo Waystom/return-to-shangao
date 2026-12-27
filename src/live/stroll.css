@@ -1,0 +1,72 @@
+#strollBook{--pine:#123f37;--paper:#f9f7ed;--soft:#e9efe4;--line:1px solid #134e3521;--serif:"STSong","Noto Serif CJK SC",serif;color:var(--pine);padding:0;background:var(--paper);border:none;border-radius:22px;box-shadow:0 24px 110px #061c1b56;width:min(490px,calc(100vw - 22px));margin:auto;max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+#strollBook::backdrop{background:#082c2c8c;backdrop-filter:blur(8px)}
+#strollBook header{position:relative;display:flex;justify-content:space-between;align-items:center;padding:24px 25px;color:#fff9e7;background:linear-gradient(90deg,#062a24eb,#112a2a42),url(assets/break/river.webp) center 58%/cover;border-bottom:4px solid #d9b87a}
+#strollBook header small{font-weight:500;font-size:12px;color:#f5e2b7;letter-spacing:1px}
+#strollBook h2,#strollBook h3{margin:0;font-family:var(--serif);letter-spacing:.6px;line-height:1.45}
+#strollBook h2{font-size:27px;margin-top:6px}
+#strollBook h3{font-size:20px;overflow-wrap:anywhere}
+#strollBook section{padding:22px 25px 25px;display:grid;gap:14px;grid-template-columns:100%}
+#strollBook section p{color:#536a5e;line-height:1.68;font-size:14px;margin:0}
+#strollBook button{display:inline-flex;justify-content:center;align-items:center;padding:10px 15px;min-height:45px;border-radius:27px;gap:7px;cursor:pointer;background:#e3ebdb;color:var(--pine);border:1px solid transparent;line-height:1.25;font-size:14px;font-weight:600}
+#strollBook button:hover:not(.back){border-color:#9c7844}
+#strollBook button svg{width:17px;height:17px;flex-shrink:0}
+#strollBook .back{color:inherit;background:#062a2699;border:1px solid #fff9;width:44px;height:44px;padding:10px}
+#strollBook .back span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#strollBook button.main,#strollBook [data-do=sendCall]{background:var(--pine);color:#fff8e3}
+#strollBook button.pale{background:transparent;border:var(--line)}
+#strollBook .walkPass{display:grid;grid-template-columns:1fr auto;gap:12px 8px;border:var(--line);border-radius:16px;background:#fffdf7;padding:16px}
+#strollBook .walkPass input,#strollBook .walkPass>div{grid-column:1/-1}
+#strollBook .walkPass input{box-sizing:border-box;min-width:0;width:100%;background:#f2f1e8;color:var(--pine);border:var(--line);padding:10px 12px;border-radius:9px;font:inherit}
+#strollTime,#strollPlace,#strollBook .lookAgain small{font-size:13px;color:#667365}
+#strollBook .walkPass>div,#strollBook .walkDuo,#strollBook .pairFoot{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#strollBook .walkMate{display:flex;gap:15px;align-items:center}
+#strollBook .walkMate i,#ui #strollDock i{display:grid;place-items:center;color:#104034;background:#ffdf94;width:45px;aspect-ratio:1;flex-shrink:0;border-radius:50%}
+#strollBook .walkMate svg,#ui #strollDock i svg{width:25px;height:25px;fill:currentColor}
+#strollBook .lookAgain{display:grid;background:#f8edca;text-align:center;gap:9px;border-radius:17px;padding:11px}
+#strollBook .walkNotes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#strollBook .walkNotes button{font-size:13px;font-weight:500;padding:8px 4px;background:#fffdf8;border:var(--line);border-radius:13px}
+#strollBook .pairFoot{border-top:var(--line);padding-top:16px;margin-top:4px}
+#strollBook .directCall>div{display:flex;align-items:center;gap:9px}
+#strollBook .directCall select{padding:9px 6px 9px 12px;flex:1;min-width:0;border:var(--line);border-radius:12px;color:var(--pine);font:inherit;height:44px;background:#fffef9}
+#strollBook #strollNote{font-size:14px;line-height:1.55;color:#963e22;overflow-wrap:anywhere}
+#strollNote:empty{display:none}
+#ui #strollDock{position:absolute;left:var(--left);top:calc(var(--top) + 72px);background:#123831ed;color:var(--paper,#fff8e3);padding:5px 13px 5px 6px;min-height:42px;display:flex;justify-content:flex-start;align-items:center;gap:8px;border:1px solid #fff4;border-radius:28px;font-size:13px;pointer-events:auto;max-width:min(40vw,290px);box-shadow:0 6px 18px #061d2121}
+#ui #strollDock small{color:#ffe0a8;flex-shrink:0;font-weight:400;font-size:12px;white-space:nowrap}
+#ui #strollDock b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ui #strollDock i{width:30px}
+#ui #strollDock i svg{width:17px;height:17px}
+#ui #strollDock.hasGift{background:#79401dea}
+#ui:has(#strollDock:not([hidden])) .presence,#ui.quietUI #strollDock,#ui:has(#sheet:not([hidden])) #strollDock{display:none!important}
+@media(max-width:720px),(max-height:540px){
+ #ui #strollDock{top:calc(var(--top) + 53px);padding:4px 10px 4px 5px;max-width:45vw;min-height:39px;gap:6px}
+ #ui #strollDock i{width:26px}
+ #ui #strollDock small{font-size:11px}
+ #ui #strollDock b{font-size:12px}
+}
+@media(max-width:430px),(max-height:530px){
+ #strollBook header{padding:16px 18px}
+ #strollBook section{padding:15px 17px;gap:12px}
+ #strollBook h2{font-size:23px}
+ #strollBook h3{font-size:18px}
+ #strollBook .walkPass{padding:12px;gap:8px}
+ #strollBook button{padding:9px 8px;font-size:13px;gap:5px}
+ #strollBook .walkNotes{grid-template-columns:1fr 1fr}
+ #strollBook .walkNotes button{min-height:40px}
+ #strollBook section p{font-size:13px}
+ #strollTime{font-size:12px}
+}
+@media(max-height:388px){
+ #strollBook header{padding:10px 16px}
+ #strollBook header small{display:none}
+ #strollBook header h2{margin:0;font-size:19px}
+}
+
+#ui:has(#exteriorStops:not([hidden])) #strollDock{left:auto;right:var(--right);max-width:min(37vw,245px)}
+@media(max-width:540px){
+ #ui:has(#exteriorStops:not([hidden])) #strollDock{top:calc(var(--top) + 51px);max-width:43vw}
+ #ui:has(#exteriorStops:not([hidden])):has(#strollDock:not([hidden])):not(.quietUI) #location{max-width:calc(54vw - 13px)}
+}
+
+#ui:not(:has(#exteriorStops:not([hidden]))) #strollDock{top:max(var(--dock-under,0px),calc(var(--top) + 72px))}
+
+@media(max-width:720px),(max-height:540px){#ui:not(:has(#exteriorStops:not([hidden]))) #strollDock{top:max(var(--dock-under,0px),calc(var(--top) + 53px))}}

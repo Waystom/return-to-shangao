@@ -1,0 +1,117 @@
+#sgCycle{--leaf:#e4e9dc;--dark:#163e37;--accent:#9d421e}
+#sgCycle .huntHero{background:linear-gradient(95deg,#102d2cdc,#17373525 80%),var(--shot) 51% 38%/cover}
+#sgCycle .huntHero :is(small,h2){text-shadow:0 2px 12px #012d32}
+#sgCycle .cycleFrom{display:flex;gap:12px}
+#sgCycle .cycleFrom label{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--muted)}
+#sgCycle .cycleFrom label:first-child{flex:2}
+#rideDirection,#rideStart{height:42px;-webkit-appearance:none;appearance:none;border-radius:11px;border:1px solid #31413733;padding:0 25px 0 12px;max-width:100%;min-width:0;color:var(--dark);background:
+ linear-gradient(45deg,transparent 50%,currentColor 50%) right 16px top 18px/5px 5px no-repeat,
+ linear-gradient(135deg,currentColor 50%,transparent 50%) right 11px top 18px/5px 5px no-repeat,#fffef8;
+ font:inherit;font-size:15px;font-weight:600;text-overflow:ellipsis}
+#rideDirection:disabled{opacity:.8;background:#123f380b}
+#rideURL{display:block;box-sizing:border-box;width:100%;font:14px/1.46 monospace;resize:none;user-select:text;overflow-wrap:anywhere;color:var(--ink);border:1px solid #25433b40;border-radius:10px;background:#fffef7;padding:8px 12px;min-height:60px}
+#sgCycle .huntHero .huntClose{background:#112c2cb8}
+body[data-cycle] :is(#ui,#liveToast,#tell,#note,#routeEndHint){display:none!important}
+#cycleHUD{--ink:#112f30;--dark:#0e3031ec;--paper:#fffbeb;--gold:#ffda8c;--edge:20px;--base:94px;position:fixed;inset:0;z-index:26;font-variant-numeric:tabular-nums;user-select:none;touch-action:none;color:var(--paper);line-height:1.32;overflow:hidden}
+#cycleDrag{position:absolute;inset:0;cursor:grab;touch-action:none}
+#cycleDrag:active{cursor:grabbing}
+#cycleHUD[hidden],#cycleHUD [hidden]{display:none!important}
+#cycleHUD button{transition:color .15s,background .15s;border:0;letter-spacing:0;padding:0;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font:inherit;white-space:nowrap;color:inherit;background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#cycleHUD button:disabled{opacity:.54;cursor:default}
+#cycleHUD button:focus-visible{outline:2px solid #ffdf93;outline-offset:-3px}
+#cycleHUD :is(#cycleStatus,#cycleBar,#cycleFlash,#cycleSeat),#cycleHUD #cycleTools button{border:1px solid #d9f7e43d;box-shadow:0 4px 16px #17353925;background:var(--dark);border-radius:19px}
+#cycleStatus{position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:max(var(--edge),env(safe-area-inset-left));padding:13px 18px 11px;width:298px;pointer-events:none;text-shadow:none}
+#cycleNext,#cycleTotal{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#cycleNext strong{font-size:16px;letter-spacing:.01em}
+#cycleNext span{color:var(--gold);flex-shrink:0}
+#cycleTotal{font-size:11px;letter-spacing:.05em;color:#d4e7d9}
+#cycleTotal b{font-weight:400}
+#cycleTrack{position:relative;height:3px;background:#edf1db43;margin:13px 4px}
+#cycleTrack i{display:block;position:absolute;top:0;bottom:0;left:0;width:var(--p);background:var(--gold)}
+#cycleTrack[data-reverse=yes] i{left:var(--p);width:calc(100% - var(--p))}
+#cycleTrack b,#cycleTrack span{position:absolute;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;background:#ffffffbd;border-radius:50%}
+#cycleTrack span{left:var(--p);width:13px;height:13px;background:var(--gold);border:2px solid var(--ink);box-shadow:0 0 0 1px var(--gold)}
+#cycleTools{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:max(var(--edge),env(safe-area-inset-top));display:flex;gap:8px;align-items:center;font-size:14px}
+#cycleHUD #cycleTools button{min-height:44px;padding:0 16px;border-radius:25px;font-weight:600}
+#cycleHUD #cycleTools .cycleIcon{width:44px;padding:0}
+#cycleHUD :is(button:hover:not(:disabled),button:active){color:var(--gold)}
+#cycleHUD svg{height:19px;width:19px}
+#cycleHUD [data-cycle=audio][aria-pressed=true]{color:var(--gold)}
+#cycleHUD #cycleFlash,#cycleHUD #cycleSeat{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - var(--edge)*2);width:max-content;padding:9px 17px;pointer-events:none;font-size:14px;text-align:center;overflow-wrap:anywhere}
+#cycleHUD #cycleFlash{top:18%;color:var(--ink);font-weight:600;background:var(--gold)}
+#cycleHUD #cycleSeat{bottom:calc(var(--base) + 16px + max(var(--edge),env(safe-area-inset-bottom)));background:#0f3334c9}
+#cycleHUD #cycleBar{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2 * var(--edge));padding:9px 12px;display:flex;gap:10px;align-items:center;border-radius:22px;font-size:15px}
+#cycleBar #cycleSpeed{margin:0 9px;color:var(--gold);font-size:11px;width:52px;line-height:1;display:flex;flex-direction:column;gap:4px;align-items:center}
+#cycleSpeed strong{font-size:26px;letter-spacing:-.04em}
+#cycleBar button{background:#ecfde90e;border-radius:14px;height:56px;min-width:64px;font-size:14px;flex-direction:column;font-weight:600}
+#cycleBar [data-cycle=ring].ringing{color:var(--gold);background:#ffdd8624}
+#cycleBar :is([data-cycle=ring],[data-cycle=turn]){font-size:11px}
+#cycleBar #cycleGears{display:flex;gap:5px}
+#cycleBar #cycleGears button{min-width:74px;gap:3px;font-size:15px}
+#cycleBar #cycleGears button[aria-pressed=true]{background:var(--gold);color:var(--ink);opacity:1}
+#cycleBar #cycleGears [data-cycle=stop][aria-pressed=false]{background:#913f28;color:#fff8e9}
+#cycleBar kbd{font:500 11px sans-serif;color:inherit;background:none;border:0;padding:0;box-shadow:none;opacity:.88}
+#cycleCredit{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));right:9px}
+#cycleCredit a{position:static;display:block;background:#0c222ca6;color:#f4fff4;letter-spacing:0;font:10px/1.5 sans-serif;padding:2px 6px;text-decoration:none;border-radius:4px}
+@media(pointer:coarse){
+ #cycleBar kbd{display:none}
+}
+@media(max-width:1110px){
+ #cycleHUD{--edge:14px}
+ #cycleCredit{bottom:max(2px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);white-space:nowrap}
+ #cycleHUD #cycleBar,#cycleHUD #cycleSeat{margin-bottom:11px}
+}
+@media(max-width:707px),(max-height:490px){
+ #cycleHUD{--edge:10px;--base:54px}
+ #cycleStatus{width:230px;padding:10px 14px 9px}
+ #cycleNext,#cycleHUD #cycleSeat,#cycleHUD #cycleFlash{font-size:12px}
+ #cycleNext strong{font-size:13px}
+ #cycleTrack{margin:10px 2px}
+ #cycleHUD #cycleTools button{min-height:39px;padding:0 12px;font-size:13px}
+ #cycleHUD #cycleTools .cycleIcon{width:39px}
+ #cycleTools{gap:5px}
+ #cycleHUD #cycleBar{gap:6px;padding:6px;max-width:calc(100% - 14px);border-radius:17px;margin-bottom:14px}
+ #cycleBar button,#cycleBar #cycleGears button{min-width:52px;height:45px;font-size:14px;border-radius:11px}
+ #cycleBar #cycleGears{gap:4px}
+ #cycleHUD #cycleFlash{top:31%;padding:7px 13px}
+ #cycleHUD #cycleSeat{padding:6px 12px}
+ #cycleBar kbd{display:none}
+ #cycleBar #cycleSpeed{font-size:10px;width:42px;margin:0 3px}
+ #cycleSpeed strong{font-size:22px}
+}
+@media(max-width:546px){
+ #cycleHUD #cycleTools{flex-direction:column;align-items:flex-end;gap:8px}
+ #cycleHUD #cycleTools [data-cycle=park]{order:-1}
+ #cycleHUD #cycleBar{gap:3px;justify-content:space-between}
+ #cycleHUD #cycleBar button{min-width:clamp(37px,11.8vw,52px);font-size:13px}
+ #cycleHUD #cycleBar button span{display:none}
+ #cycleBar #cycleGears{gap:3px}
+ #cycleHUD #cycleBar [data-cycle=ring],#cycleHUD #cycleBar [data-cycle=turn]{min-width:clamp(34px,10vw,46px)}
+ #cycleHUD #cycleBar #cycleSpeed{margin:0;width:37px}
+ #cycleSpeed strong{font-size:20px}
+ #cycleTools [data-cycle=invite] svg{display:none}
+ #cycleHUD #cycleFlash{max-width:calc(100% - 166px);top:25%}
+ #sgCycle .cycleFrom{gap:8px}
+ #sgCycle .cycleFrom label:first-child{flex:1.85}
+ #rideDirection,#rideStart{font-size:13px;padding-left:9px}
+}
+@media(max-height:405px){
+ #cycleHUD{--edge:7px;--base:51px}
+ #cycleNext strong{font-size:12px}
+ #cycleStatus{padding:8px 12px;width:207px}
+ #cycleTotal{display:none}
+ #cycleHUD #cycleBar{padding:4px 7px}
+ #cycleHUD #cycleBar button{height:38px}
+ #cycleHUD #cycleSeat{left:max(8px,env(safe-area-inset-left));top:64px;bottom:auto;transform:none;margin:0;max-width:246px;padding:6px 9px;font-size:11px}
+ #cycleHUD #cycleFlash{top:auto;bottom:75px}
+ #cycleHUD #cycleTools{flex-direction:row;align-items:center;gap:4px}
+ #cycleHUD #cycleTools button{padding:0 10px}
+ #cycleHUD #cycleTools [data-cycle=park]{order:0}
+}
+@media(max-width:457px) and (max-height:405px){
+ #cycleHUD #cycleTools{gap:2px;max-width:106px;justify-content:flex-end;flex-wrap:wrap}
+ #cycleHUD #cycleTools button{padding:0 6px;min-height:34px}
+ #cycleHUD #cycleTools .cycleIcon{width:34px}
+ #cycleStatus{width:198px}
+ #cycleHUD #cycleSeat{max-width:190px}
+}

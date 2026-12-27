@@ -1,8 +1,18 @@
+import {GuestPasses} from './guest-pass.mjs'
+import {Strolls} from './stroll.mjs'
+import {Football} from './football.mjs'
+import {pickupBoard} from './pickup-games.mjs'
+import {Rides} from './rides.mjs'
+import {away} from './breaks.mjs'
 import { randomUUID } from 'node:crypto'
-import {validMoment} from '../shared/moment.mjs'
+import {asLens,validMoment} from '../shared/moment.mjs'
+import {PostOffice} from './mail.mjs'
 import {Echoes} from './echoes.mjs'
 import {poseVersion,poseRecord,poseBatch} from '../shared/pose-stream.mjs'
 import {Rendezvous} from './rendezvous.mjs'
+import {Gestures} from './gestures.mjs'
+import {ShuttleGames} from './shuttle.mjs'
+import {Hunts} from './hunt.mjs'
 import {Snapshots} from './snapshot.mjs'
 import {Graduation} from './graduation.mjs'
 import {Blackboard} from './blackboard.mjs'
@@ -14,7 +24,7 @@ import { limiter } from './http.mjs'
 const prices = {water:2,tea:4,bread:5,book:6}
 function publicProfile(p) {
   const {id,name,pose,look,held,guest}=p
-  return {id,name,pose,look,held,guest}
+  return {id,name,pose,look,held,guest,...(p.cycle?{cycling:p.cycle.lane+1}:{}),...(away(p)?{away:true}:{})}
 }
 function mutualMute(a,b) {return a.blocked.has(b.id)||b.blocked.has(a.id)}
 function checkItem(item) {
@@ -48,6 +58,7 @@ export class Campus {
     this.db=db
     this.weather=weather
     this.people=new Map()
+    this.passes=new GuestPasses()
     this.drops=new Map(db.drops().map(d=>[d.id,d]))
     this.states=new Map(db.switches().filter(id=>byId.has(id)&&byId.get(id).kind!=='seat').map(id=>[id,true]))
     this.changed=new Set()
@@ -55,15 +66,22 @@ export class Campus {
     this.pending=false
     this.lastAdmin=db.q('SELECT max(id) AS n FROM admin_actions').get().n||0
     this.throttle={
-      snap:limiter(10,5000), call:limiter(16,5000), photo:limiter(15,5000), thread:limiter(40,5000), chalk:limiter(30,1500), chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
-      friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
+      stroll:limiter(24,5000), pitch:limiter(40,5000), snap:limiter(10,5000), call:limiter(16,5000), photo:limiter(15,5000), thread:limiter(40,5000), chalk:limiter(30,1500), chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
+      mail:limiter(26,5000), gesture:limiter(12,5000), friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
     }
     this.hoops=new Hoops(this)
     this.board=new Blackboard(this)
     this.photo=new Graduation()
     this.snap=new Snapshots()
+    this.pitch=new Football(this)
+    this.strolls=new Strolls(this)
+    this.rides=new Rides(this)
+    this.hunts=new Hunts(this)
+    this.shuttles=new ShuttleGames(this)
+    this.gestures=new Gestures(this)
     this.calls=new Rendezvous(this)
     this.echoes=new Echoes(this)
+    this.post=new PostOffice(this)
   }
   // Only sanitized public data goes to other students. No access tokens, inventory
   // or private posts in this path.
@@ -71,12 +89,12 @@ export class Campus {
     const raw=JSON.stringify(message)
     for (const person of this.people.values()) if (filter(person)) person.channel.raw(raw)
   }
-  enter(student,channel,storyIndex=false,format=0){
+  enter(student,channel,storyIndex=false,format=0,mail=false,continuity=false){
     const {token,...p}=student
-    if(p.guest&&p.name&&[...this.people.values()].some(peer=>peer.name===p.name)){
+    if(p.guest&&p.name&&[...this.people.values()].some(peer=>peer.id!==p.id&&peer.name===p.name)){
       const base=p.name
       let i=2
-      do{p.name=base+'·'+i++}while([...this.people.values()].some(peer=>peer.name===p.name))
+      do{p.name=base+'·'+i++}while([...this.people.values()].some(peer=>peer.id!==p.id&&peer.name===p.name))
     }
     const previous=this.people.get(p.id)
     if (previous) {
@@ -84,9 +102,10 @@ export class Campus {
       this.end(previous,'同一学生已在其他窗口登录')
     }
     p.safe=safePose(p.pose)
-    p.blocked=new Map(p.guest?[]:this.db.blockList(p.id).map(b=>[b.id,b.name]))
+    p.blocked=p.guest?new Map(p.blocked):new Map(this.db.blockList(p.id).map(b=>[b.id,b.name]))
     p.channel=channel
     p.storyIndex=storyIndex===true
+    p.mailReady=mail&&!p.guest
     const slots=new Set([...this.people.values()].map(q=>q.slot))
     p.slot=0
     while(slots.has(p.slot))p.slot++
@@ -107,7 +126,9 @@ export class Campus {
     try {
       p.channel.send({
         t:'welcome',id:p.id,guest:p.guest,token,players:[...this.people.values()].map(publicProfile),
+        ...(continuity?{probe:1,pass:this.passes.issue(p)}:{}),
         ...(p.compact?{poseStream:{version:poseVersion,slots:[...this.people.values()].map(q=>[q.slot,q.id])}}:{}),
+        ...(p.mailReady?{mailbox:this.post.index(p)}:{}),
         stories:this.db.stories(p.id,'',p.storyIndex),weather:this.weather.snapshot(),account:this.statement(p),
         fixtures:Object.fromEntries(this.states),drops:[...this.drops.values()],hoops:this.hoops.snapshot()
       })
@@ -119,9 +140,22 @@ export class Campus {
     this.broadcast({t:'player',player:publicProfile(p),slot:p.slot},r=>r!==p)
     return p
   }
+  rest(p,away){
+    if(away){
+      this.gestures.leave(p)
+      this.photo.leave(p);this.snap.leave(p);this.board.leave(p);this.calls.leave(p)
+    }
+    this.broadcast({t:'player',player:publicProfile(p)})
+  }
   leave(p) {
     if(!p || this.people.get(p.id)!==p) return
     this.people.delete(p.id)
+    this.strolls.leave(p)
+    this.pitch.leave(p,true)
+    this.rides.disconnect(p)
+    this.hunts.leave(p)
+    this.shuttles.leave(p)
+    this.gestures.leave(p)
     this.hoops.leave(p)
     this.board.leave(p)
     this.photo.leave(p)
@@ -132,8 +166,10 @@ export class Campus {
     this.release(p)
     this.broadcast({t:'leave',id:p.id})
     this.db.savePoint(p)
+    this.passes.drop(p)
   }
   end(p,message) {
+    this.passes.forget(p)
     p.channel.send({t:'bye',message})
     p.channel.close()
     this.leave(p)
@@ -152,6 +188,12 @@ export class Campus {
     return true
   }
   tick(){
+    this.pitch.tick()
+    if(this.frame%4===0)this.strolls.tick()
+    this.rides.tick()
+    this.hunts.tick()
+    this.shuttles.tick()
+    this.gestures.tick()
     this.hoops.tick()
     this.board.tick()
     this.photo.tick()
@@ -203,6 +245,7 @@ export class Campus {
     }
   }
   maintain() {
+    this.passes.expire()
     const now=Date.now(),day=chinaDay(now)
     const actions=this.db.q('SELECT id,event,target FROM admin_actions WHERE id>? ORDER BY id').all(this.lastAdmin)
     for (const {id,event,target} of actions){
@@ -215,7 +258,10 @@ export class Campus {
         this.broadcast({t:'delete',id:target})
       }
       if(event==='unreply')this.echoes.update(target)
-      if(event==='ban'||event==='unban')this.echoes.update()
+      if(event==='ban'||event==='unban'){
+        this.echoes.update()
+        if(event==='ban')for(const peer of this.people.values())this.post.sync(peer)
+      }
       this.lastAdmin=id
     }
     for(const p of this.people.values()){
@@ -315,10 +361,13 @@ export class Campus {
       }
       this.account(p)
       this.account(other)
+      if(on&&!p.guest&&!id.startsWith('g-')){this.post.sync(p);this.post.sync(other)}
+      if(on){this.rides.privacy(p,id);this.hunts.privacy(p,id);this.shuttles.privacy(p,id);this.gestures.privacy(p,id)}
       this.board.privacy(p,other)
       this.photo.privacy(p,other)
       this.snap.privacy(p,other)
       this.calls.tick()
+      this.strolls.tick()
       this.echoes.privacy(p,other)
       if(!on && !id.startsWith('g-')){
         for(const story of this.db.stories(p.id,id,p.storyIndex)) p.channel.send({t:'story',story})
@@ -326,6 +375,7 @@ export class Campus {
     } else {
       requireThat(!p.guest && !target?.guest,'请双方注册后再添加好友')
       this.db.friend(p.id,id,m.op)
+      if(m.op==='remove'){this.post.sync(p);this.post.sync(other)}
       this.account(p)
       this.account(other)
     }
@@ -349,20 +399,28 @@ export class Campus {
     requireThat(!p.guest,'注册后即可在校园留下故事')
     if(m.t==='delete'){
       const id=identifier(m.id)
+      const peer=this.post.recipient(p,id)
       const visibility=this.db.deleteStory(p.id,id)
+      if(peer){this.post.sync(p);this.post.sync(this.people.get(peer))}
       this.echoes.forget(id)
       this.broadcast({t:'delete',id},r=>r===p || (visibility==='public'&&!r.blocked.has(p.id)))
       return
     }
     const {visibility}=m
     requireThat(visibility==='public'||visibility==='private','请选择可见范围')
+    const story=this.makeStory(p,m,visibility)
+    this.db.addStory(story)
+    this.broadcast({t:'story',story},r=>r===p || (visibility==='public'&&!r.blocked.has(p.id)))
+  }
+  makeStory(p,m,visibility){
     const story={id:randomUUID(),owner:p.id,name:p.name,title:text(m.title,40,'标题'),
       text:text(m.text,1500,'故事',true),at:Date.now(),visibility,pose:safePose(p.pose)}
     if(m.moment!==undefined)requireThat(validMoment(m.moment),'请选择故事里的时光和天气')
     const time=m.moment?.time??-1,sky=m.moment?.sky??'live'
-    if(p.seat||time>=0||sky!=='live')story.pose.moment={time,sky,seated:!!p.seat}
-    this.db.addStory(story)
-    this.broadcast({t:'story',story},r=>r===p || (visibility==='public'&&!r.blocked.has(p.id)))
+    const lens=asLens(m.moment?.lens)
+    if(m.moment?.lens!==undefined)requireThat(lens,'请重新选择取景范围')
+    if(p.seat||time>=0||sky!=='live'||lens)story.pose.moment={time,sky,seated:!!p.seat,...(lens?{lens}:{})}
+    return story
   }
   inventory(p,m) {
     const {item,t}=m
@@ -382,7 +440,7 @@ export class Campus {
     } else if(t==='give'){
       requireThat(!p.guest,'注册后才能赠送物品')
       to=this.people.get(identifier(m.id))
-      requireThat(to && to!==p && !mutualMute(p,to) && near(p.pose,to.pose,5),'请靠近要赠送的同学')
+      requireThat(to && !away(to) && to!==p && !mutualMute(p,to) && near(p.pose,to.pose,5),'请靠近要赠送的同学')
       changes.set(p,change(p,item,-1))
       changes.set(to,change(to,item,1))
     } else if(t==='drop'){
@@ -420,7 +478,22 @@ export class Campus {
   }
   handle(p,m) {
     requireThat(this.people.get(p.id)===p,'登录失效')
-    if(m.t==='move') return this.move(p,m)
+    if(m.t==='call'||m.op==='visit'&&['bird','hunt','ride'].includes(m.t)){
+      requireThat(this.throttle.call(p.id),'邀约操作太快了，稍后再试')
+      return m.t==='call'?this.calls.handle(p,m):this.calls.visit(p,m)
+    }
+    if(m.t==='ride')return this.rides.handle(p,m)
+    if(p.cycle){
+      if(['move','snap','chalk','photo'].includes(m.t))return
+      requireThat(['chat','logout','block','report'].includes(m.t),'请先下车再继续')
+    }
+    if(m.t==='bird')return this.shuttles.handle(p,m)
+    if(m.t==='hunt')return this.hunts.handle(p,m)
+    if(m.t==='move')return away(p)?undefined:this.move(p,m)
+    if(away(p)&&!['logout','block','report'].includes(m.t)&&!(m.t==='gesture'&&m.op==='quiet')){
+      if((m.t==='snap'&&m.op==='out')||m.t==='chalk'&&m.op==='unwatch'||m.t==='photo'&&m.op==='leave')return
+      requireThat(false,'请先结束课间活动')
+    }
     if(m.t==='snap'&&m.op==='out')return this.snap.leave(p)
     const check=Object.hasOwn(this.throttle,m.t)?this.throttle[m.t]:this.throttle.other
     if(m.t!=='logout') requireThat(check(p.id),'操作过于频繁，请稍后再试')
@@ -429,7 +502,12 @@ export class Campus {
         if (!p.guest)this.db.q('DELETE FROM sessions WHERE uid=?').run(p.id)
         this.end(p,'已退出登录')
         return
+      case 'stroll':return this.strolls.handle(p,m)
+      case 'pitch':return this.pitch.handle(p,m)
+      case 'play':return p.channel.send({t:'play',online:this.people.size,games:pickupBoard(this,p)})
+      case 'gesture':return this.gestures.event(p,m)
       case 'look': {
+        this.gestures.leave(p)
         const look=appearance(m.look)
         if(!p.guest) this.db.q('UPDATE students SET look=? WHERE id=?').run(JSON.stringify(look),p.id)
         p.look=look
@@ -438,9 +516,10 @@ export class Campus {
       }
       case 'chat': {
         const message={t:'chat',id:p.id,name:p.name,text:text(m.text,180,'消息'),at:Date.now()}
-        this.broadcast(message,r=>near(p.pose,r.pose,32)&&!mutualMute(p,r))
+        this.broadcast(message,r=>!away(r)&&near(p.pose,r.pose,32)&&!mutualMute(p,r))
         return
       }
+      case 'mail':return this.post.handle(p,m)
       case 'read': return this.read(p,m)
       case 'thread': return this.echoes.handle(p,m)
       case 'story': case 'delete': return this.story(p,m)
@@ -449,7 +528,6 @@ export class Campus {
       case 'chalk': return this.board.handle(p,m)
       case 'snap': return this.snap.handle(p,m)
       case 'photo': return this.photo.handle(p,m)
-      case 'call': return this.calls.handle(p,m)
       case 'favorite': {
         requireThat(!p.guest,'请先注册再保存常用座位')
         const id=m.id===''?'':identifier(m.id)

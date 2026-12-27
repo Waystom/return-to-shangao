@@ -44,6 +44,7 @@ export function memories(api,s,ui,motion,life){
   return '<div class="storyActions">'+act('starStory',book.starTitle(a.id),'quiet',a.id,'id="starStory"')+
     (pub?act('storyShare',icon('share')+' 分享故事','soft',a.id):'')+
     (s.id===a.owner?act('delete','删除故事','quiet',a.id):act('storyPeer','查看作者','quiet',a.owner))+'</div>'+
+    (pub?ui.pages.available(a.id):'')+
     (pub?'<section id="storyEchoes"><div class="row"><h3>我也记得</h3><small id="echoCount"></small></div><div id="echoList" aria-live="polite"></div><div id="echoSend"></div></section>':'')
  }
  function paint(){
@@ -143,7 +144,9 @@ export function memories(api,s,ui,motion,life){
   return '<div class="invitePlate"><small>重返善高　·　校园故事</small><strong>'+esc(a.title)+'</strong><span>'+esc(placeLabel(a))+'</span></div>'+
    fine('同学打开链接就可以读，进校后还能去你写下这段故事的位置。')+
    '<label>公开故事链接<input readonly id="storyURL" value="'+esc(shareURL(id))+'"></label>'+
-   act('storyCopy','复制故事链接','major',id)+act('postcard',icon('qr')+' 扫码与邀请卡','soft wide')+(navigator.share?act('sendStory','分享给同学','soft wide',id):'')
+   act('storyCopy','复制故事链接','major',id)+
+   (a.owner===s.id?act('storyPrint',icon('camera')+' 做一张现场明信片','soft wide',id):'')+
+   act('postcard',icon('qr')+' 扫码与邀请卡','soft wide')+(navigator.share?act('sendStory','分享给同学','soft wide',id):'')
  }
  async function copy(id){
   const a=find(id)
@@ -187,5 +190,5 @@ export function memories(api,s,ui,motion,life){
   return false
  }
  return {change,tail,share,offer,mount,event,action,back,send,link:storyLink,
-  journal:book.html,render:book.render,person:id=>authorCard?.owner===id?authorCard:null}
+  atSpot:book.spot,roadStories:book.roadStories,journal:book.html,render:book.render,person:id=>authorCard?.owner===id?authorCard:null}
 }

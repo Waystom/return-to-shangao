@@ -1,0 +1,146 @@
+/* The map, break list and expandable tools share one toolbar. Keep the
+   game locks, photo modes and the street attribution outside this layer. */
+#ui{--space:22px;--top:max(var(--space),env(safe-area-inset-top));--right:max(var(--space),env(safe-area-inset-right));--left:max(var(--space),env(safe-area-inset-left));--pane:rgba(10,38,39,.86);--inkBar:#fff8e6;--lineBar:#f8ffc52d}
+#ui:not(:has(#exteriorStops:not([hidden]))) #walkingBar,
+#ui #walkingBar{position:absolute;inset:auto;right:var(--right);top:var(--top);display:flex;gap:2px;max-width:none;transform:none;overflow:visible;padding:4px;margin:0;border-radius:17px}
+#ui #walkingBar,#ui #location,#ui #schoolHud .presence,#ui #walkingTools,#ui #restoreUI{
+ color:var(--inkBar);background:var(--pane);border:1px solid var(--lineBar);box-shadow:0 3px 16px #10242621;backdrop-filter:blur(12px)
+}
+#ui #walkingBar button,#ui #walkingTools button{display:inline-flex;gap:7px;align-items:center;justify-content:center;font-size:14px;min-height:40px;padding:6px 14px;border-radius:12px;background:none;color:var(--inkBar);box-shadow:none;text-shadow:none;letter-spacing:0}
+#ui #walkingBar button:hover,#ui #walkingTools button:hover,#ui #walkingBar #moreWalk[aria-expanded=true]{background:#e2ffeb21}
+#ui #walkingBar :is(button,select)[hidden],#ui #walkingTools button[hidden],#ui #walkingTools[hidden]{display:none!important}
+#ui #walkingBar button svg,#ui #walkingTools button svg{display:block;width:18px;height:18px;flex:none}
+#ui #walkingBar #moreWalk{min-width:42px;padding:4px}
+#ui #walkingBar #moreWalk svg{width:24px;height:24px}
+#ui #walkingBar #recessNow{color:#123f37;background:#ffe7ac;font-weight:600}
+#ui #walkingBar #recessNow:hover{background:#fff1cc}
+#ui #walkingTools{pointer-events:auto;position:absolute;right:var(--right);top:calc(var(--top) + 60px);background:#0d3030f5;color:var(--inkBar);z-index:14;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:6px;border-radius:19px;box-shadow:0 10px 30px #051d2459;max-height:calc(100% - var(--top) - 82px);overflow:auto;overscroll-behavior:contain;width:min(290px,calc(100vw - 20px))}
+#ui #walkingTools button{padding:8px 10px;justify-content:flex-start;background:#eafff20b;font-size:13px;min-width:0;min-height:45px;white-space:nowrap}
+#ui #walkingTools button svg{color:#f9d994}
+#ui #walkingTools button[aria-pressed=true]{color:#e4fca6;background:#7daf7447}
+#ui:has(#sheet:not([hidden])) #walkingTools,#ui:has(#sheet:not([hidden])) #restoreUI{visibility:hidden}
+#ui #restoreUI{display:none;position:absolute;right:var(--right);top:var(--top);border-radius:45px;padding:10px 14px;font-size:12px;opacity:.83;gap:7px;align-items:center;min-height:40px}
+#ui.quietUI> :is(#location,#schoolHud,#aim,#walkingBar,#note,#touchHint){display:none!important}
+#ui.quietUI #restoreUI{display:flex}
+#ui.quietUI #touchWalk:not(.active){opacity:.27}
+#ui:not(:has(#exteriorStops:not([hidden]))) #location,#ui #location{
+ position:absolute;left:var(--left);top:var(--top);gap:12px;border-radius:17px;padding:10px 16px 10px 12px;min-height:54px;max-width:min(480px,52vw)
+}
+#ui #location>div:last-child{min-width:0}
+#ui #loc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.025em}
+#ui #compass{flex-shrink:0}
+#ui #schoolHud .presence{top:calc(var(--top) + 68px);left:var(--left);gap:0;padding:3px;border-radius:13px}
+#ui #schoolHud .presence button{min-height:31px;padding-block:4px;white-space:nowrap}
+#ui #schoolHud .presence button + button{position:relative}
+#ui #schoolHud .presence button + button:before{content:"";background:#efffe143;width:1px;height:13px;position:absolute;left:0}
+#ui:not(:has(#exteriorStops:not([hidden]))) #bbQuick,#ui #schoolHud #bbQuick{
+ top:calc(var(--top) + 60px);right:var(--right);left:auto;align-items:center;gap:7px;flex-flow:row wrap;max-width:46vw;justify-content:flex-end
+}
+#ui #schoolHud #bbQuick>button{height:40px;min-width:40px;font-size:13px;padding:6px 11px!important;color:#fff8e7;text-shadow:none;box-shadow:0 3px 12px #11241525;border:1px solid var(--lineBar);border-radius:14px;justify-content:center;white-space:nowrap;background:var(--pane);backdrop-filter:blur(10px)}
+#ui #schoolHud #bbQuick>button:hover{background:#1c5252}
+#ui #schoolHud #bbQuick:not(.atCourt) #courtQuick>span,#ui #schoolHud #bbQuick:not(.inRoom) .classQuick>span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#ui #schoolHud #bbQuick>button>svg{width:19px;height:19px;flex-shrink:0}
+#ui #schoolHud #bbQuick #courtQuick>svg{color:#fdc58a}
+#ui #schoolHud #bbQuick #inkQuick{background:#704c32}
+#ui #schoolHud #bbQuick #myCalls{color:#63321e;background:#ffe08c}
+#ui #schoolHud #bbQuick:has(#routeDock)>button:not(#myCalls){display:none}
+#ui #schoolHud #bbQuick #routeDock{order:-1}
+#ui #schoolHud #bbQuick #bbNotice{position:absolute;font-size:10px;min-width:16px;height:16px;padding:1px 4px;background:#ffde86;color:#634021;top:-3px;right:-2px}
+#ui #schoolHud #courtQuick{position:relative}
+#ui #schoolHud #bbQuick:not(.inRoom):not(.atCourt)>button:not(#myCalls){padding-inline:9px!important}
+#ui #schoolHud #operate{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 69px);max-width:min(500px,72vw)}
+#ui #schoolHud #chatNook{left:var(--left)}
+#ui #schoolHud #socialDock{right:var(--right)}
+#ui #schoolHud #chatNook button,#ui #schoolHud #socialDock{background:var(--pane)}
+#ui #schoolHud #socialDock .shortcut[data-do=home]{background:#ffe7ac}
+#ui:has(#exteriorStops:not([hidden])):not(.quietUI) #location{max-width:min(460px,calc(100vw - 360px))}
+#ui:has(#exteriorStops:not([hidden])) #bbQuick{display:none}
+#ui:has(#exteriorStops:not([hidden])) #walkingBar #recessNow{display:none}
+#ui:has(#exteriorStops:not([hidden])) .presence{display:none}
+#walkingBar #exteriorStops{border:1px solid #f7ffeb36;border-radius:12px;height:39px;background:#244646;color:#fff6df;max-width:130px;padding:4px;font:inherit;font-size:13px;pointer-events:auto}
+@media(max-width:900px),(max-height:560px){
+ #ui{--space:12px}
+ #ui #schoolHud #bbQuick>button{height:39px;min-width:39px}
+ #ui #schoolHud #socialDock{bottom:max(var(--space),env(safe-area-inset-bottom))}
+}
+@media(max-width:720px),(max-height:540px){
+ #ui{--space:10px}
+ #ui #walkingBar{padding:3px;border-radius:15px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #walkingBar{padding:3px}
+ #ui #walkingBar button{padding:5px 10px;font-size:13px;min-height:38px;gap:5px}
+ #ui #walkingBar #moreWalk{min-width:38px}
+ #ui #walkingBar button svg{width:16px;height:16px}
+ #ui #walkingTools{top:calc(var(--top) + 53px)}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #location,#ui #location{min-height:46px;padding:6px 10px;gap:9px;max-width:calc(100vw - 228px);border-radius:15px}
+ #ui #loc{font-size:14px}
+ #ui #compass{display:grid;width:29px;height:29px}
+ #ui #compass span{top:-3px}
+ #ui #compass svg{width:17px;height:17px;transform-origin:center}
+ #ui #locationEra{display:none}
+ #ui #schoolHud .presence{top:calc(var(--top) + 53px);padding:1px 3px;max-width:53vw}
+ #ui #schoolHud .presence button{padding:6px 7px;font-size:12px;gap:6px}
+ #ui #schoolHud .presence #weatherLine{font-size:0}
+ #ui #schoolHud .presence #weatherLine:before{content:attr(data-time);font-size:12px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #bbQuick,#ui #schoolHud #bbQuick{top:calc(var(--top) + 53px);gap:5px}
+ #ui #schoolHud #bbQuick>button{min-height:39px;gap:5px;padding-inline:9px!important;font-size:12px}
+ #ui #schoolHud #operate{max-width:calc(100vw - 198px);bottom:25%}
+ #ui #schoolHud #operate #interact{min-width:0}
+ #ui #schoolHud #operate #interact span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #ui #schoolHud #operate .expand{flex-shrink:0}
+ #ui:has(#exteriorStops:not([hidden])):not(.quietUI) #location{max-width:calc(100vw - 260px)}
+ #ui:has(#exteriorStops:not([hidden])) #walkingBar #exteriorStops{max-width:117px}
+ #ui:has(#exteriorStops:not([hidden])) #walkingTools{top:calc(var(--top) + 64px)}
+}
+@media(max-width:540px){
+ #ui #walkingBar button{padding:4px 8px}
+ #ui #schoolHud #operate{max-width:calc(100vw - 45px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 195px)}
+ #ui #schoolHud #bbQuick{max-width:calc(100vw - 166px)}
+ #ui #schoolHud #bbQuick.inRoom #courtQuick{display:none}
+ #ui #schoolHud #bbQuick>#inkQuick span{display:none}
+ #ui #schoolHud #chatNook button{min-height:44px;height:44px}
+ #ui #schoolHud #socialDock .shortcut{min-height:41px}
+ #ui:has(#exteriorStops:not([hidden])):not(.quietUI) #location{max-width:calc(100vw - 20px);top:calc(var(--top) + 53px);padding:7px 12px;min-height:34px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #location{max-width:calc(100vw - 202px)}
+}
+@media(max-width:379px){
+ #ui #walkingBar button svg:not(#moreWalk svg){display:none}
+ #ui #walkingBar button{padding-inline:10px;min-width:40px}
+ #ui #walkingBar #moreWalk{min-width:35px}
+ #ui:not(:has(#exteriorStops:not([hidden]))) #location{max-width:calc(100vw - 168px);gap:6px;padding-inline:7px}
+ #ui #schoolHud #bbQuick{max-width:calc(100vw - 153px)}
+ #ui #schoolHud #bbQuick>button{padding-inline:7px!important}
+ #ui #schoolHud #bbQuick.inRoom .classQuick>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-height:540px){
+ #ui #schoolHud .presence{display:none}
+ #ui #schoolHud #operate{top:auto;bottom:82px;max-width:calc(100vw - 270px)}
+ #ui #schoolHud #operate #interact{padding-inline:8px}
+ #ui #schoolHud #actions{bottom:72px}
+ #ui #walkingTools button{min-height:35px;padding-block:5px}
+ #ui #walkingTools{max-height:calc(100% - var(--top) - 69px);padding:7px}
+}
+
+#ui #chatLines:empty{display:none}
+#ui #exteriorCredit:not([hidden]){
+ display:block!important;bottom:auto!important;right:auto!important;top:calc(var(--top) + 70px)!important;
+ left:var(--left);pointer-events:auto;text-align:left;font-size:11px!important;line-height:1.35;max-width:min(54vw,330px)
+}
+#ui:has(#exteriorStops:not([hidden])) .glass#note{bottom:calc(max(15px,env(safe-area-inset-bottom)) + 181px)}
+@media(pointer:coarse){
+ #ui #chatLines:not(:empty){
+  position:absolute;bottom:206px;left:0;width:min(62vw,300px);max-width:none;pointer-events:none
+ }
+ #ui #chatLines:not(:empty) .message:not(:last-child){display:none}
+ #ui:has(#operate:not([hidden])) #chatLines{bottom:265px}
+}
+@media(max-width:540px){
+ #ui #exteriorCredit:not([hidden]){top:calc(var(--top) + 107px)!important;max-width:calc(100% - 20px);font-size:10px!important}
+ #ui .glass#note{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 173px)}
+}
+@media(max-height:540px){
+ #ui #exteriorCredit:not([hidden]){top:calc(var(--top) + 56px)!important;max-width:55vw}
+ #ui #chatNook{bottom:8px!important}
+ #ui #chatLines:not(:empty){bottom:184px;max-width:46vw}
+ #ui #chatLines .message{font-size:11px;padding:6px 10px}
+ #ui:has(#exteriorStops:not([hidden])) .glass#note{bottom:72px;max-width:calc(100vw - 288px)}
+}

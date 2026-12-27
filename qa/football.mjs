@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict'
+import {checkCode} from './check-code.mjs'
+import {run} from './basic.mjs'
+const state=p=>p.evaluate(()=>({...__qa.live.pitch.state(),p:__qa.live.motion.getPose()}))
+const on=p=>p.waitForSelector('#kickHUD:visible')
+const wait=async(p,fn)=>{for(let i=0;i<120;i++){if(fn(await state(p)))return;await p.waitForTimeout(66)}throw Error('timeout '+fn+JSON.stringify(await state(p)))}
+const tap=(p,k)=>p.locator('#kickHUD [data-kick="'+k+'"]').click()
+const fire=async p=>{
+ await p.keyboard.down('Space')
+ await p.waitForTimeout(540)
+ await p.keyboard.up('Space')
+}
+await run(async(A,next)=>{
+ await A.fill('#guestNick','晚风')
+ await A.click('#coverPlay')
+ await A.click('[data-choice=kick]')
+ await A.play()
+ console.log('at field',await state(A))
+ await on(A)
+ await A.shot('fieldStart')
+ await tap(A,'link')
+ await A.waitForSelector('#sendCard [data-card=save]:enabled')
+ const pixels=await A.locator('#sendCard canvas').evaluate(c=>c.toDataURL().split(',')[1])
+ checkCode(Buffer.from(pixels,'base64'),new URL(A.url()).origin+'/#kick=field')
+ assert(await A.locator('[data-card=copy]').isVisible())
+ await A.shot('fieldCard')
+ await A.click('[data-card=close]')
+ await on(A)
+ if(process.argv.includes('--fit')){
+  await A.click('#kickHUD header')
+  await A.waitForSelector('#kickRadar:visible')
+  for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[400,320],[568,320],[640,360],[760,420],[844,390],[914,412],[1024,768],[1280,810]]){
+   await A.setViewportSize({width:w,height:h})
+   await A.waitForTimeout(125)
+   const errors=await A.evaluate(()=>{
+    const all=Array.from(document.querySelectorAll('#kickHUD header,#kickRadar,#kickPad button,#kickActions button,#kickHint,#touchWalk')).filter(e=>e.offsetWidth)
+    const bad=[]
+    const name=e=>e.dataset.kick||e.id||e.tagName
+    for(let i=0;i<all.length;i++){
+     const a=all[i],r=a.getBoundingClientRect()
+     if(r.x<0||r.y<0||r.right>innerWidth+.1||r.bottom>innerHeight+.1||a.scrollWidth>a.clientWidth+2)bad.push([name(a),'over'])
+     for(const b of all.slice(i+1)){
+      const q=b.getBoundingClientRect()
+      if(Math.min(r.right,q.right)-Math.max(r.x,q.x)>2&&Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)>2)bad.push([name(a),name(b)])
+     }
+    }
+    return bad
+   })
+   if(w===320||w===568||w===400||w===844)await A.shot('fieldFit'+w,50)
+   assert.deepEqual(errors,[],[w,h,JSON.stringify(errors)].join(' '))
+  }
+  console.log('PASS 12 football HUD sizes');return
+ }
+ await A.waitForTimeout(2150);await A.shot('fieldAim')
+ await A.key('v');await A.shot('fieldLow',480);await A.key('v')
+ await fire(A);await wait(A,v=>v.score[0]===1)
+ await A.shot('fieldGoal')
+ await wait(A,v=>!v.lock)
+ await A.key('q');await wait(A,v=>v.b.y<99.9);await A.keyboard.down('z')
+ await A.waitForTimeout(1800);await A.keyboard.up('z')
+ const st=await state(A)
+ console.log('chase',st)
+ assert(st.p.y<100)
+ await A.key('r');await wait(A,v=>Math.abs(v.b.y-100.67)<.01)
+ await tap(A,'view');await A.shot('fieldView')
+ await tap(A,'view')
+ const B=await next('#kick=field',true)
+ await B.fill('#guestNick','北辰')
+ await B.shot('fieldLink')
+ await B.tap('#start');await B.play()
+ await on(B)
+ await wait(A,v=>v.n===2)
+ await B.shot('fieldGuest')
+ await A.shot('fieldPair')
+ await A.waitForSelector('#kickRadar:visible')
+ await A.key('m')
+ await A.waitForSelector('#kickRadar',{state:'hidden'})
+ await A.click('#kickHUD header')
+ await A.waitForSelector('#kickRadar:visible')
+ await B.waitForSelector('#kickRadar:visible')
+ assert.match(await B.locator('[data-kick=serve]').textContent(),/回防/)
+ if(process.argv.includes('--keeper')){
+  await tap(B,'serve')
+  await wait(B,v=>v.p.y<91.5&&Math.abs(v.p.yaw)<.1)
+  await B.shot('fieldKeeper')
+  await A.shot('fieldPenalty')
+  await fire(A)
+  await A.waitForFunction(()=>document.getElementById('kickBanner').textContent.includes('扑出'))
+  await A.shot('fieldSaved',70)
+  await B.shot('fieldBlock',70)
+  assert.deepEqual((await state(B)).score,[1,0])
+  assert((await state(B)).b.h<.2)
+  await tap(B,'pass')
+  await wait(A,v=>v.b.y>100&&v.b.vy===0)
+  await A.shot('fieldCatch')
+  const now=await state(A)
+  assert(Math.hypot(now.p.x-now.b.x,now.p.y-now.b.y)<.51)
+  await tap(B,'exit')
+  await wait(A,v=>v.n===1)
+  await A.key('Escape')
+  console.log('PASS return to goal, save, receive, release')
+  return
+ }
+ await tap(A,'pass')
+ const q=await B.locator('[data-kick=chase]').boundingBox()
+ await B.mouse.move(q.x+15,q.y+26);await B.mouse.down()
+ await B.waitForTimeout(2810);await B.mouse.up()
+ console.log('with guest',await state(B))
+ await tap(B,'chase')
+ await B.shot('fieldSecond')
+ await B.tap('[data-kick=shoot]')
+ await wait(A,v=>v.score[0]===2)
+ await A.shot('fieldTwo');await B.shot('fieldWon')
+ await tap(B,'exit')
+ await wait(A,v=>v.n===1)
+ await A.key('Escape');await A.waitForSelector('#kickHUD',{state:'hidden'})
+ await A.waitForTimeout(490);await A.shot('fieldQuit')
+ await A.key('q');await on(A)
+ await A.evaluate(()=>__qa.pos(.21,-70,0,0,0))
+ await A.waitForSelector('#kickHUD',{state:'hidden'})
+ console.log('PASS solo goal, chase, reset, link, multiplayer score, leave, re-enter, auto-exit')
+})

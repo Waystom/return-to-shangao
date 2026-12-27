@@ -60,7 +60,7 @@ export async function prepareView(T,renderer,cam,sun,scene,effects,meter,texture
   if(geos.has(geo))return
   geos.add(geo)
   let size=0
-  for(const attr of Object.values(geo.attributes)){
+  for(const attr of [geo.index,...Object.values(geo.attributes)]){
    const obj=attr?.isInterleavedBufferAttribute?attr.data:attr
    if(!obj?.array||used.has(obj))continue
    used.add(obj);size+=obj.array.byteLength

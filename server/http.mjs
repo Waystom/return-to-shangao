@@ -67,7 +67,7 @@ export function serve(req,res,pathname) {
   const file = join(docs,pathname)
   const info = statSync(file,{throwIfNoEntry:false})
   if (!info?.isFile()) throw new Fault('未找到资源',404)
-  const versioned=/^\/assets\/(?:world121\.bin|daylightp?[24]?\.bin|contactp?2?\.bin|paper\.png|paper2?\.webp)\?v=[a-f0-9]{16}(?:&part=(\d{1,4}))?$/.exec(req.url)
+  const versioned=/^\/assets\/(?:world12[14]\.bin|daylightp?[24]?\.bin|contactp?2?\.bin|paper\.png|paper2?\.webp)\?v=[a-f0-9]{16}(?:&part=(\d{1,4}))?$/.exec(req.url)
   const part=versioned?.[1], start=part==null?0:Number(part)*chunkBytes
   if(part!=null&&start>=info.size)throw new Fault('没有此分段',404)
   const length=part==null?info.size:Math.min(info.size-start,chunkBytes)

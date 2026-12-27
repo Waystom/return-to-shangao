@@ -1,3 +1,7 @@
+import {studentFabric} from './student-shadow.mjs'
+import {bicycle,pedal} from './student-bike.mjs'
+import {perform} from './student-signs.mjs'
+import {playStroke,badmintonRacket} from './student-shuttle.mjs'
 import {shoot} from './student-hoop.mjs'
 export {palmBall} from './student-hoop.mjs'
 import {T} from '../vendor/district117.mjs'
@@ -85,7 +89,7 @@ function release(slot){
  skins.delete(slot.key)
 }
 // A single character model occupies one draw call, plus a hand-held prop.
-export function createStudent(input={},light=false){
+export function createStudent(input={},light=false,live=false){
  const look=parseLook(input)
  const {width,depth,height}=dimensions(look)
  const scale=height/1700
@@ -97,7 +101,7 @@ export function createStudent(input={},light=false){
  rig.add(bones[root])
  const skeleton=new T.Skeleton(bones)
  const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,side:T.DoubleSide})
- fabric.onBeforeCompile=shader=>{
+ fabric.onBeforeCompile=live?studentFabric:shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vec3(.137,.109,.092);')
  }
  const lod=new T.LOD()
@@ -116,6 +120,10 @@ export function createStudent(input={},light=false){
    addSkin(skin.models[0],false);detailed=true
   }
  }
+ function cast(high){
+  lod.autoUpdate=high==null
+  if(high!=null)for(let i=0;i<lod.levels.length;i++)lod.levels[i].object.visible=i===(high&&detailed?0:lod.levels.length-1)
+ }
  function quality(distance){
   if(detailed)lod.levels[1].distance=distance
  }
@@ -128,13 +136,13 @@ export function createStudent(input={},light=false){
  bones[sides[1].hand].add(grip)
  grip.position.set(-44,-97,-4)
  grip.rotation.x=-PI/2
- let item=null,holding=''
+ let item=null,holding='',racket=null,bike=null
  const blend={sit:0,walk:0,run:0,jump:0,wave:0,crouch:0,holding:0}
  let start=true,t=0,phase=0,disposed=false
  function animate(state={},dt=1/60){
   if(disposed)return
   const {action='idle',pitch=0,hoop}=state
-  const held=hoop?'':state.held||''
+  const held=hoop||state.racket||state.bike?'':state.held||''
   if(held!==holding){
    if(item){item.geometry.dispose();grip.remove(item);item=null}
    const geom=held&&carry(held)
@@ -169,11 +177,12 @@ export function createStudent(input={},light=false){
    bones[head].rotation.x+=clamp(state.deskPose.pitch,-.1,.39)+.064
   }
   const blink=(t+.48*look.trim+.076*look.tint)%blinkInterval
-  bones[lids].scale.y=state.deskPose?1:1-.962*smooth(blink,2.04,2.111)*(1-smooth(blink,2.113,2.21))
+  bones[lids].scale.y=state.deskPose||state.gesture?1:1-.962*smooth(blink,2.04,2.111)*(1-smooth(blink,2.113,2.21))
   bones[hair].rotation.set(.023*breath+.092*walk+.23*run+.07*drive*cos(phase*2),0,.108*stride*drive+.025*breath)
   for(let j=0;j<2;j++){
    const {s,arm,fore,hand,fingers,thigh,shin,foot}=sides[j]
    bones[arm].position.y=335
+   if(bike){bones[thigh].rotation.set(0,0,0);bones[shin].rotation.set(0,0,0);bones[hand].rotation.set(0,0,0)}
    const zstep=stride*s,h=sin(phase+PI*.5)*s
    const lift=Math.max(0,h)
    const z=-(walk*223+run*339)*zstep-(255-770*(height-1.7))*sit+39*crouch+jump*(81+75*s)
@@ -194,9 +203,38 @@ export function createStudent(input={},light=false){
    bones[arm].rotation.set(swing,0,s*out,'ZXY')
    bones[fore].rotation.set(bend,s*(.16*carryArm+.13*sit),.16*s*hi,'YXZ')
    bones[hand].rotation.set(-.08*(1-carryArm)+.153*hi-(.882+.051*s+.34*(height-1.7))*sit*(1-carryArm),-s*(hi*1.16+.102-.93*sit*(1-carryArm)),s*(-out*.46+hi*(.31+.216*sin(t*13.6))))
+   if(state.kick!=null&&!bike&&!state.racket&&!state.deskPose){
+    const phase=state.kick
+    const pull=Math.sin(PI*clamp(phase/.29)),extend=Math.sin(PI*clamp((phase-.16)/.84))
+    const reach=s>0?1:-1
+    if(s>0){
+     bones[thigh].rotation.x+=1.04*extend-.21*pull
+     bones[shin].rotation.x-=.82*pull+.167*extend
+     bones[foot].rotation.x+=.46*pull-.61*extend
+    }
+    swing+=reach*(.26*pull-.48*extend)
+    out+=.392*extend+.181*pull
+    bones[arm].rotation.set(swing,0,s*out,'ZXY')
+   }
+   if(state.save!=null&&!bike&&!state.racket&&!state.gesture){
+    const reach=sin(PI*clamp(state.save))**.64
+    bones[arm].rotation.set(swing+.27*reach,0,s*(out+1.38*reach),'ZXY')
+    bones[fore].rotation.set(bend+.29*reach,-s*.26*reach,s*.095*reach,'YXZ')
+    bones[thigh].rotation.z+=s*.087*reach
+   }
    bones[fingers].rotation.z=s*(.102*idle-.884*carryArm-.731*run*(1-carryArm)+.193*hi)
   }
+  if(state.racket){
+   if(!racket){racket=new T.Mesh(badmintonRacket(),fabric);racket.name='羽毛球拍';rig.add(racket)}
+   playStroke(joints,state.racket,scale,racket)
+  }else if(racket){racket.geometry.dispose();racket.removeFromParent();racket=null}
+  if(state.bike){
+   if(!bike)bike=bicycle(rig,fabric,look)
+   pedal(joints,rig,bike,state.bike,scale)
+   return
+  }else if(bike){bike.release();bike=null}
   if(hoop)shoot(joints,hoop,scale)
+  else if(state.gesture&&!state.deskPose&&!item)perform(joints,state.gesture,scale)
  }
  function dispose(){
   if(disposed)return
@@ -204,8 +242,10 @@ export function createStudent(input={},light=false){
   group.removeFromParent()
   release(skin)
   if(item)item.geometry.dispose()
+  bike?.release()
+  racket?.geometry.dispose()
   fabric.dispose()
   skeleton.dispose()
  }
- return {group,animate,dispose,detail,quality,get detailed(){return detailed},height:height+(look.hair===7?.049:look.hair===8?.014:0)}
+ return {group,animate,dispose,detail,quality,cast,get detailed(){return detailed},height:height+(look.hair===7?.049:look.hair===8?.014:0)}
 }

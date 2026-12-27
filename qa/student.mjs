@@ -13,7 +13,7 @@ try{
   const url=new URL(route.request().url())
   const file=path.resolve('.'+url.pathname)
   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><body style="margin:0;overflow:hidden;background:#53656b">'})
-  if(url.hostname!=='preview.local'||!file.startsWith(path.resolve('src')+'/')||!file.endsWith('.mjs'))return route.abort()
+  if(url.hostname!=='preview.local'||(!file.startsWith(path.resolve('src')+'/')&&!file.startsWith(path.resolve('shared')+'/'))||!file.endsWith('.mjs'))return route.abort()
   return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file)})
  })
  await p.goto('http://preview.local/')
@@ -55,10 +55,18 @@ try{
     const action=mode==='sit'?'sit':mode==='pose'?['sit','run','walk','wave','jump','crouch'][i%6]:'idle'
     const held=mode==='pose'?['water','tea','bread','book','tea',''][i%6]:''
     for(let j=0;j<30;j++)player.animate({t:t+j/60,action,held,pitch:.02},1/60)
+    if(mode==='sign'){
+     const k=['applause','heart','stretch','cheer','five'][i%5]
+     const span={applause:2.75,heart:3.5,stretch:4.28,cheer:3.1,five:3.6}[k]
+     player.animate({t:1.2,gesture:{kind:k,t:k==='five'?1.84:k==='applause'?1.17:1.56,span,gap:.75,top:1.56}},.016)
+    }
     g.add(player.group)
     avatars.push(player)
     g.rotation.y=yaw===null?(i>=cols?1.38+i*.05:.24-i*.082):yaw
-    if(mode==='far'){
+    if(mode==='sign'){
+     g.rotation.y=i>=cols?1.32:.05
+     cam.position.set(0,1.51,-2.4);cam.lookAt(0,1.396,0)
+    }else if(mode==='far'){
      cam.fov=11;cam.updateProjectionMatrix();cam.position.set(0,1.39,-10);cam.lookAt(0,.89,0)
     }else if(mode==='closer'){cam.fov=26;cam.updateProjectionMatrix();cam.position.set(0,player.height*.886+.063,-1.29);cam.lookAt(0,player.height*.886,0)}
     else if(mode==='upper'){cam.position.set(0,player.height-.31,-1.42);cam.lookAt(0,player.height-.355,0)}

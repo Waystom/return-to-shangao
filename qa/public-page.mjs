@@ -18,7 +18,7 @@ try{
   tasks.push(res.body().then(buf=>{pieces.get(u.pathname)[part]=buf}).catch(()=>errors.push('body')))
  })
  await page.goto(origin.origin+'/#court=c1',{timeout:50000})
- assert.match(await page.title(),/123 回班/)
+ assert.match(await page.title(),/124 下课了/)
  const start=performance.now()
  await page.click('#start')
  await page.waitForSelector('#liveModal[data-page=hoops]:visible',{timeout:140000})

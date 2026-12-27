@@ -97,7 +97,7 @@ function summary(sample){
 }
 
 async function run(browser,mobile){
-  const tmp=mkdtempSync(join(tmpdir(),'sg123-crowd-'))
+  const tmp=mkdtempSync(join(tmpdir(),'sg124-crowd-'))
   const peers=[],errors=[]
   const device=mobile?'mobile-emulation':'desktop'
   const config=mobile?{viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true}
@@ -165,6 +165,11 @@ async function run(browser,mobile){
     await page.click('#start')
     await page.waitForFunction(()=>window.__qa?.get().opened&&window.__qa?.live.session.ready)
     const boot=performance.now()
+    if(flag('sun'))await page.evaluate(()=>{
+      __qa.live.motion.weather.chooseSky('clear')
+      __qa.live.motion.weather.choose(0)
+      __qa.live.motion.render(__qa.cam())
+    })
     const {spots:places,transferMB,...info}=await page.evaluate(probe)
     spots=places
     emit('boot',{...info,places:spots.length,transferMB:round(transferMB),
@@ -203,5 +208,5 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try{
   if(!flag('mobile'))await run(browser,false)
   if(!flag('desktop'))await run(browser,true)
-  console.log('PASS · 123 crowd')
+  console.log('PASS · 124 crowd')
 }finally{await browser.close()}

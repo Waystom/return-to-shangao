@@ -7,8 +7,9 @@ import {roomLabel} from './seats.mjs'
 import {meetingRoom} from './meeting-room.mjs'
 import {when} from './session.mjs'
 const green='#123f38',rust='#9f4026',ivory='#fbf7e9'
-const stock={school:'02d1',room:'69',floor:'76d1',night:'29d2',hall:'83d1',bridge:'74',hoops:'15'}
-const scene=k=>'assets/photos/'+stock[k]+'.jpg'
+const stock={shelf:'47',wing:'30d1',meal:'27',school:'02d1',room:'69',floor:'76d1',night:'29d2',hall:'83d1',bridge:'74',hoops:'15'}
+const illustrations={pitch:'kick',cycle:'bike',bird:'bird',hide:'hide',planes:'planes',walk:'river',gate:'gate'}
+const scene=k=>illustrations[k]?'assets/break/full/'+illustrations[k]+'.webp':'assets/photos/'+stock[k]+'.jpg'
 const canvas=(x,y)=>Object.assign(document.createElement('canvas'),{width:x,height:y})
 const serif='"STSong","Source Han Serif CN","Noto Serif CJK SC",serif'
 const local=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname)
@@ -30,6 +31,39 @@ function details(url,story){
  const args=new URLSearchParams(new URL(url).hash.slice(1))
  const id=args.get('room'),seat=Number(args.get('seat'))
  const place=meetingRoom(new URL(url).hash)
+ if(args.get('play')==='open')return {scene:'bird',kind:'课间公开局',title:'来凑一局吗？',where:'北校区　/　羽毛球、捉迷藏和纸飞机',ref:'重返善高  /  下课了',tag:'搭 伴',small:'扫码看看，现在有谁在等人'}
+ if(args.has('stroll')){
+  const code=/^[0-9a-f]{20}$/.test(args.get('stroll'))
+  return {scene:'walk',kind:'结伴散步',title:'等你，一起走一段。',where:'北校区　/　指给你看，记忆里的风景。',
+   ref:'下课了  /  两个人的散步',tag:' 同 伴 ',small:code?'扫码结伴，十分钟内一人有效':'扫码进校，再约同学散步'}
+ }
+ if(args.has('kick'))return {scene:'pitch',kind:'操场踢球',title:'上操场踢两脚？',
+  where:'田径场　/　传球、射门，跑回去守一个球。',ref:'北校区  /  下课了',tag:' 踢 球 ',small:'扫码直接上场，最多十六人'}
+ if(args.has('ride')){
+  const code=/^[0-9a-f]{16}$/.test(args.get('ride'))
+  return {scene:'cycle',kind:'放学骑一程',title:'一起骑这段老路吧。',where:'北校门　/　人民大道，转进施家路。',
+   ref:'放学  /  1.8 公里',tag:'同 行',small:code?'扫码并肩骑，限一人加入':'扫码上车，再邀请一位同学'}
+ }
+ if(args.has('bird')){
+  const code=/^[0-9a-f]{16}$/.test(args.get('bird')),style=args.get(code?'style':'bird')
+  return {scene:'bird',kind:'课间羽毛球',title:style==='solo'?'九个落点，试试手感。':style==='duel'?'下课来场对打？':'我们能接几拍？',
+   where:'食堂前　/　'+(style==='solo'?'九球练习，打中星标。':style==='duel'?'两个人，打一局七分封顶的球。':'两个人一起接住一百秒。'),
+   ref:'北校区  /  下课了',tag:'挥 拍',small:code?'扫码加入本局，开球前有效':style==='solo'?'扫码练习选点和挥拍':'扫码开局，再邀请你的同学'}
+ }
+ if(args.has('hide')||args.has('planes')){
+  const team=args.get('team')==='1',solo=args.has('planes'),guest=/^[a-f0-9]{16}$/.test(args.get('hide'))
+  const key=args.get(solo?'planes':guest?'arena':'hide')
+  const name=new Map([['shelf','图书馆二层'],['wing','三号楼二楼'],['meal','食堂一楼']]).get(key)
+  return {scene:key==='shelf'&&(solo||team)?'planes':key==='wing'&&!solo&&!team?'hide':name?key:'wing',kind:team?'一起找纸飞机':solo?'找纸飞机':'校园捉迷藏',title:team?'一起找，八架纸飞机。':solo?'五架纸飞机，你找得到吗？':'我藏好了，你来找。',
+   where:(name||'嘉善高级中学')+'　/　'+(team?'两分钟，叫上队友，一起收齐八架。':solo?'限时两分钟，挑战今天的五架纸飞机。':'被找到的同学，一起来找剩下的人。'),
+   ref:'北校区  /  下课了',tag:solo||team?'纸 翼':'课 间',small:team&&!guest?'扫码发起合作局，最多六人':solo?'扫码挑战，单人就能玩':guest?'扫码加入同一局，开局前有效':'扫码开局，叫上同学一起玩'}
+ }
+ if(args.has('pages')){
+  const n=args.get('pages').split('.').length
+  return {scene:'bridge',kind:'故事散步',title:'把善高的故事连起来。',
+   where:'北校区　/　'+n+' 篇公开故事，沿途读回忆。',ref:'嘉善高级中学  /  故事散步',tag:'沿 路',
+   small:'扫码先读，也能进校看当时的风景'}
+ }
  if(args.has('route')){
   const group=args.has('trip'),n=args.get('route').split('.').length
   return {scene:'bridge',kind:group?'同行邀请卡':'回校路线卡',title:group?'一起走完这条路吧。':'还记得这一路吗？',
@@ -44,6 +78,8 @@ function details(url,story){
    ref:group?'课间 · 同学局':'2025 · 北校区',tag:radio?'回 声':'寻 景',
    small:group?'扫码进同一局，最多八人':radio?'扫码听声猜校园，手机就能玩':'扫码认一认，今天的五张'}
  }
+ if(args.has('court'))return {scene:'hoops',kind:'课间投篮',title:'下楼，投三球。',where:'食堂前　/　一个人练球，也可以约同学对战。',ref:'北校区  /  球场',tag:' 投 篮 ',small:'扫码进球场，开局再约同学'}
+ if(new URL(url).hash==='#play')return {scene:'gate',kind:'课间活动单',title:'下课了，回善高吧。',where:'嘉善高级中学　/　打球、骑车，沿着河边走走。',ref:'2025 · 校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
  if(place)return {scene:'school',kind:'课间活动单',title:'下课了，回班吗？',where:roomLabel(place)+' 集合　/　做同桌、猜画、拍毕业照',ref:'2025 · 校友复原',tag:'再 会',small:'扫码选一项，访客也能玩'}
  if(story){
   const name=story.pose.place
@@ -82,7 +118,11 @@ function print(canvas,qr,picture,d){
  g.fillText('重返善高',55,68)
  g.font='27px sans-serif';g.fillStyle='#617268';g.fillText('嘉善高级中学　·　北校区',280,69)
  g.textAlign='right';g.fillStyle=rust;g.font='bold 29px '+serif;g.fillText(d.kind,1024,69);g.textAlign='left'
- if(picture)g.drawImage(picture,54,129,972,547)
+ if(picture){
+  const w=picture.naturalWidth,h=picture.naturalHeight,scale=Math.min(w/972,h/547)
+  const rw=972*scale,rh=547*scale
+  g.drawImage(picture,(w-rw)/2,(h-rh)/2,rw,rh,54,129,972,547)
+ }
  else{
   g.fillStyle=green;g.fillRect(54,129,972,547)
   g.font='bold 107px '+serif;g.fillStyle=ivory;g.fillText('下课以后',138,335);g.fillText('一起回善高。',260,500)
@@ -103,13 +143,13 @@ function print(canvas,qr,picture,d){
 }
 export function invitationCard(url,story,spot){
  const d=spot?{kind:'地点邀请卡',title:'还记得这里吗？',where:spot.place+'　/　'+spot.day,ref:'初夏相册 · '+spot.n,tag:'再 会',small:'扫码回来，写下你的一页'}:details(url,story)
- const qr=invitationCode(url)
+ const qr=invitationCode(url),pitch=d.scene==='pitch'
  const el=document.createElement('dialog'),touch=matchMedia('(pointer:coarse)').matches
  el.className='phoneSheet';el.id='sendCard';el.setAttribute('aria-label',d.kind)
  document.body.append(el)
  el.innerHTML='<header><h2>'+d.kind+'</h2><button class="round" aria-label="关闭卡片" data-card="close">'+icon('x')+'</button></header>'+
   '<div class="cardSample"></div><div class="shareFoot"><p class="fine">'+(local()?'这是本机测试地址。跨设备请用公网或局域网地址进校。':'可直接扫码，或保存后发给同学。')+'</p>'+
-  '<div class="storyActions">'+(spot?'':'<button data-card="switch" class="soft">换张风景</button>')+'<button data-card="save" class="major">保存邀请卡</button></div></div>'
+  '<div class="storyActions">'+(spot?'':pitch?'<button data-card="copy" class="soft">复制链接</button>':'<button data-card="switch" class="soft">换张风景</button>')+'<button data-card="save" class="major">保存邀请卡</button></div></div>'
  const paper=canvas(1080,1400)
  paper.setAttribute('aria-label','带有二维码的校园邀请卡')
  el.querySelector('.cardSample').appendChild(paper)
@@ -134,6 +174,11 @@ export function invitationCard(url,story,spot){
  el.onclick=e=>{
   const k=e.target.closest('[data-card]')?.dataset.card
   if(k==='close'||e.target===el)close()
+  if(k==='copy'&&pitch){
+   const fallback=()=>window.prompt('把这个操场链接发给同学',url)
+   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>el.querySelector('.fine').textContent='已复制操场链接，同学进校就能上场。',fallback)
+   else fallback()
+  }
   if(k==='switch'){i=(i+1)%scenes.length;paint()}
   if(k==='save'){
    saveImage(paper,d.kind,()=>{})

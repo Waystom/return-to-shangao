@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
 import {chunkBytes} from '../shared/chunk.mjs'
 
-const keys=['contact.bin','world121.bin','daylight.bin','paper.png'].map(s=>'assets/'+s)
+const keys=['contact.bin','world124.bin','daylight.bin','paper.png'].map(s=>'assets/'+s)
 const names=Object.fromEntries(keys.map((key,i)=>[key,{
  bytes:statSync(new URL('../docs/'+key,import.meta.url)).size,hash:String(i+1).padStart(16,'0')
 }]))
+const parts=Object.values(names).reduce((n,m)=>n+Math.ceil(m.bytes/chunkBytes),0)
 const total=Object.values(names).reduce((sum,m)=>sum+m.bytes,0)
 const original={setTimeout,fetch}
 globalThis.__SG_PACK__=names
@@ -89,7 +90,7 @@ async function scenario(title,{staticHost=false,errors={},save=false,fail=false}
  assert.equal(events.at(-1).retrying,0)
  for(const [i,v] of events.entries()){
   assert.equal(v.total,total)
-  assert(v.bytes>=0&&v.bytes<=total&&v.retrying>=0&&v.retrying<=11)
+  assert(v.bytes>=0&&v.bytes<=total&&v.retrying>=0&&v.retrying<=parts)
   assert.equal(v.pct,Math.min(v.retrying?99:100,Math.floor(v.bytes/total*100)))
   assert(i===0||events[i-1].bytes<=v.bytes)
  }
@@ -107,7 +108,7 @@ async function scenario(title,{staticHost=false,errors={},save=false,fail=false}
 
 try{
  const warm=await scenario('versioned parts')
- assert.equal(warm.seen.size,11)
+ assert.equal(warm.seen.size,parts)
  assert.equal(warm.retries.length,0)
  const plain=await scenario('static server',{staticHost:true,save:true})
  assert.deepEqual([...plain.seen.values()],[1,1,1,1])
@@ -118,10 +119,10 @@ try{
  assert.equal(stripped.seen.get('0:null'),1)
  assert.equal(stripped.seen.has('0:1'),false)
  const transient=await scenario('transient errors',{errors:{
-  '0:1':['short'],'1:1':['stream',503],'1:2':[429],'2:1':['disconnect'],'3:1':['wrong']
+  '0:1':['short'],'1:1':['stream',503],'2:2':[429],'2:1':['disconnect'],'3:1':['wrong']
  }})
- assert.deepEqual(transient.retries.sort(),['0:1','1:1','1:1','1:2','2:1','3:1'])
- assert.equal(transient.seen.size,11)
+ assert.deepEqual(transient.retries.sort(),['0:1','1:1','1:1','2:1','2:2','3:1'])
+ assert.equal(transient.seen.size,parts)
  assert(transient.events.some(e=>e.retrying>=2))
  assert(transient.delays.includes(2000))
  const stalled=await scenario('timeout',{errors:{'0:1':['timeout'],'2:1':['stall']}})

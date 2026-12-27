@@ -1,4 +1,9 @@
 import {T} from '../vendor/district117.mjs'
+import {clearLights,lightBicycle} from '../lane-light.mjs'
+import {traceWalk,clearPrints} from './footprints.mjs'
+import {placeStories} from './story-marker.mjs'
+import {castPeople,noPeople} from './student-shadow.mjs'
+import {envelopeMarker} from './envelope.mjs'
 import {createStudent} from './student.mjs'
 import {goods,distance} from './session.mjs'
 
@@ -20,7 +25,7 @@ function label(text,type='player'){
  g.strokeStyle='#ffffff87';g.lineWidth=2;g.stroke()
  g.textAlign='center';g.textBaseline='middle';g.fillStyle=type==='player'?'#fff8ea':'#0a3935';g.fillText(text,c.width/2,39)
  const o=new T.Sprite(new T.SpriteMaterial({map:texture(c),transparent:true,depthWrite:false,toneMapped:false}))
- o.userData.ratio=c.width/78;o.renderOrder=5
+ o.layers.set(12);o.userData.ratio=c.width/78;o.renderOrder=5
  return o
 }
 function placeLabel(o,x,y,z,d,boost=1){
@@ -71,8 +76,13 @@ function parcel(key){
  return group
 }
 export function createActors(scene,cam,s){
+ // UI badges and the first-person prop belong to the main camera only.
+ cam.layers.enable(12)
  const root=new T.Group();scene.add(root)
+ const mail=envelopeMarker(root)
  const active=new Map(),clues=new Map(),packs=new Map(),chats=new Map()
+ const bodies=new T.Scene();root.add(bodies)
+ const shadowPass=castPeople(bodies,active)
  let heldModel,holding='',time=0,shown=true
  function subtitle(id,text){chats.set(id,{text,until:performance.now()+5200})}
  function reset(k){
@@ -82,41 +92,44 @@ export function createActors(scene,cam,s){
   active.delete(k)
  }
  function hide(){
-  root.visible=false;shown=false
+  clearLights();clearPrints();root.visible=false;shown=false;scene.userData.waterBodies=''
   if(heldModel)heldModel.visible=false
  }
  function step(dt,here,third,hidden,labels,portrait,shooters){
   if(hidden){hide();return false}
-  root.visible=true;shown=true;time+=dt
+  clearLights();root.visible=true;shown=true;time+=dt
+  if(s.huntActors||s.rideActors||shooters?.clipActor||portrait)clearPrints()
+  else traceWalk(here,dt)
   const now=performance.now()
-  const rank=p=>shooters?.has(p.id)||portrait?.party.has(p.id)?-1:distance(p.pose,here)*(active.get(p.id)?.cached===false ? .86 : 1)
+  const rank=p=>s.rideActors?.has(p.id)?-2:shooters?.has(p.id)||portrait?.party.has(p.id)?-1:distance(p.pose,here)*(active.get(p.id)?.cached===false ? .86 : 1)
   // A replay only renders the shooter, even when their socket has since closed.
-  const candidates=portrait?.desks||portrait?.samples?[...portrait.party].map(id=>s.players.get(id)).filter(p=>p&&p.id!==s.id&&!s.blocked(p.id)):shooters?.clipActor?[shooters.clipActor]:Array.from(s.players.values()).filter(a=>!s.blocked(a.id)&&a.id!==s.id&&
-    distance(a.pose,here)<65).sort((a,b)=>rank(a)-rank(b)).slice(0,25)
+  const lens=!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor&&s.signs?.lens
+  const moves=!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor?s.signs?.poses:null
+  const candidates=lens?[...lens.members].filter(id=>id!==s.id&&!s.blocked(id)).map(id=>s.players.get(id)).filter(Boolean):s.huntActors?[...s.huntActors]:portrait?.desks||portrait?.samples?[...portrait.party].map(id=>s.players.get(id)).filter(p=>p&&p.id!==s.id&&!s.blocked(p.id)):shooters?.clipActor?[shooters.clipActor]:Array.from(s.players.values()).filter(a=>!a.away&&!s.blocked(a.id)&&a.id!==s.id&&
+    (s.rideActors?.has(a.id)||distance(a.pose,here)<65)).sort((a,b)=>rank(a)-rank(b)).slice(0,25)
   const narrow=window.innerWidth<800
   let built=0,closeCount=0
-  if(s.me&&!shooters?.clipActor)candidates.unshift(s.me)
+  if(s.me&&!s.huntActors&&!shooters?.clipActor)candidates.unshift(s.me)
   const needed=new Set(candidates.map(p=>p.id))
   // Briefly retain the last few rigs at the visibility boundary.
   for(const [id,o] of active)if(!needed.has(id)){
-   if(active.size>33||!s.players.has(id)||now-o.seen>1700){reset(id);continue}
+   if(active.size>33||(!s.players.has(id)&&!s.huntActors)||now-o.seen>1700){reset(id);continue}
    o.cached=true;o.doll.group.visible=o.shade.visible=false
    if(o.tag)o.tag.visible=false
    if(o.say)o.say.visible=false
   }
-  let moving=false
+  let moving=false,mirror=''
   for(const p of candidates){
    const id=p.id,own=id===s.id,seat=portrait?.desks?.get(id)
    const sample=portrait?.samples?.get(id)
-   const target=sample||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
+   const target=p.pose?.racket?p.pose:s.rideActors?.get(id)||sample||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
    let o=active.get(id)
-   if(own&&!third&&!o)continue
-   const important=own||shooters?.has(id)||portrait?.party.has(id)
+   const important=!!target.bike||!!target.racket||own||lens||shooters?.has(id)||portrait?.party.has(id)
    if(!o&&!important&&built>0)continue
    if(!o||o.look!==p.look){
     if(o)reset(id)
-    const doll=createStudent(p.look||{},!important),tag=own?null:label(p.name),foot=shade()
-    root.add(doll.group,foot);if(tag)root.add(tag)
+    const doll=createStudent(p.look||{},!important,true),tag=own?null:label(p.name),foot=shade()
+    bodies.add(doll.group);root.add(foot);if(tag)root.add(tag)
     // A participant entering from first-person view can get a rig here
     // for the first time. Never seed the movement cache from a photo.
     const initial=sample?(own?here:p.pose):target
@@ -131,9 +144,12 @@ export function createActors(scene,cam,s){
     if(!o.doll.detailed&&(important||!built)){o.doll.detail();built++}
    }
    o.doll.quality(limit)
-   const y=portrait?.samples?{...target}:o.state
-   const go=own||seat||portrait?.samples||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
-   if(go==='snap')Object.assign(y,target)
+   const pose=moves?.get(id)
+   const y=pose?{...target,...pose}:target.racket||portrait?.samples?{...target}:o.state
+   const oldX=y.x,oldY=y.y
+   const go=target.bike||target.racket||own||seat||portrait?.samples||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
+   if(pose){Object.assign(o.state,target)}
+   else if(go==='snap')Object.assign(y,target)
    else{
     const k=1-Math.exp(-dt*18)
     for(const j of ['x','y','z','pitch'])y[j]=lerp(y[j],target[j],k)
@@ -141,16 +157,28 @@ export function createActors(scene,cam,s){
     y.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*k
     y.action=(now-(p.received||0)>520&&['run','walk','jump'].includes(target.action))?'idle':target.action
    }
+   if(!target.bike){
+    if(p.cycling&&!own&&!pose&&!portrait?.samples&&y===o.state){
+     // For passing riders there is no access to the pair's odometer. The
+     // public position stream is enough for wheel and crank motion.
+     const meters=go==='ease'?Math.hypot(oldX-y.x,oldY-y.y):0
+     const last=y.bike?.speed||0,v=dt?Math.min(7.2,meters/dt):0
+     y.bike={distance:(y.bike?.distance||0)+meters,speed:last+(v-last)*(1-Math.exp(-9*dt)),grade:0,lean:0,steer:0}
+    }else if(y.bike)delete y.bike
+   }
+   if(y.bike&&d<27)lightBicycle(y)
    const shooting=shooters?.get(id)
-   const visible=!shooting?.hidden&&(own?third:d>.46||!!shooting)
+   const visible=!shooting?.hidden&&(!!target.racket||(own?third:d>.46||!!shooting||!!lens))
    const g=o.doll.group
    g.position.set(y.x,y.z,-y.y);g.rotation.y=-y.yaw
    if(portrait?.party.has(p.id)&&y.action!=='sit')g.rotation.y=-Math.atan2(portrait.pos.x-y.x,-portrait.pos.z-y.y)
    if(shooting&&!shooting.hidden){g.position.set(shooting.x,shooting.z,-shooting.y);g.rotation.y=-shooting.yaw}
    g.visible=visible
+   if(visible)mirror+='.'+g.id
    o.shade.visible=visible&&y.action!=='jump'
    o.shade.position.set(g.position.x,g.position.y+.026,g.position.z)
-   if(visible){
+   o.casts=visible||own&&!shooting?.hidden&&!portrait&&!s.huntActors
+   if(o.casts){
     let deskPose=null
     if(portrait?.samples){
      // Look into this camera, keep eyes open and suppress transitional steps only in the picture.
@@ -160,17 +188,20 @@ export function createActors(scene,cam,s){
      const dx=portrait.pos.x-y.x,dy=-portrait.pos.z-y.y
      deskPose=dx>0?{yaw:y.yaw-Math.atan2(dx,dy),pitch:Math.atan2(portrait.pos.y-y.z-o.doll.height+.49,Math.hypot(dx,dy))}:{yaw:0,pitch:0}
     }
-    o.doll.animate({...y,t:sample?.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:sample?.prop??(p.held||'')},dt)
+    o.doll.animate({...y,kick:s.kickActors?.get(id),save:s.saveActors?.get(id),t:sample?.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:sample?.prop??(p.held||'')},dt)
     moving=true
    }
-   if(own)continue
+   // A reconnect can change a guest id one frame before the private roster.
+   // That old local rig was created without a floating name.
+   if(own||!o.tag)continue
    let bubble=chats.get(id)
    if(bubble?.until<now){chats.delete(id);bubble=null}
    if(o.caption!==bubble?.text){
     clear(o.say);o.say=null;o.caption=bubble?.text
     if(bubble){o.say=label(bubble.text,'chat');root.add(o.say)}
    }
-   o.tag.visible=visible&&labels&&d<30&&!shooting
+   const letter=s.mailbox?.inbox.some(m=>!m.opened&&m.pose.zone===here.zone&&distance(m.pose,y)<.77&&distance(m.pose,here)<13)
+   o.tag.visible=!letter&&!lens&&visible&&labels&&d<30&&!shooting&&!pose
    const head=y.z+o.doll.height+(y.action==='crouch'?-.39:y.action==='sit'?-.32:0)
    const range=cam.position.distanceTo(g.position)
    const h=placeLabel(o.tag,y.x,y.y,head+.16+range*.016,range,.95)
@@ -179,10 +210,10 @@ export function createActors(scene,cam,s){
     placeLabel(o.say,y.x,y.y,head+.16+range*.016+h*1.22,range,1.08)
    }
   }
-  let held=s.me?.held||''
+  let held=s.huntActors||s.rideActors?'':s.me?.held||''
   if(held!==holding){
    clear(heldModel);heldModel=null;holding=held
-   if(held){heldModel=parcel(held);cam.add(heldModel)}
+   if(held){heldModel=parcel(held);heldModel.traverse(v=>v.layers.set(12));cam.add(heldModel)}
   }
   if(heldModel){
    heldModel.visible=!third&&shown
@@ -192,19 +223,10 @@ export function createActors(scene,cam,s){
    heldModel.rotation.set(.12,-.49,.18)
   }
   const retain=(map,ids)=>{for(const [key,o] of map)if(!ids.has(key)){clear(o);map.delete(key)}}
-  const marks=new Set(),items=new Set()
-  if(labels)for(const a of s.stories.values()){
-   if(marks.size>=6)break
-   if(s.blocked(a.owner))continue
-   const d=distance(here,a.pose)
-   if(d>9||Math.abs(here.z-a.pose.z)>1.81||d<.48)continue
-   const key=a.id
-   marks.add(key)
-   let o=clues.get(key)
-   if(!o){o=label('✦  '+a.title,'story');clues.set(key,o);root.add(o)}
-   placeLabel(o,a.pose.x,a.pose.y,a.pose.z+1.016,d,.98)
-  }
-  for(const a of s.drops.values()){
+  mail(labels&&!lens&&!s.huntActors&&!portrait&&!shooters?.clipActor&&s.ready?s.mailbox?.inbox:null,here,cam,time,active,third)
+  const items=new Set()
+  placeStories(root,clues,!lens&&labels&&!s.huntActors?s.storyPins:null,cam,here,clear,third)
+  if(!lens&&!s.huntActors)for(const a of s.drops.values()){
    const d=distance(a.pose,here);if(d>28||items.size>36)continue
    items.add(a.id)
    let o=packs.get(a.id)
@@ -217,8 +239,9 @@ export function createActors(scene,cam,s){
    tag.visible=labels&&d<6&&d>.45
    placeLabel(tag,0,0,.41,d,.89)
   }
-  retain(packs,items);retain(clues,marks)
+  scene.userData.waterBodies=mirror
+  retain(packs,items)
   return moving
  }
- return {step,hide,subtitle}
+ return {step,hide,subtitle,shadow(...args){if(shown)shadowPass.paint(...args);else noPeople()},stats:shadowPass.stats}
 }

@@ -45,14 +45,14 @@ export function wardrobe(mesh,look,joints){
  }
  loft(dye,body,n,hq)
  mesh.joint=chest
- if(!low){
-  // Lines follow the front of the non-circular garment.
-  const front=(x,y)=>{
+ // Lines and straps follow the front of the non-circular garment.
+ const front=(x,y)=>{
    let i=0;while(i<body.length-3&&y>body[i+1][0])i++
    const r=body[i],b=body[i+1],u=clamp((y-r[0])/(b[0]-r[0]))
    const f=k=>r[k]+(b[k]-r[k])*u
    return f(3)-f(2)*pow(max(0,1-pow(abs(x)/f(1),2/.845)),.845/2)
-  }
+ }
+ if(!low){
   if(sporty){
    for(const s of [-1,1]){
     for(const back of [false,true]){
@@ -140,9 +140,21 @@ export function wardrobe(mesh,look,joints){
    }
   }
   for(const s of [-1,1]){
-   const strap=[[89,1326,136],[93,1392,72],[101,1403,2],[110,1382,-67],[124,1321,-97],[139,1213,-88],[158,1140,-45],[154,1088,82],[135,1050,141]].map(([x,y,z])=>[x*w*s,y,z*d,19,9])
+   mesh.joint=(x,y)=>[root,chest,smooth(y,920,1090)]
+   const over=[[89,1326,136+by],[94,1380,76+by*.63],[99,1406,25],[105,1404,-27]].map(([x,y,z])=>[x*w*s,y,z,20,8])
+   const across=[[109,1382],[114,1355],[118,1321],[123,1276],[128,1225],[134,1178],[141,1140],[149,1121]].map(([x,y])=>[x*w*s,y,front(x*w,y)-6.6,19,8.5])
+   const under=[[158,1105,-23],[160,1091,16],[150,1060,63],[137,1038,123+by]].map(([x,y,z])=>[x*w*s,y,z*d,15,6])
+   const strap=[...over,...across,...under]
    sweep(shade(bag,.85),strap,low?5:8,hq,[0,0,1])
-   if(!low)sweep(shade(bag,1.34),strap.slice(2,7).map(([x,y,z])=>[x-11*s,y,z-7.4,1.46]),5,2)
+   if(!low){
+    sweep(shade(bag,1.3),across.map(([x,y,z])=>[x-11*s,y,z-8,1.3]),5,2)
+    const buckle=across.slice(4,6)
+    sweep(0x293034,buckle.map(([x,y,z])=>[x,y,z-2,23,11]),8)
+    for(let j of [0,1]){
+     const [x,y,z]=buckle[j]
+     sweep(0x788181,[[x-16,y,z-10,2.4],[x,y,z-13.2,2.4],[x+16,y,z-10,2.4]],5)
+    }
+   }
   }
  }
  // Pants seat. Hem sits over upper edge.

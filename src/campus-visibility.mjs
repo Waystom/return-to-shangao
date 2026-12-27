@@ -3,6 +3,8 @@
 // can cover a whole building. Test the real bounds of each selected instance.
 import {T} from './vendor/district117.mjs'
 
+import {visibilityMap} from './campus-cover.mjs'
+
 const {abs}=Math
 function localBounds(g,plant){
  if(!g.boundingBox)g.computeBoundingBox()
@@ -18,6 +20,8 @@ function localBounds(g,plant){
 function prepare(mesh){
  const matrix=mesh.instanceMatrix,wall=mesh.geometry.attributes.wallSide
  const bounds=localBounds(mesh.geometry,!!wall)
+ // Maximum shader displacement at the highest supported wind speed.
+ const pad=wall?.35:mesh.geometry.attributes.kind?.array[0]===78?.29:.03
  const boxes=new Float32Array(matrix.count*6)
  const filtered=new Float32Array(matrix.array.length)
  const sides=wall&&new Float32Array(wall.array.length)
@@ -28,7 +32,7 @@ function prepare(mesh){
    for(let k=0;k<3;k++){
     const a=m[j+k],b=m[j+4+k],c=m[j+8+k]
     boxes[6*i+k]=a*x+b*y+c*z+m[j+12+k]
-    boxes[6*i+k+3]=abs(a)*u+abs(b)*v+abs(c)*w+.03
+    boxes[6*i+k+3]=abs(a)*u+abs(b)*v+abs(c)*w+pad
    }
   }
  }
@@ -38,7 +42,7 @@ function prepare(mesh){
   if(wall){wall.array=savedWall;wall.needsUpdate=true}
   version=matrix.version
  }
- function filter(planes,changed){
+ function filter(planes,changed,mask){
   const n=mesh.count
   if(!n)return false
   if(version!==matrix.version||oldCount!==n){
@@ -57,7 +61,7 @@ function prepare(mesh){
      outside=true;break
     }
    }
-   if(outside)continue
+   if(outside||mask?.hidden(x,y,z,u,v,w))continue
    if(count!==i){
     for(let j=0;j<16;j++)filtered[16*count+j]=a[16*i+j]
     if(wall)for(let j=0;j<3;j++)sides[3*count+j]=b[3*i+j]
@@ -80,7 +84,7 @@ function prepare(mesh){
 // Attach after load, before any pass. Only the main view may use the reduced
 // lists; a shadow refresh or a nested clock-tower reflection uses all casters.
 // Restore source matrices before gameplay ticks, mirror cameras or tile updates.
-export function campusVisibility(scene,camera,worldmat,skip){
+export function campusVisibility(scene,camera,worldmat,skip,solids,distance){
  const instances=[],blocks=[],hidden=[],changed=[]
  const view=new T.Frustum(),matrix=new T.Matrix4()
  for(const mesh of scene.children){
@@ -94,22 +98,53 @@ export function campusVisibility(scene,camera,worldmat,skip){
    blocks.push(mesh)
   }
  }
+ const occluders=[],prior=new T.Matrix4(),map=visibilityMap()
+ for(const mesh of blocks){
+  const g=mesh.geometry,p=solids.get(g)
+  if(p)occluders.push({mesh,g,p,active:false})
+ }
+ let ready=false
+ function depth(cam){
+  if(!cam.isPerspectiveCamera||scene.overrideMaterial||worldmat.side!==T.DoubleSide||
+     worldmat.transparent||!worldmat.visible||!worldmat.depthWrite||worldmat.opacity<1||
+     __LOCAL_TEST__&&globalThis.__qa?.noCover)return null
+  let refresh=!ready||!prior.equals(matrix)
+  for(const batch of occluders){
+   const {mesh:m,g}=batch
+   const draw=m.visible&&m.geometry===g&&m.material===worldmat&&g.drawRange.start===0&&
+    g.drawRange.count===Infinity&&!g.groups.length&&m.layers.test(cam.layers)&&
+    identity.equals(m.matrixWorld)&&(!m.frustumCulled||view.intersectsObject(m))
+   if(draw!==batch.active){batch.active=draw;refresh=true}
+  }
+  if(refresh){
+   ready=true;prior.copy(matrix)
+   map.begin(matrix,cam.near,cam.far,cam.aspect)
+   for(const {p,active} of occluders)if(active)map.add(p)
+  }
+  return map
+ }
  const before=scene.onBeforeRender,after=scene.onAfterRender
  const identity=new T.Matrix4()
  scene.onBeforeRender=function(renderer,s,cam,target){
   before.call(this,renderer,s,cam,target)
   if(cam!==camera)return
-  if(renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate||skip())return
-  if(__LOCAL_TEST__&&globalThis.__qa?.unculled)return
+  if(skip())return
+  if(renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate){
+   distance.start(cam,renderer);return
+  }
+  if(__LOCAL_TEST__&&globalThis.__qa?.unculled){distance.start(cam,renderer);return}
   view.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  const mask=cam.position.z>90||cam.position.z< -310?null:depth(cam)
+  distance.start(cam,renderer)
   for(const {mesh,filter} of instances){
    if(!mesh.visible||!identity.equals(mesh.matrixWorld))continue
-   if((mesh.frustumCulled&&!view.intersectsObject(mesh))||!filter(view.planes,changed)){
+   if((mesh.frustumCulled&&!view.intersectsObject(mesh))||!filter(view.planes,changed,mask)){
     mesh.visible=false;hidden.push(mesh)
    }
   }
   for(const m of blocks){
-   if(m.visible&&identity.equals(m.matrixWorld)&&m.geometry.boundingBox&&!view.intersectsBox(m.geometry.boundingBox)){
+   if(m.visible&&identity.equals(m.matrixWorld)&&m.geometry.boundingBox&&
+      (!view.intersectsBox(m.geometry.boundingBox)||mask?.box(m.geometry.boundingBox))){
     m.visible=false;hidden.push(m)
    }
   }
@@ -118,6 +153,7 @@ export function campusVisibility(scene,camera,worldmat,skip){
   if(cam===camera){
    for(const m of hidden)m.visible=true
    for(const restore of changed)restore()
+   distance.end()
    hidden.length=changed.length=0
   }
   after.call(this,renderer,s,cam)

@@ -1,3 +1,4 @@
+import {pulse} from './pulse.mjs'
 import {poseVersion,PoseStream} from '../../shared/pose-stream.mjs'
 // One room on the same origin. Never ship a password in a link or save it locally.
 export const store={
@@ -10,9 +11,16 @@ export class Session{
   this.players=new Map();this.stories=new Map();this.drops=new Map()
   this.fixtures={};this.weather=null;this.account={balance:0,bag:{},friends:[],blocked:[]}
   this.nick='';this.courts=new Map();this.here=0;this.fails=0;this.token=store.get('token','')
-  addEventListener('online',()=>{if(!this.ready&&this.retry)this.reopen()})
+  this.pass='';this.rtt=0
+  const wake=()=>{
+   if(!this.active)return
+   if(!this.ready&&this.retry)this.reopen()
+   else if(this.ready&&this.ws?.readyState!==1)this.ws?.onclose?.()
+   else this.pulse?.wake()
+  }
+  addEventListener('online',wake)
   addEventListener('pagehide',()=>{if(this.ws)this.ws.close()})
-  addEventListener('pageshow',e=>{if(e.persisted&&this.active&&!this.ready)this.reopen()})
+  addEventListener('pageshow',e=>{if(e.persisted)wake()})
  }
  get me(){return this.players.get(this.id)}
  blocked(id){return !!this.account.blocked?.some(f=>f.id===id)}
@@ -30,20 +38,27 @@ export class Session{
    if(this.ready)this.send({t:'logout'})
    store.set('token',null);this.token=''
   }
-  this.ready=false
+  this.ready=false;this.pass='';this.unwatch()
   this.ws?.close();this.ws=null
  }
- reopen(){this.open(!this.guest&&this.token?{t:'resume',token:this.token}:{t:'guest',nick:this.nick,look:this.me?.look||{}})}
+ unwatch(){this.pulse?.stop();this.pulse=null;this.rtt=0}
+ reopen(){this.open(!this.guest&&this.token?{t:'resume',token:this.token}:{t:'guest',nick:this.nick,look:this.me?.look||{},pass:this.pass||undefined})}
  open(auth){
   this.nick=auth.t==='guest'?auth.nick||'':''
   clearTimeout(this.retry);this.retry=null
-  this.ws?.close();this.ready=false
+  this.unwatch();this.ws?.close();this.ready=false
   const ws=this.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
   ws.binaryType='arraybuffer'
   const stream=new PoseStream()
-  const deadline=setTimeout(()=>{if(ws.readyState!==3)ws.close()},17000)
+  // Never wait for a blackholed TCP connection to finish its close handshake.
+  const drop=()=>{
+   if(this.ws!==ws||done)return
+   ws.onclose()
+   try{ws.close(4000,'reconnect')}catch{}
+  }
+  const deadline=setTimeout(drop,17000)
   let pending=true,done=false
-  ws.onopen=()=>{if(this.ws===ws){ws.send(JSON.stringify({...auth,storyIndex:true,poseFormat:this.plain?0:poseVersion}));auth=null}}
+  ws.onopen=()=>{if(this.ws===ws){ws.send(JSON.stringify({...auth,continuity:1,mailbox:true,storyIndex:true,poseFormat:this.plain?0:poseVersion}));auth=null}}
   ws.onmessage=e=>{
    if(this.ws!==ws)return
    let m
@@ -57,8 +72,9 @@ export class Session{
     ws.close(4000,'reset positions')
     return
    }
+   if(m.t==='probe'){this.pulse?.receive(m.n);return}
    if(m.t==='bye'||(pending&&m.t==='error')){
-    clearTimeout(deadline);done=true
+    clearTimeout(deadline);done=true;this.unwatch()
     if(m.retryable){
      this.ready=false;ws.close();this.ws=null
      if(!this.active){this.notify({...m,t:'denied'});return}
@@ -74,6 +90,12 @@ export class Session{
     clearTimeout(deadline);pending=false
     m.reconnect=this.active;this.active=this.ready=true
     this.fails=0;this.id=m.id;this.guest=m.guest
+    this.pass=m.guest?m.pass||'':''
+    delete m.pass
+    if(m.probe===1)this.pulse=pulse(n=>{
+     if(this.ws!==ws||ws.readyState!==1){drop();return}
+     try{ws.send(JSON.stringify({t:'probe',n}))}catch{drop()}
+    },drop,ms=>this.rtt=ms)
     if(!m.guest){this.token=m.token||this.token;store.set('token',this.token)}
     this.courts=new Map((m.hoops||[]).map(g=>[g.id,g]))
     this.account=m.account;this.weather=m.weather
@@ -115,7 +137,7 @@ export class Session{
   ws.onclose=()=>{
    clearTimeout(deadline)
    if(done||this.ws!==ws)return
-   this.ready=false
+   done=true;this.ws=null;this.unwatch();this.ready=false
    if(!this.active){this.notify({t:'denied',message:'暂时无法连接校园服务器，请检查网络后重试。'});return}
    this.notify({t:'offline'})
    this.retry=setTimeout(()=>this.reopen(),Math.min(14000,900*Math.pow(1.6,this.fails++))*(.8+Math.random()*.4))

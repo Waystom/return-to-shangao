@@ -31,20 +31,20 @@ async function website(origin){
  const page=await request('/')
  check(page.status===200&&page.headers.get('content-type')?.includes('text/html'),'首页未正常返回')
  const html=await page.text()
- check(/<title>[^<]*重返善高[^<]*\b123\b[^<]*回班[^<]*<\/title>/i.test(html),'首页没有 123 回班标题')
- const entry=html.match(/["']assets\/world121\.bin["']\s*:\s*\{\s*["']?bytes["']?\s*:\s*(\d+)\s*,\s*["']?hash["']?\s*:\s*["']([a-f0-9]{16})["']/)
+ check(/<title>[^<]*重返善高[^<]*\b124\b[^<]*下课了[^<]*<\/title>/i.test(html),'首页没有 124 下课了标题')
+ const entry=html.match(/["']assets\/world124\.bin["']\s*:\s*\{\s*["']?bytes["']?\s*:\s*(\d+)\s*,\s*["']?hash["']?\s*:\s*["']([a-f0-9]{16})["']/)
  check(entry,'首页缺少世界模型版本信息')
  const size=Number(entry[1]),part=Math.ceil(size/chunkBytes)-1
  check(Number.isSafeInteger(size)&&part>=1&&part<10000,'世界模型分段数量异常')
  stage='资源分段'
- const res=await request('/assets/world121.bin?v='+entry[2]+'&part='+part,'HEAD')
+ const res=await request('/assets/world124.bin?v='+entry[2]+'&part='+part,'HEAD')
  const header=name=>res.headers.get(name)||''
  check(res.status===200,'分段 HEAD 请求失败')
  check(header('x-asset-part')===String(part),'缺少或错误的 X-Asset-Part')
  check(header('content-type').startsWith('application/octet-stream'),'分段 MIME 类型异常')
  check(Number(header('content-length'))===size-part*chunkBytes,'分段 Content-Length 不符')
  check(/\bimmutable\b/i.test(header('cache-control'))&&/\bmax-age=31536000\b/i.test(header('cache-control')),'版本化资源未设置长期缓存')
- console.log('✓ 123 回班首页及模型末段响应头')
+ console.log('✓ 124 下课了首页及模型末段响应头')
  stage='健康检查'
  const health=await request('/health')
  check(health.status===200&&health.headers.get('content-type')?.includes('application/json'),'健康检查 HTTP 响应异常')

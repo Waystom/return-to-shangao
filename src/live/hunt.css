@@ -1,0 +1,244 @@
+/* 124 · 课间游戏 */
+:is(#sgHunt,#sgBird,#sgCycle),#huntField{--dark:#123e37;--accent:#a04626;--leaf:#e2eadd;--ink:#153d35;--paper:#faf7ec;--muted:#50675d;--serif:"STSong","Noto Serif CJK SC",serif;font-variant-numeric:tabular-nums}
+:is(#sgHunt,#sgBird,#sgCycle){padding:0;margin:auto;width:min(570px,calc(100vw - 22px));border:0;background:var(--paper);color:var(--ink);border-radius:22px;max-height:calc(100% - 26px);box-shadow:0 22px 100px #13251950;overflow:hidden;outline:0}
+:is(#sgHunt,#sgBird,#sgCycle)[open]{display:flex;flex-direction:column}
+:is(#sgHunt,#sgBird,#sgCycle)::backdrop{background:#041c1c99;backdrop-filter:blur(7px)}
+:is(#sgHunt,#sgBird,#sgCycle) button,#huntField button{display:inline-flex;gap:6px;align-items:center;justify-content:center;font:inherit;font-weight:600;border:none;line-height:1.36;letter-spacing:0;cursor:pointer;touch-action:manipulation}
+:is(#sgHunt,#sgBird,#sgCycle) button:focus-visible,#huntField button:focus-visible{outline:2px solid #d79439;outline-offset:-4px}
+:is(#sgHunt,#sgBird,#sgCycle) button:disabled,#huntField button:disabled{cursor:default;opacity:.62}
+:is(#sgHunt,#sgBird,#sgCycle) .huntHero{background:linear-gradient(100deg,rgba(8,46,40,.96) 10%,rgba(6,40,33,.56)),var(--shot) center 49%/cover;position:relative;min-height:126px;padding:24px 26px;display:flex;align-items:center;isolation:isolate;flex-shrink:0;color:var(--paper)}
+.huntHero h2{font:700 32px/1.25 var(--serif);letter-spacing:.035em;margin:9px 0 0}
+.huntHero small{display:block;color:#f8ce88;font-weight:500;letter-spacing:.12em;font-size:13px}
+.huntHero .paperMark{position:absolute;z-index:-1;right:69px;top:15px;width:143px;transform:rotate(-4deg)}
+:is(#sgHunt,#sgBird,#sgCycle) .huntClose{position:absolute;right:13px;top:14px;border-radius:50%;background:#f7faeb1c;color:var(--paper);height:39px;width:39px;padding:0;border:1px solid #ffefc344}
+.huntSheet{padding:17px 24px 8px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+:is(#sgHunt,#sgBird,#sgCycle) footer{padding:7px 24px 19px;flex-shrink:0}
+:is(#sgHunt,#sgBird,#sgCycle) footer p,.huntIntro{font-size:13px;margin:9px 0 0;color:var(--muted);line-height:1.65}
+:is(#sgHunt,#sgBird,#sgCycle) footer p{text-align:center;font-size:12px}
+.huntAlert{font-size:13px;line-height:1.58;color:var(--accent);margin-bottom:8px;overflow-wrap:anywhere}
+.huntAlert:empty{display:none}
+.huntTabs,.huntBtns,.huntPass,.huntLine{display:flex;align-items:center;gap:9px}
+.huntTabs{margin:0 0 14px;background:#e1e6d9;padding:4px;border-radius:13px;gap:4px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntTabs button{flex:1;color:var(--muted);background:none;padding:9px 4px;white-space:nowrap;border-radius:10px}
+.huntTabs em{font-size:11px;font-style:normal;font-weight:400}
+:is(#sgHunt,#sgBird,#sgCycle) .huntTabs .chosen{background:#fffdf5;box-shadow:0 1px 5px #153d3422;color:var(--dark)}
+.huntTabs .chosen em{color:var(--accent)}
+.huntAreas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntAreas button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:132px;padding:13px 12px;color:#fff8e5;border-radius:14px;overflow:hidden;
+ background:linear-gradient(0deg,#052d2bd9 0%,#08272640 66%,#09201b2e),var(--shot) center/cover;box-shadow:inset 0 0 0 1px #0d392845;text-shadow:0 1px 3px #1c332c}
+:is(#sgHunt,#sgBird,#sgCycle) .huntAreas button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #f4bd60}
+.huntAreas span{position:absolute;font:italic 600 14px var(--serif);top:11px;left:12px}
+.huntAreas [aria-pressed=true]::after{content:"✓";position:absolute;right:10px;top:10px;border-radius:50%;background:#ffd28a;color:#12382f;font-size:14px;text-shadow:none;width:22px;line-height:22px}
+.huntAreas strong{font:700 20px/1.6 var(--serif)}
+.huntAreas small{font-weight:400;font-size:12px}
+.huntCaption{font-size:13px;color:var(--muted);margin:12px 0 16px}
+.huntCaption b{color:var(--accent)}
+.huntSteps{border-top:1px solid #143c3324;padding-top:6px}
+.huntSteps p{font-size:14px;line-height:1.72;margin:6px 0;display:flex;gap:10px;align-items:flex-start}
+.huntSteps i,.huntRoster i{background:var(--leaf);font:700 13px/24px var(--serif);border-radius:50%;width:24px;text-align:center;flex-shrink:0}
+.huntNick{display:flex;align-items:center;gap:14px;margin:13px 0 0;font-weight:500}
+:is(#sgHunt,#sgBird,#sgCycle) input{border:1px solid #31413733;border-radius:10px;padding:0 13px;height:41px;background:#ffffff91;font:inherit;color:var(--dark);min-width:0;flex:1;user-select:text}
+.huntBtns{margin-top:7px}
+:is(#sgHunt,#sgBird,#sgCycle) :is(.subtle,.main,.small){padding:11px 16px;border-radius:12px;background:var(--leaf);min-height:44px;color:var(--ink)}
+:is(#sgHunt,#sgBird,#sgCycle) .small{padding:6px 10px;border-radius:9px;min-height:34px;font-size:13px}
+:is(#sgHunt,#sgBird,#sgCycle) .main{background:var(--dark);color:var(--paper);flex:1}
+:is(#sgHunt,#sgBird,#sgCycle) .huntSheet .huntBtns button{flex:1;padding-inline:6px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntLine{margin:14px 0 9px;justify-content:space-between;color:var(--muted);font-size:13px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntLine :is(b,strong){font:700 18px/1.46 var(--serif);color:var(--dark)}
+:is(#sgHunt,#sgBird,#sgCycle) .huntRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.huntRoster>div{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #143c3324}
+.huntRoster i{color:#fff6e2;background:var(--mark);font:600 13px/32px var(--serif);width:32px}
+.huntRoster span{min-width:0}
+.huntRoster b,.huntRoster small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.huntRoster small{color:var(--muted);margin-top:2px}
+.huntPass{gap:6px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntPass button{padding:8px 12px;min-width:42px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntRecord{display:flex;gap:12px;justify-content:space-around;padding:20px 10px;border-radius:12px;background:#e8ebdc;color:var(--dark)}
+.huntRecord b{font:700 26px/1.34 var(--serif)}
+.huntRecord small{display:block;font:500 12px/1.6 sans-serif;color:var(--muted)}
+.huntLog{padding:0;list-style:none;line-height:1.8}
+.huntDirectory{display:grid;margin-block:14px 8px;gap:8px}
+:is(#sgHunt,#sgBird,#sgCycle) .huntDirectory button{background:var(--leaf);padding:12px 15px;border-radius:12px}
+.huntDirectory b{margin-right:auto}
+.huntDirectory span{font-weight:400;font-size:12px;margin-right:10px}
+.huntBlank{display:grid;justify-items:center;gap:12px;padding:32px 12px;color:var(--muted)}
+.huntBlank b{font:700 20px/1.5 var(--serif);color:var(--dark)}
+:is(#sgHunt,#sgBird,#sgCycle) button:hover:enabled{filter:brightness(1.06)}
+@media(max-width:520px){
+ :is(#sgHunt,#sgBird,#sgCycle) .huntHero{padding:20px;min-height:106px}
+ .huntHero h2{font-size:25px}
+ .huntHero .paperMark{width:88px;right:55px;top:13px}
+ .huntSheet{padding:14px 15px 6px}
+ :is(#sgHunt,#sgBird,#sgCycle) footer{padding:7px 15px 14px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntAreas button{min-height:108px;padding:8px}
+ .huntAreas{gap:6px}.huntAreas strong{font-size:15px}.huntAreas small{font-size:11px}
+ .huntSteps p{font-size:13px}.huntSteps i{line-height:22px;width:22px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs svg{display:none}
+ :is(#sgHunt,#sgBird,#sgCycle) :is(.main,.subtle){padding:10px 12px;font-size:14px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntPass input{font-size:12px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntPass button{padding:7px 9px}
+}
+@media(max-width:380px){
+ .huntHero .paperMark{display:none}
+ .huntHero h2{font-size:21px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntHero{padding:15px;min-height:84px}
+ .huntAreas strong{font-size:13px}.huntCaption{font-size:12px}
+ .huntSheet{padding-inline:11px}
+ :is(#sgHunt,#sgBird,#sgCycle) footer{padding-inline:11px}
+ .huntTabs em{font-size:10px}.huntBtns svg{display:none}
+}
+@media(max-height:660px){
+ :is(#sgHunt,#sgBird,#sgCycle){max-height:calc(100% - 12px)}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntHero{min-height:62px;padding-block:12px}.huntHero h2{font-size:21px;margin-top:4px}
+ .huntHero .paperMark{width:87px;top:6px}
+ .huntSheet{padding-block:8px 3px}
+ .huntTabs{margin-bottom:9px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntAreas button{min-height:87px}
+ .huntSteps p{font-size:12px;margin:4px 0}
+ .huntCaption{margin-block:7px}
+ :is(#sgHunt,#sgBird,#sgCycle) footer{padding-block:4px 10px}
+}
+@media(max-height:455px){
+ :is(#sgHunt,#sgBird,#sgCycle) .huntHero{min-height:46px;padding:11px 18px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntClose{top:4px;right:10px}
+ .huntHero small,.huntHero .paperMark,:is(#sgHunt,#sgBird,#sgCycle) footer p{display:none}
+ .huntHero h2{font-size:19px;margin:0}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs{position:absolute;right:60px;top:5px;border-radius:9px;padding:2px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs button{font-size:13px;padding:4px 9px}
+ .huntTabs svg{display:none}
+ .huntSteps p{font-size:12px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntAreas button{min-height:71px;padding:9px 11px;justify-content:center}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntAreas span{display:none}
+ .huntAreas strong{font-size:16px}
+ :is(#sgHunt,#sgBird,#sgCycle) footer{padding-block:0 8px}
+}
+
+:is(#sgHunt,#sgBird,#sgCycle) .iconOnly{padding-inline:10px}
+:is(#sgHunt,#sgBird,#sgCycle) .iconOnly svg{display:block}
+body[data-hunt] #ui>:not(#touchWalk),body[data-hunt] #liveToast,body[data-hunt=lobby] #touchWalk,body[data-hunt=end] #touchWalk,body:has(#huntField.blind:not([hidden])) #touchWalk{display:none!important}
+body[data-hunt] #touchWalk{bottom:max(29px,env(safe-area-inset-bottom))!important}
+#huntField{--glass:#092e2be8;--bar:rgba(248,244,218,.32);--edge:22px;--gold:#ffd78f;position:fixed;inset:0;z-index:12;pointer-events:none;color:var(--paper);overflow:hidden}
+#huntField button{pointer-events:auto}
+#huntField :is(.huntStatus,.huntMini,.huntQuit,.huntSound,.huntHelp,.huntConsole button,.huntToast){background:var(--glass);border:1px solid var(--bar);backdrop-filter:blur(9px);box-shadow:0 4px 17px #091b1530;border-radius:15px}
+#huntField .huntStatus{position:absolute;left:50%;top:var(--edge);transform:translateX(-50%);text-align:center;min-width:203px;padding:9px 19px 12px;overflow:hidden}
+.huntStatus>div{display:flex;align-items:center;justify-content:center;gap:18px}
+.huntStatus small{font-size:13px;color:#fbf4daba;display:block;white-space:nowrap}
+.huntStatus>i{position:absolute;bottom:0;background:var(--gold);height:4px;left:0;right:0;transform-origin:0 center}
+.huntRole{color:var(--gold);font:700 18px var(--serif)}
+.huntClock{font:700 27px/1.25 var(--serif);font-variant-numeric:tabular-nums}
+#huntField.lastBell .huntClock{color:#ffbc87}
+.lastBell .huntStatus>i{background:#ef8251}
+#huntField .huntMini{position:absolute;top:var(--edge);left:var(--edge);display:block;width:215px;padding:9px;overflow:hidden}
+.huntMini>div{display:flex;align-items:center;font-weight:400;justify-content:space-between;margin:0 1px 6px}
+.huntMini i{font:500 12px sans-serif;color:var(--gold)}
+.huntMini canvas{display:block;width:100%;border-radius:6px}
+#huntField.wide .huntMini{top:50%;left:50%;transform:translate(-50%,-50%);width:min(84vw,610px,125vh);z-index:6}
+#huntField .huntQuit{position:absolute;right:var(--edge);top:var(--edge);padding:10px 16px;border-radius:40px;z-index:1;min-height:43px}
+.huntReticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:5px;border:1px solid #fffdeaac;box-shadow:0 0 4px #2225,inset 0 0 4px #2226;border-radius:100%}
+.huntReticle i{display:block;background:#fffde8;border-radius:6px;width:4px;height:4px;box-shadow:0 0 4px #221d}
+.aimed .huntReticle{border:2px solid #ffcb60;padding:10px;background:#ffdd7340}
+#huntField .huntToast,#huntField .huntHelp{position:absolute;top:calc(var(--edge) + 87px);left:50%;transform:translateX(-50%);text-align:center;padding:9px 14px;max-width:min(500px,77%);width:max-content;font-weight:500;line-height:1.45;border-radius:24px}
+#huntField .huntToast:not(:empty){color:#342c20;background:#ffdfa4}
+.huntToast:empty,.huntHelp:empty{display:none}
+#huntField .huntHelp{top:auto;bottom:calc(79px + var(--edge));font-size:13px;padding:7px 13px}
+.huntConsole{position:absolute;bottom:var(--edge);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px}
+#huntField .huntConsole button{padding:13px 18px;line-height:1.3;min-height:50px;color:var(--paper);white-space:nowrap}
+.huntConsole kbd{background:#ffffff14;border:1px solid #fbf5e280;border-radius:6px;padding:4px 7px;font:500 14px/1 sans-serif;margin-right:3px}
+#huntField .huntConsole .huntTag,.huntConsole button[aria-pressed=true]{background:#fbefda;color:var(--dark);border-color:#fff5d3}
+#huntField .huntConsole .huntTag kbd{color:inherit;background:#113e3720;border-color:#153f3855}
+#huntField.aimed .huntConsole .huntTag{background:#ffcd74;color:#3a2915;outline:3px solid #fff1bdaa;outline-offset:3px}
+.huntMask{display:none}
+#huntField.blind{background:radial-gradient(ellipse at 50% 42%,#295746,#0d322e 66%);pointer-events:auto}
+#huntField.blind>*:not(.huntMask,.huntQuit,.huntSound,.huntToast){display:none}
+#huntField.blind .huntMask{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.huntMask .paperMark{width:min(158px,23vh)}
+.huntMask b{font:700 clamp(22px,4vw,39px)/1.6 var(--serif);letter-spacing:.06em}
+.huntMask span{color:#d1e0cc;letter-spacing:.08em}
+.huntMask strong{font:700 clamp(54px,10vw,112px)/1.4 var(--serif);color:var(--gold)}
+@media(pointer:coarse),(max-width:760px){
+ #huntField{--edge:14px}
+ #huntField .huntMini{width:min(30vw,164px);padding:6px;border-radius:11px}
+ .huntMini>div{font-size:11px;margin-bottom:4px}.huntMini i{font-size:10px}
+ #huntField .huntStatus{min-width:142px;padding:8px 11px 10px}
+ .huntStatus>div{gap:11px}
+ .huntStatus small{font-size:11px}
+ .huntRole{font-size:14px}
+ .huntClock{font-size:20px}
+ #huntField .huntQuit{padding:9px 12px;font-size:12px;gap:2px}
+ #huntField .huntConsole{left:auto;right:20px;transform:none;display:grid;grid-template-columns:min-content min-content;gap:8px;bottom:max(26px,env(safe-area-inset-bottom))}
+ #huntField .huntConsole button{font-size:13px;min-height:45px;padding:10px 12px;min-width:61px;border-radius:24px}
+ #huntField .huntConsole .huntTag{grid-column:1 / 3;min-height:50px;font-size:16px}
+ #huntField .huntToast,#huntField .huntHelp{font-size:12px}
+ #huntField .huntToast{top:calc(var(--edge) + 118px)}
+ #huntField .huntHelp{bottom:max(148px,calc(122px + env(safe-area-inset-bottom)))}
+ .huntConsole kbd{display:none}
+}
+@media(max-width:580px){
+ #huntField .huntStatus{left:calc(31vw + var(--edge) + 6px);transform:none;min-width:123px}
+ #huntField .huntQuit span{display:none}
+ #huntField .huntQuit{padding:9px;min-width:43px}
+ #huntField .huntQuit:has(span[data-yes]){width:auto;top:calc(var(--edge) + 55px);background:#8c3425}
+ #huntField .huntQuit span[data-yes]{display:block}
+ #huntField .huntMini{width:min(31vw,143px)}
+}
+@media(max-height:515px){
+ #huntField{--edge:9px}
+ #huntField .huntMini{width:min(24vw,144px)}
+ #huntField .huntToast{top:auto;bottom:var(--edge);max-width:44vw;padding:7px 12px}
+ #huntField .huntStatus{padding-block:6px;min-width:126px}
+ #huntField .huntHelp{bottom:var(--edge);font-size:11px;max-width:40vw;padding:6px 9px}
+ #huntField .huntToast:not(:empty)~.huntHelp{display:none}
+ #huntField .huntConsole{right:13px;bottom:15px}
+ #huntField .huntConsole button{min-height:41px}
+ body[data-hunt] #touchWalk{bottom:15px!important;left:14px;max-width:98px}
+}
+
+#huntField .huntSound{position:absolute;top:var(--edge);right:calc(var(--edge) + 99px);color:var(--paper);min-width:43px;min-height:43px;padding:9px;border-radius:50%;z-index:1}
+#huntField .huntSound[aria-pressed=true]{background:#ffdc96;color:#123e37}
+#huntField .huntSound[aria-pressed=false]{color:#fffbefda}
+@media(pointer:coarse),(max-width:760px){
+ #huntField .huntSound{right:calc(var(--edge) + 83px)}
+}
+@media(max-width:580px){
+ #huntField .huntSound{right:calc(var(--edge) + 49px)}
+ #huntField .huntStatus{left:calc(31vw + var(--edge) + 9px)}
+}
+@media(max-width:371px){
+ #huntField{--edge:9px}
+ #huntField .huntMini{width:28vw}
+ #huntField .huntStatus{left:calc(28vw + var(--edge) + 6px);min-width:108px;padding-inline:7px}
+ #huntField .huntStatus>div{gap:6px}
+ #huntField .huntClock{font-size:16px}
+ #huntField .huntRole{font-size:12px}
+ #huntField .huntMini i{font-size:0}
+ #huntField .huntMini i:after{content:'↑';font-size:10px}
+}
+@media(max-height:515px){
+ #huntField .huntStatus{left:50%;transform:translateX(-50%)}
+ #huntField .huntToast{max-width:36vw}
+}
+@media(max-width:545px){
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs button{flex-direction:column;gap:2px;font-size:14px}
+}
+@media(max-height:455px){
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs button{flex-direction:row;font-size:12px;gap:4px;padding:4px 7px}
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs em{display:none}
+}
+@media(max-height:455px) and (max-width:606px){
+ :is(#sgHunt,#sgBird,#sgCycle) .huntTabs{position:static;padding:4px}
+}
+@media(max-width:350px){
+ #huntField .huntConsole{right:12px}
+ #huntField .huntConsole button{padding-inline:9px;min-width:60px}
+}
+.huntBearing{position:absolute;left:50%;top:50%;width:101px;height:101px;border:1px solid #fffade82;border-radius:50%;color:#ffcf6e;opacity:.98;box-shadow:0 0 3px #28241240}
+.huntBearing svg{position:absolute;left:calc(50% - 12px);top:-10px;filter:drop-shadow(0 1px 3px #1d1f19ad)}
+.huntBearing[hidden]{display:none}
+
+/* Only show the direct invite row while there is a peer, or a pending call. */
+.huntSheet .directCall[hidden]{display:none}
+.huntSheet .directCall:not([hidden]){margin:12px 0 0;padding:10px;border-radius:12px;background:#e8ecdf;width:auto;min-width:0;grid-template-columns:minmax(0,1fr)}
+.huntSheet .directCall select{min-width:0;flex:1;width:0;background:#fffef6;border:1px solid #ccd9cd;border-radius:9px;padding:6px;color:var(--dark);height:39px;font:inherit;font-size:14px;cursor:pointer}
+:is(#sgHunt,#sgBird,#sgCycle) .directCall button{width:auto;max-width:52%;font-size:13px;color:#fffdf0;background:#24634e;border-radius:10px;padding:8px 11px;min-height:39px}
+:is(#sgHunt,#sgBird,#sgCycle) .directCall .quiet{min-height:33px;padding:5px 11px;color:#7c3627;background:#fff9eb}
+.huntSheet .directCall small{min-width:0;overflow-wrap:anywhere;color:var(--dark);font-size:13px}

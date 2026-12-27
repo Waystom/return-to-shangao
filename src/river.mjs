@@ -1,4 +1,5 @@
 import {T} from './vendor/district117.mjs'
+import {snowCover} from './live/weather-cover.mjs'
 import {wet,overcast} from './live/weather.mjs'
 // A reduced-resolution reflection uses a camera mirrored in the actual canal
 // level. Clip against its waterline. The result is projected in world space so
@@ -9,7 +10,7 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
  const matrix=new T.Matrix4()
  const half=renderer.extensions.has('EXT_color_buffer_float')
  const target=new T.WebGLRenderTarget(pond?940:672,pond?590:416,{type:half?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true})
- const uni={rainWet:wet,reflected:{value:target.texture},mirror:{value:matrix},strength:{value:0},wave:{value:0},period:{value:0},dilution:{value:1},fog:{value:new T.Color()}}
+ const uni={sunward:sky.material.uniforms.dir,clouds:overcast,ice:snowCover,rainWet:wet,reflected:{value:target.texture},mirror:{value:matrix},strength:{value:0},wave:{value:0},period:{value:0},dilution:{value:1},fog:{value:new T.Color()}}
  const mat=new T.ShaderMaterial({
   uniforms:uni,
   vertexShader:[
@@ -25,7 +26,7 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
    'varying vec3 pos; varying vec4 ndf;',
    'uniform sampler2D reflected;',
    'uniform float strength,period,wave,dilution,rainWet;',
-   'uniform vec3 fog;',
+   'uniform vec3 fog,sunward; uniform float clouds,ice;',
    noise,
    'void main(){',
    ' vec3 vv=cameraPosition-pos;float dist=length(vv);vec3 v=vv/dist;',
@@ -70,7 +71,14 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
    ' water*=vec3(1.,.903,.82)*(.83+.45*ripple);water*=1.-dark*.892-sunset*.33;',
    ' vec3 c=water*(1.-.583*fres)+refl*vec3(.728,.794,.739)*(.348+.512*fres);',
    ' float sparkle=smoothstep(.534,.735,small+.419*ripple-.36)*smoothstep(.67,.94,line);',
-   ' c+=vec3(.74,.789,.814)*sparkle*(.147-.142*dark);',
+   ' c+=vec3(.74,.789,.814)*sparkle*(.139-.134*dark);',
+   ' if(dark<.5&&clouds<.7){',
+   '   vec3 normal=normalize(vec3(b*.271,1.,a*.281));',
+   '   float ray=clamp(dot(reflect(-v,normal),sunward),0.,1.);',
+   '   vec3 varnish=mix(vec3(1.,.953,.82),vec3(1.52,.737,.343),sunset);',
+   '   c+=varnish*(.18*pow(ray,51.)+1.41*pow(ray,586.))*(1.-clouds)*(.29+.71*amp);',
+   ' }',
+   ' c=mix(c,vec3(.137,.198,.218)*(1.-dark*.84),ice*.215);',
    pond?`
      // A shallow reflecting basin. Submerged dark flagstones and pale mineral
      // seams show through the sky, increasing at higher viewing angles.
@@ -133,6 +141,7 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
   little.name="石窗水庭 · 倒影";little.renderOrder=1;scene.add(little)
  }
  const tmp=new T.Vector3(),skyOrigin=new T.Vector3()
+ let lastBodies='',glassTime=-1,wetness=-1,white=-1
  let x=1e6,z=1e6,y=1e6,dir=1e6,tilt=1e6,when=-1,fov=0,aspect=0,clouds=-1
  function update(day,exterior,detail,clock){
   const v=source.position
@@ -154,7 +163,13 @@ export function canal(renderer,scene,sky,source,noise,pond=false){
    if((v.x>-118&&tmp.x>.671)||(v.x< -143&&tmp.x<-.67))return
   }
   uni.strength.value=1
-  if(!(__LOCAL_TEST__&&globalThis.__qa?.recording)&&clouds===overcast.value&&day===when&&Math.hypot(x-v.x,y-v.y,z-v.z)<(pond?.115:.27)&&Math.abs(source.rotation.y-dir)<.167&&Math.abs(source.rotation.x-tilt)<.147&&source.fov===fov&&aspect===source.aspect)return
+  const bodies=scene.userData.waterBodies||''
+  // Reflections get a new render on roster/visibility changes even if the
+  // camera has barely moved (private story reading or an opt-in group shot).
+  const clear=lastBodies===bodies&&wetness===wet.value&&white===snowCover.value&&
+    (!bodies||Math.abs(clock-glassTime)<.282)
+  if(clear&&!(__LOCAL_TEST__&&globalThis.__qa?.recording)&&clouds===overcast.value&&day===when&&Math.hypot(x-v.x,y-v.y,z-v.z)<(pond?.115:.27)&&Math.abs(source.rotation.y-dir)<.167&&Math.abs(source.rotation.x-tilt)<.147&&source.fov===fov&&aspect===source.aspect)return
+  lastBodies=bodies;glassTime=clock;wetness=wet.value;white=snowCover.value
   x=v.x;y=v.y;z=v.z;dir=source.rotation.y;tilt=source.rotation.x;when=day;clouds=overcast.value;fov=source.fov;aspect=source.aspect
   mirror.position.set(x,2*level-y,z);mirror.rotation.set(-tilt,dir,0,'YXZ')
   mirror.aspect=aspect;mirror.fov=Math.min(123,fov*1.146+3.5);mirror.near=.085;mirror.far=780
