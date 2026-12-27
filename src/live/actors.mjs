@@ -107,7 +107,8 @@ export function createActors(scene,cam,s){
   let moving=false
   for(const p of candidates){
    const id=p.id,own=id===s.id,seat=portrait?.desks?.get(id)
-   const target=portrait?.samples?.get(id)||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
+   const sample=portrait?.samples?.get(id)
+   const target=sample||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
    let o=active.get(id)
    if(own&&!third&&!o)continue
    const important=own||shooters?.has(id)||portrait?.party.has(id)
@@ -116,7 +117,10 @@ export function createActors(scene,cam,s){
     if(o)reset(id)
     const doll=createStudent(p.look||{},!important),tag=own?null:label(p.name),foot=shade()
     root.add(doll.group,foot);if(tag)root.add(tag)
-    o={doll,tag,look:p.look,state:{...target},shade:foot}
+    // A participant entering from first-person view can get a rig here
+    // for the first time. Never seed the movement cache from a photo.
+    const initial=sample?(own?here:p.pose):target
+    o={doll,tag,look:p.look,state:{...initial},shade:foot}
     active.set(id,o);built++
    }
    o.seen=now;o.cached=false
@@ -156,7 +160,7 @@ export function createActors(scene,cam,s){
      const dx=portrait.pos.x-y.x,dy=-portrait.pos.z-y.y
      deskPose=dx>0?{yaw:y.yaw-Math.atan2(dx,dy),pitch:Math.atan2(portrait.pos.y-y.z-o.doll.height+.49,Math.hypot(dx,dy))}:{yaw:0,pitch:0}
     }
-    o.doll.animate({...y,t:y.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:y.prop??(p.held||'')},dt)
+    o.doll.animate({...y,t:sample?.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:sample?.prop??(p.held||'')},dt)
     moving=true
    }
    if(own)continue

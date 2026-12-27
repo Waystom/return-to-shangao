@@ -15,8 +15,9 @@ export function routeCamera(api,s,motion,notice){
  const say=text=>{const el=$('.snapStatus');if(el)el.textContent=text}
  const status=()=>{const p=motion.getPose();return atStation(station.n,p)&&!motion.seat&&!['jump','crouch'].includes(p.action)}
  function withdraw(){
-  if(waiting&&s.ready)s.send({t:'snap',op:'out'})
+  const send=waiting&&s.ready
   line=null;waiting=false;pending=false
+  if(send)s.send({t:'snap',op:'out'})
  }
  function close(){
   if(!box)return

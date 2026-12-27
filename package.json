@@ -8,7 +8,7 @@
     "test": "node tools/routes.cjs",
     "start": "node server/start.mjs",
     "dev": "node tools/build.mjs --dev",
-    "check": "npm test && node qa/grid.mjs && node qa/classroom-seats.mjs && node qa/classroom-test.mjs && node qa/student-test.mjs && node qa/server.mjs && node qa/reading.mjs && node qa/assets.mjs && node qa/courts.mjs && node qa/court-cameras.mjs && node qa/shoot-poses.mjs && node qa/hoops.mjs && node qa/invites.mjs && node qa/blackboard.mjs && node qa/graduation.mjs && node qa/find.mjs && node qa/itinerary.mjs && node qa/snapshot.mjs && node qa/book-data.mjs && node qa/calls.mjs && node qa/pose-stream.mjs",
+    "check": "npm test && node qa/grid.mjs && node qa/classroom-seats.mjs && node qa/classroom-test.mjs && node qa/student-test.mjs && node qa/server.mjs && node qa/reading.mjs && node qa/assets.mjs && node qa/courts.mjs && node qa/court-cameras.mjs && node qa/shoot-poses.mjs && node qa/hoops.mjs && node qa/invites.mjs && node qa/blackboard.mjs && node qa/graduation.mjs && node qa/find.mjs && node qa/itinerary.mjs && node qa/snapshot.mjs && node qa/snapshot-state.mjs && node qa/book-data.mjs && node qa/calls.mjs && node qa/pose-stream.mjs",
     "test:browser": "node qa/duo.mjs && node qa/reconnect.mjs",
     "test:engines": "ENGINE=webkit node qa/cross.mjs && ENGINE=firefox node qa/cross.mjs",
     "test:mobile": "node qa/smoke.mjs --mobile",
