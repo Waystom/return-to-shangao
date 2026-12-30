@@ -8,7 +8,7 @@ import {meetingRoom} from './meeting-room.mjs'
 import {when} from './session.mjs'
 const green='#123f38',rust='#9f4026',ivory='#fbf7e9'
 const stock={shelf:'47',wing:'30d1',meal:'27',school:'02d1',room:'69',floor:'76d1',night:'29d2',hall:'83d1',bridge:'74',hoops:'15'}
-const illustrations={pitch:'kick',cycle:'bike',bird:'bird',hide:'hide',planes:'planes',walk:'river',gate:'gate'}
+const illustrations={fly:'fly',exam:'exam',spring:'spring',fountain:'fountain',relay:'relay',race:'race',stone:'stone',stars:'stage',dinner:'dinner',pitch:'kick',cycle:'bike',bird:'bird',hide:'hide',planes:'planes',walk:'river',gate:'gate'}
 const scene=k=>illustrations[k]?'assets/break/full/'+illustrations[k]+'.webp':'assets/photos/'+stock[k]+'.jpg'
 const canvas=(x,y)=>Object.assign(document.createElement('canvas'),{width:x,height:y})
 const serif='"STSong","Source Han Serif CN","Noto Serif CJK SC",serif'
@@ -35,20 +35,41 @@ function details(url,story){
  if(args.has('stroll')){
   const code=/^[0-9a-f]{20}$/.test(args.get('stroll'))
   return {scene:'walk',kind:'结伴散步',title:'等你，一起走一段。',where:'北校区　/　指给你看，记忆里的风景。',
-   ref:'下课了  /  两个人的散步',tag:' 同 伴 ',small:code?'扫码结伴，十分钟内一人有效':'扫码进校，再约同学散步'}
+   ref:'放学别走  /  两个人的散步',tag:' 同 伴 ',small:code?'扫码结伴，十分钟内一人有效':'扫码进校，再约同学散步'}
  }
  if(args.has('kick'))return {scene:'pitch',kind:'操场踢球',title:'上操场踢两脚？',
-  where:'田径场　/　传球、射门，跑回去守一个球。',ref:'北校区  /  下课了',tag:' 踢 球 ',small:'扫码直接上场，最多十六人'}
+  where:'田径场　/　传球、射门，跑回去守一个球。',ref:'北校区  /  放学别走',tag:' 踢 球 ',small:'扫码直接上场，最多十六人'}
  if(args.has('ride')){
   const code=/^[0-9a-f]{16}$/.test(args.get('ride'))
   return {scene:'cycle',kind:'放学骑一程',title:'一起骑这段老路吧。',where:'北校门　/　人民大道，转进施家路。',
    ref:'放学  /  1.8 公里',tag:'同 行',small:code?'扫码并肩骑，限一人加入':'扫码上车，再邀请一位同学'}
  }
+ if(args.get('sky')==='exam'&&['1','116'].includes(args.get('spot')))return {scene:'exam',kind:'那年高考',title:'还记得这七条红毯吗？',where:'回到六月的校门口，再一起走一次。',tag:'高 考',ref:'人民大道  /  2025.06',small:'扫码到校门口，写下那时的心情'}
+ if(args.get('sky')==='bloom'&&args.get('spot')==='113')return {scene:'spring',kind:'樱花季',title:'钟楼下，又开花了。',where:'一起来泮池西侧，看看树枝间的晚霞。',tag:'四 月',ref:'泮池  /  树下',small:'扫码去树下'}
+ if(args.get('spot')==='114'&&args.get('pair')==='1')return {scene:'fountain',kind:'隔水挥手',title:'我在泮池这头。',where:'在石板路上挥挥手，等水花连起两岸。',tag:'挥 手',ref:'泮池  /  两岸',small:'扫码去对岸'}
+ if(args.has('fly'))return {scene:'fly',kind:'西看台纸飞机',title:'我来投，你来接。',where:'一架纸飞机，绕过熟悉的看台。',tag:'试 飞',ref:'田径场  /  西看台',small:args.get('fly')==='1'?'扫码去试飞':'扫码加入同一次试飞'}
+ if(args.has('race')){
+  const relay=args.get('race').startsWith('400')
+  return {scene:relay?'relay':'race',kind:relay?'一圈接力':'百米短跑',title:relay?'下一棒，交给你。':'看谁先冲过终点。',
+   where:relay?'田径场　/　400 米　·　一起跑完这一圈。':'西直道　/　100 米　·　听到发令就出发。',
+   ref:'田径场  /  西直道',tag:relay?'接 棒':'短 跑',small:args.get('race').includes('-')?'开跑前扫码加入同一场':'扫码到起跑线'}
+ }
+ if(args.get('stone')==='1')return {scene:'stone',kind:'桥边五子棋',title:'过来，陪我下一盘。',where:'蒙子桥　/　东岸石桌　·　我坐这头，你坐那头。',ref:'蒙子桥  /  东岸',tag:'对 弈',small:'扫码到石桌旁，坐下对弈或观棋'}
+ if(args.has('hall')){
+  const key=args.get('hall')
+  const where=/^\d\d-\d\d$/.test(key)?key.slice(0,2)+' 排 '+key.slice(3)+' 座旁':'报告厅'
+  return {scene:'stars',kind:'星光接力',title:'灯要暗了，坐我旁边吧。',where:'体艺馆　/　'+where+'　·　一起点亮钟楼。',ref:'报告厅  /  '+where,tag:'举 灯',small:'扫码进报告厅，选座位一起举灯'}
+ }
+ if(args.has('dinner')){
+  const table=args.get('dinner')
+  const number=/^[12]-\d{3}$/.test(table)?(table[0]==='1'?'一楼':'二楼')+' '+table.slice(2)+' 桌':'餐厅窗口'
+  return {scene:'dinner',kind:'食堂拼桌',title:'放学别走，一起吃饭。',where:'善高食堂　/　'+number+'　·　看谁还记得当年的口味。',ref:'食堂  /  '+number,tag:'同 桌',small:'扫码到食堂，挑个空位坐下'}
+ }
  if(args.has('bird')){
   const code=/^[0-9a-f]{16}$/.test(args.get('bird')),style=args.get(code?'style':'bird')
   return {scene:'bird',kind:'课间羽毛球',title:style==='solo'?'九个落点，试试手感。':style==='duel'?'下课来场对打？':'我们能接几拍？',
    where:'食堂前　/　'+(style==='solo'?'九球练习，打中星标。':style==='duel'?'两个人，打一局七分封顶的球。':'两个人一起接住一百秒。'),
-   ref:'北校区  /  下课了',tag:'挥 拍',small:code?'扫码加入本局，开球前有效':style==='solo'?'扫码练习选点和挥拍':'扫码开局，再邀请你的同学'}
+   ref:'北校区  /  放学别走',tag:'挥 拍',small:code?'扫码加入本局，开球前有效':style==='solo'?'扫码练习选点和挥拍':'扫码开局，再邀请你的同学'}
  }
  if(args.has('hide')||args.has('planes')){
   const team=args.get('team')==='1',solo=args.has('planes'),guest=/^[a-f0-9]{16}$/.test(args.get('hide'))
@@ -56,7 +77,7 @@ function details(url,story){
   const name=new Map([['shelf','图书馆二层'],['wing','三号楼二楼'],['meal','食堂一楼']]).get(key)
   return {scene:key==='shelf'&&(solo||team)?'planes':key==='wing'&&!solo&&!team?'hide':name?key:'wing',kind:team?'一起找纸飞机':solo?'找纸飞机':'校园捉迷藏',title:team?'一起找，八架纸飞机。':solo?'五架纸飞机，你找得到吗？':'我藏好了，你来找。',
    where:(name||'嘉善高级中学')+'　/　'+(team?'两分钟，叫上队友，一起收齐八架。':solo?'限时两分钟，挑战今天的五架纸飞机。':'被找到的同学，一起来找剩下的人。'),
-   ref:'北校区  /  下课了',tag:solo||team?'纸 翼':'课 间',small:team&&!guest?'扫码发起合作局，最多六人':solo?'扫码挑战，单人就能玩':guest?'扫码加入同一局，开局前有效':'扫码开局，叫上同学一起玩'}
+   ref:'北校区  /  放学别走',tag:solo||team?'纸 翼':'课 间',small:team&&!guest?'扫码发起合作局，最多六人':solo?'扫码挑战，单人就能玩':guest?'扫码加入同一局，开局前有效':'扫码开局，叫上同学一起玩'}
  }
  if(args.has('pages')){
   const n=args.get('pages').split('.').length
@@ -143,7 +164,7 @@ function print(canvas,qr,picture,d){
 }
 export function invitationCard(url,story,spot){
  const d=spot?{kind:'地点邀请卡',title:'还记得这里吗？',where:spot.place+'　/　'+spot.day,ref:'初夏相册 · '+spot.n,tag:'再 会',small:'扫码回来，写下你的一页'}:details(url,story)
- const qr=invitationCode(url),pitch=d.scene==='pitch'
+ const qr=invitationCode(url),pitch=['pitch','race','relay','fly'].includes(d.scene)
  const el=document.createElement('dialog'),touch=matchMedia('(pointer:coarse)').matches
  el.className='phoneSheet';el.id='sendCard';el.setAttribute('aria-label',d.kind)
  document.body.append(el)

@@ -5,7 +5,7 @@ const publicViewer={blocked:new Map(),id:Symbol('visitor')}
 // host name, roster, remaining reconnect window or closed game history.
 export function pickupBoard(school,player=publicViewer){
  const slots=new Map()
- for(const room of [...school.hunts.directory(player),...school.shuttles.directory(player)]){
+ for(const room of [...school.hunts.directory(player),...school.shuttles.directory(player),...(school.races?.directory(player)||[]),...(school.air?.directory(player)||[])]){
   const id=queueKey(room)
   const line=slots.get(id)||{id,count:0,largest:0}
   line.largest=Math.max(room.size||1,line.largest)

@@ -5,10 +5,10 @@ const choose=(p,k)=>p.click('#recess [data-choice="'+k+'"]')
 const panel=async p=>{
  await p.waitForSelector('#recess[open]')
  const links=await p.locator('#recess a').evaluateAll(list=>list.map(a=>a.hash))
- assert.deepEqual(links,['#hide','#bird=solo','#planes=shelf','#ride=gate','#kick=field','#stroll','#quiz=today','#room=3-1-2','#room=3-1-2&board=1','#room=3-1-2&photo=1','#court=c1','#spot=2&time=1&sky=rain&write=1','#route=15.83.74','#book','#walk=14&time=0','#spot=2&time=2&sky=snow'])
+ assert.deepEqual(links,['#dinner=1','#fly=1','#race=100','#stone=1','#hall=1','#race=400','#hide','#bird=solo','#planes=shelf','#ride=gate','#kick=field','#spot=116&time=0&sky=exam','#spot=113&time=1&sky=bloom','#spot=114&time=1&sky=clear&pair=1','#stroll','#quiz=today','#room=3-1-2','#room=3-1-2&board=1','#room=3-1-2&photo=1','#court=c1','#spot=97&time=0&write=1','#spot=83&time=1&write=1','#spot=2&time=1&sky=rain&write=1','#route=15.83.74','#book','#walk=14&time=0','#spot=2&time=2&sky=snow'])
  assert.ok(await p.locator('#recess,.recessList').evaluateAll(all=>all.every(el=>el.scrollWidth<=el.clientWidth+1)))
 }
-const light=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(a=>/world(121|124)?\.bin|assets\/textures/.test(a.name)).length)
+const light=p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(a=>/(?:world(?:121|124|125)?|first125|leaves125|shade125s?)\.bin|assets\/textures/.test(a.name)).length)
 await run(async(A,next)=>{
  const base=new URL(A.url()).origin
  await A.shot('menuCover')

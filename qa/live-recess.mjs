@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import assert from 'node:assert/strict'
 import {setTimeout as delay} from 'node:timers/promises'
-const scratch=mkdtempSync(join(tmpdir(),'sg124-release-'))
+const scratch=mkdtempSync(join(tmpdir(),'sg125-release-'))
 const mixed=process.env.PAIR_ENGINES==='1'
 let app,browser,touchBrowser,step='setup'
 const faults=[]
@@ -23,9 +23,9 @@ try{
  }
  const idle=async()=>{
   const h=await stat('/health')
-  return h.ok&&h.edition===124&&h.online===0&&h.quiz===0
+  return h.ok&&h.edition===125&&h.online===0&&h.quiz===0
  }
- step='check for idle 124 and anonymous list'
+ step='check for idle 125 and anonymous list'
  assert(await idle())
  const first=await stat('/play')
  assert(first.ok&&first.online===0&&first.games.length===0)

@@ -76,6 +76,16 @@ export function avenueTrees(veget){
   }
  }
  let tier
+ function refresh(){
+  const g=meshes[2]?.geometry
+  if(!g)return
+  const src=camphor.meshes[2].geometry
+  for(const [name,attr] of Object.entries(src.attributes))if(name!=='wallSide')g.setAttribute(name,attr)
+  g.boundingBox=src.boundingBox.clone()
+  g.boundingSphere=src.boundingSphere.clone()
+  g.setIndex(src.index)
+  check=-1
+ }
  function update(x,y,smooth){
   if(!list.length||check===list.length&&smooth===tier&&hypot(where-x,here-y)<11.9)return
   if(radius<list.length)build()
@@ -96,5 +106,5 @@ export function avenueTrees(veget){
    o.instanceMatrix.needsUpdate=true
   }
  }
- return {root,plant,update,get count(){return list.length}}
+ return {root,plant,update,refresh,get count(){return list.length}}
 }

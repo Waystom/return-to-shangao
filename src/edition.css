@@ -264,3 +264,40 @@ button,a{-webkit-tap-highlight-color:transparent}
  #sheetname{font-size:16px}
  #stops button{font-size:11.5px}
 }
+
+/* Local network preferences and status, outside the walking HUD. */
+#entryData,#limitData,#moreDetail{font:500 12px/1.5 system-ui,sans-serif;padding:5px 10px;border-radius:6px;color:inherit;letter-spacing:.03em;white-space:nowrap}
+#entryData{margin-left:10px;text-decoration:underline;text-underline-offset:4px;background:#17363045}
+#entryData[aria-pressed=true]{background:#ffe9af;color:#173630;text-decoration:none}
+.detailGear{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#limitData,#moreDetail{background:#e2e9dc;border:1px solid #17413540}
+#limitData[aria-pressed=true],#moreDetail{background:#18483e;color:#fff9e7}
+#sheet #info #detailNote{font-size:12px;line-height:1.6}
+
+
+/* Reframe the invitation photo for a tall screen. Keep the stage display
+   above the heading, and both relay runners and the diners in the frame. */
+@media (max-aspect-ratio:4/5) {
+ #cover[data-arrival]{
+  --arrival-height:clamp(36%,100% - 362px,54%);
+  background-color:#0d2929;
+  background-image:linear-gradient(#04171bbb,transparent 35%,transparent 56%,#0d2929 100%),var(--activityArt);
+  background-repeat:no-repeat;
+  --span:max(var(--arrival-height),56.6vw);
+  background-size:100% var(--span),auto var(--span);
+  background-position:center top
+ }
+ #cover[data-arrival]::before{background:linear-gradient(transparent 50%,#06191b66)}
+ #cover[data-arrival="stage"]{--arrival-height:clamp(35%,100% - 387px,48%)}
+ #cover[data-arrival="stone"],#cover[data-arrival="dinner"]{--arrival-height:clamp(38%,100% - 369px,46%)}
+ #cover[data-arrival] #coverLead{text-shadow:0 1px 5px #041417}
+}
+@media (min-aspect-ratio:4/5){
+ #cover[data-arrival]{--tint:linear-gradient(90deg,#041618ed,#061c20c4 34%,#06172233 68%,#06172215)}
+ #cover[data-arrival="stage"],#cover[data-arrival="fly"]{
+  background-repeat:no-repeat;
+  background-color:#05191b;
+  background-position:center,center,calc(50% + 20vw) center;
+  --tint:linear-gradient(90deg,#05191b 21%,#061a20ee 34%,#06172224 56%,#0617220c)
+ }
+}

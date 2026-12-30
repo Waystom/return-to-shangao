@@ -13,7 +13,7 @@ await run(async A=>{
  A.on('websocket',ws=>ws.on('framereceived',f=>{
   if(typeof f.payload==='string'&&JSON.parse(f.payload).t==='welcome')stats.welcome++
  }))
- A.on('request',r=>{if(r.url().includes('/assets/world124.bin'))stats.world++})
+ A.on('request',r=>{if(r.url().includes('/assets/world125.bin'))stats.world++})
  if((await A.getAttribute('#coverGraphics','aria-pressed')==='true')===detail)await A.click('#coverGraphics')
  await A.fill('#guestNick','青树')
  await A.click('#start')

@@ -1,0 +1,23 @@
+name: shangao125
+services:
+  school:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    ports:
+      - "127.0.0.1:${SG_PORT:-3125}:${SG_PORT:-3125}"
+    environment:
+      PORT: "${SG_PORT:-3125}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-64}"
+      WEATHER: "${WEATHER:-on}"
+    volumes:
+      - campus-data:/var/lib/shangao
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 15s
+volumes:
+  campus-data:

@@ -92,7 +92,7 @@ export function campusFilm(api,s,ui,motion,compose,visit){
   const w=weather()
   subject={...p};remote=!!target
   const preset=asLens(draft?.lens)
-  home=target&&preset?{...preset}:pointLens(p,innerWidth<innerHeight?1:0)
+  home=(target||draft?.viewfinder)&&preset?{...preset}:pointLens(p,innerWidth<innerHeight?1:0)
   lens=preset||{...home}
   before={mode:w.mode,sky:w.skyMode}
   owner=rollOwner(s)

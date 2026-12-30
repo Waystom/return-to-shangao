@@ -1,5 +1,6 @@
 import {T} from '../vendor/district117.mjs'
 import {createStudent} from './student.mjs'
+import {cards} from '../../shared/placards.mjs'
 import {motions} from '../../shared/gestures.mjs'
 import {canDraw} from './light-visit.mjs'
 
@@ -53,7 +54,7 @@ function place(el,images){
   if(pic)c.getContext('2d').drawImage(pic,0,0)
  }
 }
-export function gesturePrint(shot,kind,place,stamp){
+export function gesturePrint(shot,kind,place,stamp,style){
  const c=document.createElement('canvas'),vertical=shot.width<shot.height
  c.width=vertical?960:1480;c.height=vertical?1440:1090
  const g=c.getContext('2d')
@@ -68,7 +69,7 @@ export function gesturePrint(shot,kind,place,stamp){
  g.textAlign='right';g.fillText(stamp, c.width-46,57)
  g.textAlign='left'
  g.fillStyle='#133d35';g.font='700 59px "Noto Serif CJK SC",serif'
- const line={five:'这一掌，算我们约好了。',heart:'比个心，留在这里。',applause:'这次，掌声给你。',cheer:'下课了，去操场吧！',stretch:'课间，伸个懒腰。'}
+ const line={placard:cards[style]?.[4],five:'这一掌，算我们约好了。',heart:'比个心，留在这里。',applause:'这次，掌声给你。',cheer:'下课了，去操场吧！',stretch:'课间，伸个懒腰。'}
  g.fillText(line[kind],41,c.height-104,c.width-230)
  g.fillStyle='#57736a';g.font='500 29px sans-serif'
  g.fillText(place,46,c.height-45,c.width-230)

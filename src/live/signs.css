@@ -78,3 +78,16 @@ body[data-signing] :is(#ui,#liveToast),body[data-hunt] :is(#signBar,#signNote),b
  #signBar{bottom:auto;top:78px}
  body[data-signing] #signBar{bottom:10px;top:auto}
 }
+
+#signMenu button.wishChoose{background:#932e26;color:#fff6e2;min-height:46px;margin:0 0 13px;width:100%}
+#signMenu .wishStory{font-size:15px;line-height:1.74;margin:0 0 15px;color:#294d40;text-wrap:pretty}
+#signMenu .wishStory a{font-size:12px;color:#974124;text-underline-offset:3px;display:inline-block;margin-left:.3em}
+#signMenu .wishChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px}
+#signMenu .wishChoices button{padding:5px;background:var(--bg);color:var(--ink);border-radius:11px;box-shadow:0 3px 0 #462e203d,0 4px 10px #35514d15}
+#signMenu .wishChoices button span{display:flex;gap:7px;align-items:center;justify-content:center;padding:9px 2px 17px;font-size:clamp(16px,4.7vw,25px);font-weight:750;line-height:1.32;letter-spacing:.08em;border:1px solid var(--trim);border-radius:7px;width:100%;position:relative}
+#signMenu .wishChoices button span::after{content:"—  2025  —";font-size:9px;letter-spacing:.09em;font-variant-numeric:tabular-nums;position:absolute;bottom:3px;color:var(--trim)}
+#signMenu .wishChoices small{color:var(--trim)}
+#signMenu .wishChoices button:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #462e203d}
+#signMenu button[data-sign=other]{background:transparent;color:#36564e}
+@media(max-width:400px){#signMenu .wishChoices{gap:9px}#signMenu .wishChoices button span{gap:3px;letter-spacing:0}}
+@media(max-height:430px) and (min-width:520px){#signMenu .wishChoices{grid-template-columns:repeat(3,1fr)}#signMenu .wishChoices button span{font-size:17px;gap:2px}}

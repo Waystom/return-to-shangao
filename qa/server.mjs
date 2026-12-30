@@ -16,7 +16,7 @@ import { chinaDay,spawn } from '../server/validate.mjs'
 import { Weather,readReport } from '../server/weather.mjs'
 import { Store } from '../server/store.mjs'
 
-const directory=mkdtempSync(join(tmpdir(),'sg124-check-'))
+const directory=mkdtempSync(join(tmpdir(),'sg125-check-'))
 const path=join(directory,'campus.sqlite')
 const password='测试账户 8a7x'
 const look={skin:1,hair:2,uniform:3}
@@ -70,7 +70,7 @@ async function foundation() {
   const cached=await fetch(url,{headers:{'If-None-Match':site.headers.get('etag')}})
   assert.equal(cached.status,304)
   assert.equal(cached.headers.get('content-security-policy'),site.headers.get('content-security-policy'))
-  for(const model of ['world121.bin','world124.bin']){
+  for(const model of ['world121.bin','world124.bin','world125.bin','first125.bin','ink125.webp','leaves125.bin','shade125.bin','shade125s.bin']){
   const path=url+'/assets/'+model
   const version=path+'?v=8a79b74c4973ae9f'
   const tagged=await fetch(version,{method:'HEAD'})
@@ -79,7 +79,7 @@ async function foundation() {
   assert.equal(old.headers.get('cache-control'),'public, no-cache')
   const asset=version
   const n=Math.ceil(Number(tagged.headers.get('content-length'))/chunkBytes)
-  assert.ok(n>=2)
+  assert.ok(n>=(['world121.bin','world124.bin'].includes(model)?2:1))
   const parts=await Promise.all(Array.from({length:n},async(_,i)=>{
    const r=await fetch(asset+'&part='+i)
    assert.equal(r.headers.get('x-asset-part'),String(i))
@@ -427,7 +427,7 @@ try {
   await test()
   await app.stop()
   await capacity()
-  console.log('PASS · 124 独立服务器')
+  console.log('PASS · 125 独立服务器')
 } finally {
   await app?.stop()
   rmSync(directory,{recursive:true,force:true})

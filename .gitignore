@@ -15,3 +15,9 @@ qa/stills/
 .sound-originals/
 tmp/pdfs/
 output/pdf/
+
+tmp/
+__pycache__/
+*.blend?
+*.blend
+*.pyc

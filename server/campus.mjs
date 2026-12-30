@@ -1,3 +1,13 @@
+import {PaperField} from './glider.mjs'
+import {Races} from './races.mjs'
+import {Stone} from './stone.mjs'
+import {stools} from '../shared/stone.mjs'
+import {Hall} from './hall.mjs'
+import {audience,inHall} from '../shared/auditorium.mjs'
+import {Fountain} from './fountain.mjs'
+import {Restaurant} from './restaurant.mjs'
+import {diningSeats,tableFor,dinnerPlace} from '../shared/restaurant.mjs'
+import {isLunch} from '../shared/lunch.mjs'
 import {GuestPasses} from './guest-pass.mjs'
 import {Strolls} from './stroll.mjs'
 import {Football} from './football.mjs'
@@ -24,7 +34,7 @@ import { limiter } from './http.mjs'
 const prices = {water:2,tea:4,bread:5,book:6}
 function publicProfile(p) {
   const {id,name,pose,look,held,guest}=p
-  return {id,name,pose,look,held,guest,...(p.cycle?{cycling:p.cycle.lane+1}:{}),...(away(p)?{away:true}:{})}
+  return {id,name,pose,look,held,guest,...(p.runner?{racing:p.runnerBaton?2:1}:{}),...(p.cycle?{cycling:p.cycle.lane+1}:{}),...(away(p)?{away:true}:{})}
 }
 function mutualMute(a,b) {return a.blocked.has(b.id)||b.blocked.has(a.id)}
 function checkItem(item) {
@@ -67,12 +77,18 @@ export class Campus {
     this.lastAdmin=db.q('SELECT max(id) AS n FROM admin_actions').get().n||0
     this.throttle={
       stroll:limiter(24,5000), pitch:limiter(40,5000), snap:limiter(10,5000), call:limiter(16,5000), photo:limiter(15,5000), thread:limiter(40,5000), chalk:limiter(30,1500), chat:limiter(7,7000), read:limiter(20,5000), use:limiter(12,2000), story:limiter(4,60000), report:limiter(4,600000),
-      mail:limiter(26,5000), gesture:limiter(12,5000), friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
+      fly:limiter(82,5000),race:limiter(68,5000),stone:limiter(32,5000), hall:limiter(28,5000), lunch:limiter(24,5000), mail:limiter(26,5000), gesture:limiter(12,5000), friend:limiter(12,30000), block:limiter(8,30000), look:limiter(12,10000), other:limiter(30,5000)
     }
     this.hoops=new Hoops(this)
     this.board=new Blackboard(this)
     this.photo=new Graduation()
     this.snap=new Snapshots()
+    this.restaurant=new Restaurant(this)
+    this.fountain=new Fountain(this)
+    this.hall=new Hall(this)
+    this.stone=new Stone(this)
+    this.races=new Races(this)
+    this.air=new PaperField(this)
     this.pitch=new Football(this)
     this.strolls=new Strolls(this)
     this.rides=new Rides(this)
@@ -99,7 +115,7 @@ export class Campus {
     const previous=this.people.get(p.id)
     if (previous) {
       p.pose=previous.safe
-      this.end(previous,'同一学生已在其他窗口登录')
+      this.end(previous,'同一学生已在其他窗口登录',true)
     }
     p.safe=safePose(p.pose)
     p.blocked=p.guest?new Map(p.blocked):new Map(this.db.blockList(p.id).map(b=>[b.id,b.name]))
@@ -130,6 +146,8 @@ export class Campus {
         ...(p.compact?{poseStream:{version:poseVersion,slots:[...this.people.values()].map(q=>[q.slot,q.id])}}:{}),
         ...(p.mailReady?{mailbox:this.post.index(p)}:{}),
         stories:this.db.stories(p.id,'',p.storyIndex),weather:this.weather.snapshot(),account:this.statement(p),
+        ...this.restaurant.greeting(p),
+        ...this.fountain.greeting(),
         fixtures:Object.fromEntries(this.states),drops:[...this.drops.values()],hoops:this.hoops.snapshot()
       })
     } catch(err) {
@@ -138,18 +156,28 @@ export class Campus {
       throw err
     }
     this.broadcast({t:'player',player:publicProfile(p),slot:p.slot},r=>r!==p)
+    if(p.lunch)this.restaurant.publish(p,'sync')
+    if(inHall(p.pose))this.hall.watch(p)
+    this.stone.watch(p)
+    this.races.onEnter(p)
+    this.air.onEnter(p)
     return p
   }
   rest(p,away){
+    if(away)this.hall.forget(p);else this.hall.watch(p)
+    if(away)this.stone.forget(p);else this.stone.watch(p)
     if(away){
+      this.restaurant.move(p)
       this.gestures.leave(p)
       this.photo.leave(p);this.snap.leave(p);this.board.leave(p);this.calls.leave(p)
     }
     this.broadcast({t:'player',player:publicProfile(p)})
   }
-  leave(p) {
+  leave(p,disconnect=true) {
     if(!p || this.people.get(p.id)!==p) return
     this.people.delete(p.id)
+    this.races.disconnect(p,disconnect)
+    this.air.disconnect(p,disconnect)
     this.strolls.leave(p)
     this.pitch.leave(p,true)
     this.rides.disconnect(p)
@@ -163,16 +191,19 @@ export class Campus {
     this.calls.leave(p)
     for (const other of this.people.values()) other.seen.delete(p.id)
     this.changed.delete(p)
+    this.hall.forget(p)
+    this.stone.forget(p,disconnect)
+    this.restaurant.leave(p)
     this.release(p)
     this.broadcast({t:'leave',id:p.id})
     this.db.savePoint(p)
     this.passes.drop(p)
   }
-  end(p,message) {
+  end(p,message,continuing=false) {
     this.passes.forget(p)
     p.channel.send({t:'bye',message})
     p.channel.close()
-    this.leave(p)
+    this.leave(p,continuing)
   }
   statement(p) {
     const friends=p.guest?[]:this.db.friends(p.id)
@@ -188,6 +219,11 @@ export class Campus {
     return true
   }
   tick(){
+    this.hall.tick()
+    this.stone.tick()
+    if(this.frame%20===0)this.fountain.state()
+    this.races.tick()
+    this.air.tick()
     this.pitch.tick()
     if(this.frame%4===0)this.strolls.tick()
     this.rides.tick()
@@ -197,7 +233,7 @@ export class Campus {
     this.hoops.tick()
     this.board.tick()
     this.photo.tick()
-    if(this.frame%8===0){this.calls.tick();this.snap.tick()}
+    if(this.frame%8===0){this.calls.tick();this.snap.tick();this.restaurant.tick()}
     const frame=++this.frame
     if(!this.changed.size && !this.pending) return
     let work=this.pending
@@ -218,6 +254,10 @@ export class Campus {
       const near=[],far=[],packet=[]
       for(const p of peers){
         if(viewer===p || viewer.blocked.has(p.id))continue
+        // Active runners follow their own heat's authoritative edge stream.
+        // Never mix simultaneous heats or pay for duplicate 10 Hz poses.
+        // Keep the previous entry intact. Detach requests the final sample.
+        if(viewer.runner&&p.runner)continue
         const distance=dist2(viewer.pose,p.wire)
         if(distance<=visible) near.push({p,distance})
         else far.push({p,distance})
@@ -282,6 +322,12 @@ export class Campus {
     if(!p.seat) return
     const id=p.seat
     p.seat=''
+    const dining=diningSeats.get(id)
+    if(dining)this.restaurant.release(p,dining)
+    const stage=audience.get(id)
+    if(stage)this.hall.release(p,stage)
+    const stool=stools.get(id)
+    if(stool)this.stone.release(p,stool)
     if(this.states.get(id)===p.id) this.fixture(id,false)
     if(p.pose.action==='sit') {
       p.pose=p.safe
@@ -316,10 +362,15 @@ export class Campus {
   }
   move(p,m) {
     const pose=location(m.pose)
-    const seat=byId.get(p.seat)
+    const seat=byId.get(p.seat)||diningSeats.get(p.seat)||audience.get(p.seat)||stools.get(p.seat)
     // During a long round trip a final standing pose may already be in flight.
     // Keep the reservation until the sit confirmation, an explicit stand or a move away.
     if (seat && pose.action!=='sit' && Date.now()-p.sittingFrom<1200 && near(p.safe,pose,.45)) return
+    if(seat && p.oldDiningSeat && pose.action==='sit'){
+      const old=p.oldDiningSeat
+      if(Date.now()-p.sittingFrom<1200&&Math.hypot(pose.x-old.x,pose.y-old.y,pose.z-old.z)<.15)return
+      delete p.oldDiningSeat
+    }
     if(seat && pose.action==='sit' && pose.zone==='campus' &&
        Math.hypot(pose.x-seat.x,pose.y-seat.y,pose.z-seat.z)<.8) {
       pose.x=seat.x;pose.y=seat.y;pose.z=seat.z;pose.u=seat.u
@@ -332,6 +383,9 @@ export class Campus {
       }
     }
     p.pose=pose
+    if(p.lunch)this.restaurant.move(p)
+    if(inHall(pose)||this.hall.listeners.has(p))this.hall.watch(p)
+    this.stone.watch(p)
     this.board.move(p)
     this.photo.move(p)
     if(p.snapshot)this.snap.move(p)
@@ -362,13 +416,16 @@ export class Campus {
       this.account(p)
       this.account(other)
       if(on&&!p.guest&&!id.startsWith('g-')){this.post.sync(p);this.post.sync(other)}
-      if(on){this.rides.privacy(p,id);this.hunts.privacy(p,id);this.shuttles.privacy(p,id);this.gestures.privacy(p,id)}
+      if(on){this.air.privacy(p,id);this.races.privacy(p,id);this.rides.privacy(p,id);this.hunts.privacy(p,id);this.shuttles.privacy(p,id);this.gestures.privacy(p,id)}
       this.board.privacy(p,other)
       this.photo.privacy(p,other)
       this.snap.privacy(p,other)
       this.calls.tick()
       this.strolls.tick()
       this.echoes.privacy(p,other)
+      this.restaurant.privacy(p,other)
+      this.hall.privacy(p,other)
+      this.stone.privacy(p,other)
       if(!on && !id.startsWith('g-')){
         for(const story of this.db.stories(p.id,id,p.storyIndex)) p.channel.send({t:'story',story})
       }
@@ -420,6 +477,17 @@ export class Campus {
     const lens=asLens(m.moment?.lens)
     if(m.moment?.lens!==undefined)requireThat(lens,'请重新选择取景范围')
     if(p.seat||time>=0||sky!=='live'||lens)story.pose.moment={time,sky,seated:!!p.seat,...(lens?{lens}:{})}
+    // The client may explicitly ask for this player's dish to be
+    // reconstructed. Never include another player's details or answers.
+    const dining=tableFor(p.seat)
+    if(dining){
+      story.pose.place=dinnerPlace(dining)
+      story.pose.moment.tableSeat=p.seat
+    }
+    if(m.moment?.dish!==undefined){
+      requireThat(dining&&isLunch(m.moment.dish)&&p.lunch?.dish===m.moment.dish,'餐盘或座位已变化，请检查后再保存')
+      story.pose.moment.dish=p.lunch.dish
+    }
     return story
   }
   inventory(p,m) {
@@ -478,9 +546,27 @@ export class Campus {
   }
   handle(p,m) {
     requireThat(this.people.get(p.id)===p,'登录失效')
-    if(m.t==='call'||m.op==='visit'&&['bird','hunt','ride'].includes(m.t)){
+    if(m.t==='call'||m.op==='visit'&&['bird','hunt','ride','fly','race'].includes(m.t)){
       requireThat(this.throttle.call(p.id),'邀约操作太快了，稍后再试')
-      return m.t==='call'?this.calls.handle(p,m):this.calls.visit(p,m)
+      if(m.t==='call')return this.calls.handle(p,m)
+      requireThat(!p.runner&&!p.gliding&&!this.races.reserve.has(p.id),'先结束手里的活动吧')
+      return this.calls.visit(p,m)
+    }
+    if(m.t==='race'){
+      requireThat(this.throttle.race(p.id),'跑道操作太频繁了')
+      return this.races.handle(p,m)
+    }
+    if(p.runner||this.races.reserve.has(p.id)){
+      if(['move','snap','chalk','photo'].includes(m.t))return
+      requireThat(['chat','logout','block','report'].includes(m.t),'请先离开跑道')
+    }
+    if(m.t==='fly'){
+      requireThat(this.throttle.fly(p.id),'指令太快，稍等一下')
+      return this.air.handle(p,m)
+    }
+    if(p.gliding){
+      if(['move','snap','chalk','photo'].includes(m.t))return
+      requireThat(['logout','block','report'].includes(m.t),'请先收好纸飞机')
     }
     if(m.t==='ride')return this.rides.handle(p,m)
     if(p.cycle){
@@ -502,6 +588,10 @@ export class Campus {
         if (!p.guest)this.db.q('DELETE FROM sessions WHERE uid=?').run(p.id)
         this.end(p,'已退出登录')
         return
+      case 'fountain':return this.fountain.wave(p)
+      case 'stone':return this.stone.handle(p,m)
+      case 'hall':return this.hall.handle(p,m)
+      case 'lunch':return this.restaurant.handle(p,m)
       case 'stroll':return this.strolls.handle(p,m)
       case 'pitch':return this.pitch.handle(p,m)
       case 'play':return p.channel.send({t:'play',online:this.people.size,games:pickupBoard(this,p)})

@@ -43,6 +43,33 @@ export async function loadContacts(file='contactp.bin'){
   return off
  }
 }
+export function firstContacts(preview,signature){
+ preview.verify(signature)
+ contactSettings.contactAtlas.value.dispose()
+ contactSettings.contactAtlas.value=texture(preview.atlas(),preview.layers,preview.w)
+ contactSettings.contactLayers.value=preview.layers
+ contactSettings.contactStrength.value=.924
+ const cursor={index:0}
+ const bind=(geo,start,count)=>{
+  const uv=preview.corners(start*3,count*3,cursor)
+  if(uv)geo.setAttribute('surfaceShadow',new T.BufferAttribute(uv,2,false))
+ }
+ bind.check=n=>{
+  if(n*3!==preview.count||cursor.index!==preview.charts)throw Error('阴影与建筑版本不一致。')
+ }
+ return bind
+}
+export async function shadowTexture(file,signature){
+ const response=await getAsset('./assets/'+file)
+ if(!response.ok)throw Error('Missing '+file)
+ const field=await readField(response,true)
+ const [magic,crc,len,w,layers,verts]=new Uint32Array(field.buffer,field.byteOffset,6)
+ const data=new DataView(signature.buffer,signature.byteOffset,8)
+ if(magic!==11901||verts||data.getUint32(0,true)!==crc||data.getUint32(4,true)!==len||
+   w>4096||!layers||layers!==contactSettings.contactLayers.value||field.byteLength!==24+w*w*layers)
+   throw Error('接触阴影与建筑版本不一致。')
+ return texture(field.subarray(24),layers,w)
+}
 export const contactHeader=`
  uniform highp sampler2DArray contactAtlas;
  uniform float contactStrength;

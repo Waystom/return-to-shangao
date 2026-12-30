@@ -5,6 +5,8 @@ import {currentClock} from './session.mjs'
 
 const clamp=T.MathUtils.clamp
 export function weatherText(w){
+ if(w?.season==='exam')return '高考日'
+ if(w?.season==='bloom')return '樱花季'
  if(w?.code==null)return '天气待更新'
  const k=w.code
  return k<1?'晴':k<3?'多云':k===3?'阴':k<=48?'雾':k<60?'毛毛雨':k<70?({61:'小雨',63:'雨',65:'大雨'}[k]||'冻雨'):k<80?'降雪':k<=82?'阵雨':k<90?'阵雪':'雷雨'
@@ -47,7 +49,7 @@ export function createWeather({scene,sky,sun,hemi,lights,applyDay,invalidate}){
  const time=()=>Date.now()+offset
  function updateSky(){
   const [, ,code,wind]=skies.find(a=>a[0]===skyMode)
-  w=code===null?local:{sunrise:local?.sunrise,sunset:local?.sunset,code,wind,source:'preview'}
+  w=code===null?local:{sunrise:local?.sunrise,sunset:local?.sunset,code,wind,source:'preview',season:skyMode}
   sync()
  }
  function sync(){

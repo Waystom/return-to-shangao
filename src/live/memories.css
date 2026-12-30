@@ -255,3 +255,20 @@ body:has(#readScene[open]) :is(#ui,#liveModal,#liveToast){visibility:hidden}
 
 @media(min-width:761px){.storySummary [data-do=roadBack]{display:none}}
 #plateSwitch{scroll-margin-top:12px}
+
+/* A local selector sits outside the printable invitation. */
+#sendCard .cardMeeting:not(:has(.directCall:not([hidden]),[role=status]:not(:empty))){display:none}
+#sendCard .cardMeeting:has(.directCall:not([hidden])),#sendCard .cardMeeting:has([role=status]:not(:empty)){
+ background:#dfeee6;color:#153e37;border-radius:16px;padding:10px;margin-top:2px
+}
+#sendCard .cardMeeting .directCall{max-height:146px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#sendCard .cardMeeting select{flex:1;min-width:0;width:0;border:1px solid #abd5bb;border-radius:11px;background:white;padding:5px 6px;font:inherit;min-height:40px}
+#sendCard .cardMeeting .soft{color:#fff;background:#216353}
+#sendCard .cardMeeting .quiet{color:#96392c;background:#fffaf4}
+#sendCard .cardMeeting .callSent small{overflow-wrap:anywhere}
+#sendCard .cardMeeting [role=status]:empty{display:none}
+#sendCard .cardMeeting [role=status]:not(:empty){display:block;text-align:center;padding:6px 4px;color:#953b24}
+#sendCard .cardMeeting:has(.directCall:not([hidden]))~.fine{margin:0}
+@media (min-height:541px),(orientation:portrait){
+ #sendCard:has(.cardMeeting .directCall:not([hidden])) canvas{width:min(100%,max(154px,calc((93dvh - 266px)*.7714)))}
+}

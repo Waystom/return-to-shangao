@@ -8,7 +8,7 @@ export const store={
 export class Session{
  constructor(notify){
   this.notify=notify;this.id='';this.active=false;this.ready=false
-  this.players=new Map();this.stories=new Map();this.drops=new Map()
+  this.meals=new Map();this.players=new Map();this.stories=new Map();this.drops=new Map()
   this.fixtures={};this.weather=null;this.account={balance:0,bag:{},friends:[],blocked:[]}
   this.nick='';this.courts=new Map();this.here=0;this.fails=0;this.token=store.get('token','')
   this.pass='';this.rtt=0
@@ -102,7 +102,15 @@ export class Session{
     this.players=new Map(m.players.map(p=>[p.id,p]))
     this.stories=new Map(m.stories.map(s=>[s.id,s]))
     this.drops=new Map(m.drops.map(d=>[d.id,d]));this.fixtures=m.fixtures
+    this.meals=new Map((m.meals||[]).map(v=>[v.id,v]))
    }
+   if(m.t==='lunch'){
+    if(m.seat||m.dish>=0){
+     if(m.op==='bite')m.start=performance.now()
+     this.meals.set(m.id,m)
+    }else this.meals.delete(m.id)
+   }
+   if(m.t==='leave')this.meals.delete(m.id)
    if(m.t==='hoop'){
     m.previousKind=this.courts.get(m.id)?.kind
     if(m.game)this.courts.set(m.id,m.game)

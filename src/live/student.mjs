@@ -1,5 +1,11 @@
+import {paperPose} from './student-glider.mjs'
+import {trackPose,batonMesh} from './student-run.mjs'
+import {stonePose} from './student-stone.mjs'
+import {makeGlow,glowPose} from './student-glow.mjs'
+import {carryLunch} from './student-lunch.mjs'
 import {studentFabric} from './student-shadow.mjs'
 import {bicycle,pedal} from './student-bike.mjs'
+import {makeCard,raiseCard} from './student-card.mjs'
 import {perform} from './student-signs.mjs'
 import {playStroke,badmintonRacket} from './student-shuttle.mjs'
 import {shoot} from './student-hoop.mjs'
@@ -40,8 +46,9 @@ function armature(width){
   const foot=joint(l+'脚',shin,s*lx,80)
   return {s,ax,lx,arm,fore,hand,fingers,thigh,shin,foot}
  })
+ const smile=joint('微笑',head,0,1512,-88)
  bones[0].updateMatrixWorld(true)
- return {root,chest,head,hair,lids,sides,bones}
+ return {root,chest,head,hair,lids,sides,bones,smile}
 }
 function carry(item){
  const g=builder(),{loft,sweep,ell}=g
@@ -70,7 +77,7 @@ function buildSkin(look,joints,low){
  wardrobe(b,look,joints)
  b.shiftY=1470
  b.joint=joints.head
- portrait(b,look,joints.lids)
+ portrait(b,look,joints.lids,joints.smile)
  hairstyle(b,look,joints.hair)
  return b.finish()
 }
@@ -97,7 +104,7 @@ export function createStudent(input={},light=false,live=false){
  group.name='同学'
  group.add(rig)
  const joints=armature(width)
- const {bones,root,chest,head,lids,hair,sides}=joints
+ const {bones,root,chest,head,lids,hair,sides,smile}=joints
  rig.add(bones[root])
  const skeleton=new T.Skeleton(bones)
  const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,side:T.DoubleSide})
@@ -106,6 +113,41 @@ export function createStudent(input={},light=false,live=false){
  }
  const lod=new T.LOD()
  const skin=acquire(look,joints)
+ // Reuse the seated avatar's actual arms (and the same skeleton) when
+ // looking down at the tray. Keep the whole body for the light pass.
+ let hands=null,handsOnly=false
+ function firstHands(on){
+  if(!!on===handsOnly)return
+  handsOnly=!!on
+  if(on&&!hands){
+   detail()
+   const source=skin.models[0],indices=source.getIndex(),bones=source.getAttribute('skinIndex')
+   const ids=new Set(sides.flatMap(s=>[s.fore,s.hand,s.fingers,s.arm]))
+   const kept=[]
+   for(let i=0;i<indices.count;i+=3){
+    const a=indices.getX(i),b=indices.getX(i+1),c=indices.getX(i+2)
+    if(ids.has(bones.getX(a))||ids.has(bones.getX(b))||ids.has(bones.getX(c)))kept.push(a,b,c)
+   }
+   const arms=new T.BufferGeometry()
+   const map=new Map(kept.map(v=>[v,0]))
+   let count=0
+   for(const v of map.keys())map.set(v,count++)
+   arms.setIndex(kept.map(v=>map.get(v)))
+   for(const [k,buffer] of Object.entries(source.attributes)){
+    const n=buffer.itemSize,original=buffer.array,array=new original.constructor(n*count)
+    for(const [v,j] of map)for(let i=0;i<n;i++)array[j*n+i]=original[v*n+i]
+    arms.setAttribute(k,new T.BufferAttribute(array,n,buffer.normalized))
+   }
+   hands=new T.SkinnedMesh(arms,fabric)
+   hands.name='低头 · 手臂'
+   hands.bind(skeleton,new T.Matrix4())
+   hands.frustumCulled=false
+   hands.layers.set(12)
+   rig.add(hands)
+  }
+  lod.visible=!on
+  if(hands)hands.visible=!!on
+ }
  let detailed=false
  function addSkin(geometry,low){
   const body=new T.SkinnedMesh(geometry,fabric)
@@ -121,6 +163,8 @@ export function createStudent(input={},light=false,live=false){
   }
  }
  function cast(high){
+  lod.visible=!handsOnly||high!=null
+  if(hands)hands.visible=handsOnly&&high==null
   lod.autoUpdate=high==null
   if(high!=null)for(let i=0;i<lod.levels.length;i++)lod.levels[i].object.visible=i===(high&&detailed?0:lod.levels.length-1)
  }
@@ -136,13 +180,16 @@ export function createStudent(input={},light=false,live=false){
  bones[sides[1].hand].add(grip)
  grip.position.set(-44,-97,-4)
  grip.rotation.x=-PI/2
- let item=null,holding='',racket=null,bike=null
+ let card=null,baton=null,sticks=null,item=null,holding='',racket=null,bike=null
  const blend={sit:0,walk:0,run:0,jump:0,wave:0,crouch:0,holding:0}
  let start=true,t=0,phase=0,disposed=false
  function animate(state={},dt=1/60){
   if(disposed)return
   const {action='idle',pitch=0,hoop}=state
-  const held=hoop||state.racket||state.bike?'':state.held||''
+  if(sticks)for(const stick of sticks)stick.visible=false
+  if(baton)baton.visible=false
+  if(card)card.visible=false
+  const held=hoop||state.wing||state.run||state.racket||state.bike||state.stone||state.meal||state.glow?'':state.held||''
   if(held!==holding){
    if(item){item.geometry.dispose();grip.remove(item);item=null}
    const geom=held&&carry(held)
@@ -170,14 +217,21 @@ export function createStudent(input={},light=false,live=false){
   bones[root].position.set(15*stride*drive+idle*4*breath,hipY,-19*crouch)
   bones[root].rotation.y=stride*drive*.092
   bones[chest].rotation.set(-torsoLean,-stride*drive*.296,.026*stride*drive+.006*idle*breath,'YXZ')
-  bones[head].rotation.set(torsoLean+clamp(pitch,-.89,.89)*.65+.02*idle*breath-.135*sit,.16*stride*drive+.043*idle*sin(t*1.32),.043*idle*idleSwing)
+  bones[head].rotation.set(torsoLean+clamp(pitch,-.89,.89)*.65+.02*idle*breath-.135*sit,.16*stride*drive+.043*idle*sin(t*1.32),.043*idle*idleSwing,'XYZ')
   // A single bone closes both almond-shaped eyelids; matching crease at the lid line.
   if(state.deskPose){
    bones[head].rotation.y=clamp(state.deskPose.yaw,-.64,.64)
    bones[head].rotation.x+=clamp(state.deskPose.pitch,-.1,.39)+.064
   }
   const blink=(t+.48*look.trim+.076*look.tint)%blinkInterval
-  bones[lids].scale.y=state.deskPose||state.gesture?1:1-.962*smooth(blink,2.04,2.111)*(1-smooth(blink,2.113,2.21))
+  const gs=state.gesture
+  const laugh=gs?smooth(gs.t,.12,.68)*(1-smooth(gs.t,gs.span-.8,gs.span-.16))*(gs.kind==='stretch'?.27:gs.kind==='applause'?.74:.972):0
+  const happy=Math.max(laugh,wave*.81,state.deskPose ? .864:0,state.portrait ? .93:0)
+  const eyesClosed=state.deskPose||state.gesture||state.portrait?0:.962*smooth(blink,2.04,2.111)*(1-smooth(blink,2.113,2.21))
+  bones[lids].scale.y=(1-eyesClosed)*(1-.109*happy)
+  bones[lids].position.y=55+.586*happy
+  bones[smile].position.set(.423*happy,-5+3.337*happy,-88-.26*happy)
+  bones[smile].scale.set(1+.158*happy,1,1-.018*happy)
   bones[hair].rotation.set(.023*breath+.092*walk+.23*run+.07*drive*cos(phase*2),0,.108*stride*drive+.025*breath)
   for(let j=0;j<2;j++){
    const {s,arm,fore,hand,fingers,thigh,shin,foot}=sides[j]
@@ -190,9 +244,9 @@ export function createStudent(input={},light=false,live=false){
    const l=clamp(Math.hypot(z,up),140,784.95)
    const a=Math.atan2(-z,up)+Math.acos(clamp((400**2+l*l-385**2)/(2*400*l),-1,1))
    const b=-Math.acos(clamp((l*l-400**2-385**2)/(2*400*385),-1,1))
-   bones[thigh].rotation.set(a,0,s*(.031+.076*sit+.079*crouch))
+   bones[thigh].rotation.set(a,0,s*(.031+.076*sit+.079*crouch),'XYZ')
    bones[shin].rotation.x=b
-   bones[foot].rotation.set(-a-b-lift*(.27*walk+.48*run)-.26*jump,s*-.068,0)
+   bones[foot].rotation.set(-a-b-lift*(.27*walk+.48*run)-.26*jump,s*-.068,0,'XYZ')
    let swing=-zstep*(.395*walk+.799*run)-.098-.27*run+.21*crouch+.32*sit+.26*jump+.035*idle*breath
    let bend=.189+.361*walk+.945*run+.566*jump+.52*crouch+(1.852-.724*(height-1.7))*sit
    let out=.109+.063*run+.079*jump+sit*.017
@@ -233,13 +287,30 @@ export function createStudent(input={},light=false,live=false){
    pedal(joints,rig,bike,state.bike,scale)
    return
   }else if(bike){bike.release();bike=null}
-  if(hoop)shoot(joints,hoop,scale)
-  else if(state.gesture&&!state.deskPose&&!item)perform(joints,state.gesture,scale)
+  if(state.meal&&!hoop&&!state.racket&&!state.deskPose&&!state.gesture){
+   rig.userData.tray=carryLunch(joints,state.meal,scale,t,phase,drive,crouch,sit)
+  }else rig.userData.tray=null
+  if(state.wing){paperPose(joints,state.wing,scale,pitch);return}
+  if(state.run&&!state.deskPose){
+   if(state.run.baton&&!baton)baton=batonMesh(rig,fabric)
+   trackPose(joints,baton,state.run,scale,t)
+   return
+  }
+  if(state.stone&&!hoop&&!state.deskPose&&!state.gesture)stonePose(joints,state.stone,scale,t)
+  if(state.glow&&!hoop&&!state.meal&&!state.deskPose){
+   sticks??=makeGlow(joints)
+   glowPose(joints,sticks,state.glow,t)
+  }else if(hoop)shoot(joints,hoop,scale)
+  else if(state.gesture&&!state.deskPose&&!item){
+   if(state.gesture.kind==='placard')raiseCard(joints,state.gesture,card??=makeCard(joints,fabric))
+   else perform(joints,state.gesture,scale)
+  }
  }
  function dispose(){
   if(disposed)return
   disposed=true
   group.removeFromParent()
+  hands?.geometry.dispose()
   release(skin)
   if(item)item.geometry.dispose()
   bike?.release()
@@ -247,5 +318,5 @@ export function createStudent(input={},light=false,live=false){
   fabric.dispose()
   skeleton.dispose()
  }
- return {group,animate,dispose,detail,quality,cast,get detailed(){return detailed},height:height+(look.hair===7?.049:look.hair===8?.014:0)}
+ return {group,look,animate,dispose,detail,quality,cast,firstHands,get rods(){return sticks},get tray(){return rig.userData.tray},get detailed(){return detailed},height:height+(look.hair===7?.049:look.hair===8?.014:0)}
 }

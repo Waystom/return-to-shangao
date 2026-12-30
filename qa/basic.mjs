@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 const desktop={viewport:{width:+process.env.W||1420,height:+process.env.H||810}}
 const mobile={viewport:{width:390,height:844},isMobile:true,hasTouch:true}
 export async function run(fn,mob=!!process.env.MOBILE||process.argv.includes('--mobile')){
- const scratch=mkdtempSync(join(tmpdir(),'sg124-browser-'))
+ const scratch=mkdtempSync(join(tmpdir(),'sg125-browser-'))
  const server=await start({host:'127.0.0.1',port:0,path:join(scratch,'game.sqlite'),origin:'',weatherEnabled:!!process.env.QA_WEATHER})
  const origin='http://127.0.0.1:'+server.port
  const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',headless:true,args:['--enable-webgl',...(process.env.QA_CPU?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--enable-gpu','--use-angle=gl']),'--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
@@ -29,7 +29,7 @@ export async function run(fn,mob=!!process.env.MOBILE||process.argv.includes('--
   }
   // A direct court invite may replace the HUD before the first-visible poll.
   p.play=async()=>{
-   await p.locator('#ui:visible, #bbGame .bbTurn:visible').first().waitFor({state:'visible',timeout:60000*(+process.env.QA_WAIT||1)})
+   await p.locator('#ui:visible, #bbGame .bbTurn:visible, #meet:visible, #airfield:visible').first().waitFor({state:'visible',timeout:60000*(+process.env.QA_WAIT||1)})
    assert.ok(await p.locator('#cover').isHidden(),'still on cover')
    await p.waitForTimeout(400)
   }

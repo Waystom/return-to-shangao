@@ -12,16 +12,33 @@ assert.equal(base.protocol,'https:')
 const release=process.argv.includes('--write')
 const out=release?'':'qa/stills/'
 const album=JSON.parse(readFileSync('src/album.json'))
-const [title,src,n,,,time]=album.find(v=>v[2]===83)
-const cards=[
- ['课间活动单','play'],['课间公开局','play=open'],['结伴散步','stroll'],
- ['三号楼捉迷藏','hide=wing'],['合作找纸飞机','planes=shelf&team=1'],['双人羽毛球','bird=rally'],
- ['操场踢球','kick=field'],['课间投篮','court=c1'],['放学骑一程','ride=gate'],
- ['回校路线','route=15.83.74'],['课间广播','radio'],['窗台手记邀请','note=83',{src,place:title.replaceAll('＊',''),n,day:periods[time+1]}],
- ['三号楼回班邀请','room=3-1-2'],['毕业合影邀请','room=3-1-2&photo=1']
-]
+const cards=JSON.parse(readFileSync('tools/invitations.json'))
+const bySpot=n=>{
+ if(!n)return
+ const [place,src,,,,t]=album.find(v=>v[2]===n)
+ return {src,place:place.replaceAll('＊',''),n,day:periods[t+1]}
+}
+const thumbs=[]
+assert.equal(new Set(cards.map(v=>v[1])).size,cards.length)
+assert.equal(new Set(cards.map(v=>v[0])).size,cards.length)
+const plain=await import('qrcode-generator')
+const qr=plain.default(0,'M')
+qr.addData(base.href,'Byte');qr.make()
+const {PNG}=await import('pngjs')
+const scale=10,width=(qr.getModuleCount()+8)*scale
+const bitmap=new PNG({width,height:width})
+bitmap.data.fill(255)
+for(let y=4;y<width/scale-4;y++)for(let x=4;x<width/scale-4;x++)if(qr.isDark(y-4,x-4)){
+ for(let j=0;j<scale;j++)for(let i=0;i<scale;i++){
+  const pos=((y*scale+j)*width+x*scale+i)*4
+  bitmap.data.set([12,46,40,255],pos)
+ }
+}
+const png=PNG.sync.write(bitmap)
+checkCode(png,base.href)
+writeFileSync(out+'125_公网联机.png',png)
 mkdirSync('qa/stills',{recursive:true})
-const js=await build({stdin:{contents:"import {invitationCard} from './src/live/postcard.mjs';window.draw=invitationCard",resolveDir:process.cwd()},
+const js=await build({stdin:{contents:"import {invitationCard,invitationCode} from './src/live/postcard.mjs';window.draw=invitationCard;window.qr=invitationCode",resolveDir:process.cwd()},
  define:{__LOCAL_TEST__:'false'},minify:true,bundle:true,write:false})
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--disable-gpu']})
 try {
@@ -41,25 +58,41 @@ try {
  page.on('pageerror',e=>failed.push(e.message))
  await page.goto(base.href)
  await page.addScriptTag({content:js.outputFiles[0].text})
- for(const [name,hash,spot] of cards){
+ for(const [name,hash,info,n] of cards){
+  const spot=bySpot(n)
   const dest=base.href+'#'+hash
   await page.evaluate(([link,spot])=>{window.cancel=window.draw(link,null,spot)},[dest,spot])
   await page.locator('#sendCard [data-card=save]:enabled').waitFor()
-  const data=await page.evaluate(()=>{
+  const [data,thumb,code]=await page.evaluate(dest=>{
    const c=document.querySelector('#sendCard canvas')
    const out=c.toDataURL()
    window.cancel()
    document.body.append(c)
-   return out.split(',')[1]
-  })
+   const img=document.createElement('canvas')
+   img.width=540;img.height=700
+   const g=img.getContext('2d')
+   g.imageSmoothingQuality='high'
+   g.drawImage(c,0,0,540,700)
+   // Keep QR modules pixel aligned. Store the full-size code separately so
+   // phones can present a sharp enlarged code without another network call.
+   const qr=window.qr(dest),cells=qr.width/10
+   const unit=Math.floor(185/cells),size=unit*cells
+   g.fillStyle='#fbf7e9';g.fillRect(334,499,194,193)
+   g.imageSmoothingEnabled=false
+   g.drawImage(qr,Math.round(428-size/2),Math.round(595-size/2),size,size)
+   return [out.split(',')[1],img.toDataURL('image/webp',0.90),qr.toDataURL()]
+  },dest)
   const bytes=Buffer.from(data,'base64')
   assert(bytes.length>210000,'No campus picture on '+name)
   checkCode(bytes,dest)
-  writeFileSync(out+'124_'+name+'.png',bytes)
+  thumbs.push([name,hash,info,thumb,code])
+  writeFileSync(out+'125_'+name+'.png',bytes)
  }
- await page.screenshot({path:'qa/stills/cards124.jpg',clip:{x:0,y:0,width:1280,height:1000},quality:90,type:'jpeg'})
+ await page.screenshot({path:'qa/stills/cards125.jpg',clip:{x:0,y:0,width:1280,height:1680},quality:90,type:'jpeg'})
  assert.deepEqual(failed,[])
  // Repeated covers may be satisfied from Chrome's decoded image cache.
- assert.equal(new Set(calls).size,12)
+ assert.equal(new Set(calls).size,22)
+ const gallery=readFileSync('tools/invitations.html','utf8').replace('__HOME__',base.href).replace('__CARDS__',()=>JSON.stringify(thumbs))
+ writeFileSync(out+'125_同学集合卡.html',gallery)
  console.log('✓ '+cards.length+' reusable codes, no meeting secrets. All images read from local project.')
 }finally{await browser.close()}

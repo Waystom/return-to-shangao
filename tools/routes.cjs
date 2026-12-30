@@ -8,6 +8,7 @@ let bytes=buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength);
 `+geometry(src).replace('if(plant&&m[3]===8)','if(false)')+`
  }
  fixedFurniture(meta)
+ for(const edge of barriers)line(...edge)
  for(const [name,rows] of Object.entries(meta.plants))for(let m of rows){
   let x=m[3],y=m[7]
   if(!/黄杨|女贞|红叶/.test(name)){line(x-.16,y,x+.16,y);line(x,y-.16,x,y+.16)}
@@ -104,4 +105,7 @@ start(-163.2,196);go(-176.4,196);go(-200.14,196);go(-206,196);go(-200.14,196);go
 ${fs.readFileSync('tools/teaching-check.js','utf8')}
 console.log({passed,issues});if(issues)process.exitCode=1
 `
-import("../src/vendor/district117.mjs").then(({standColors,obsoleteDormBedding})=>eval(suite)).catch(error=>{console.error(error);process.exitCode=1})
+Promise.all([import("../src/vendor/district117.mjs"),import("../src/grounds/site.mjs")]).then(([{standColors,obsoleteDormBedding},{grounds}])=>{
+ const {barriers}=grounds()
+ return eval(suite)
+}).catch(error=>{console.error(error);process.exitCode=1})

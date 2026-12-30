@@ -17,10 +17,12 @@ await run(async(p,another,path)=>{
  const smooth=process.argv.includes('--mobile')
  if((await p.getAttribute('#coverGraphics','aria-pressed')==='true')!==smooth)await p.click('#coverGraphics')
  const suffix=smooth?'2':''
- const expected=['world124.bin','contactp'+suffix+'.bin','daylightp'+suffix+'.bin','paper'+suffix+'.webp'].map(name=>statSync('docs/assets/'+name).size)
+ const boot=['first125.bin','ink125.webp','world125.bin']
+ const expected=[...boot,'leaves125.bin',smooth?'shade125s.bin':'shade125.bin','daylightp'+suffix+'.bin','paper'+suffix+'.webp'].map(name=>statSync('docs/assets/'+name).size)
  const expectedBytes=expected.reduce((a,b)=>a+b,0)
  const expectedParts=expected.reduce((a,b)=>a+Math.ceil(b/chunkBytes),0)
- assert.ok(expectedBytes<(smooth?10000000:16000000))
+ assert.ok(expectedBytes<(smooth?10600000:16500000))
+ assert.ok(boot.reduce((n,k)=>n+statSync('docs/assets/'+k).size,0)<4600000)
  console.log(smooth?'smooth':'detail',expectedBytes,expectedParts)
  const reads=[]
  p.on('websocket',socket=>socket.on('framesent',e=>{
@@ -31,6 +33,7 @@ await run(async(p,another,path)=>{
   if(k)await p.reload()
   const start=performance.now()
   await p.click('#start');await p.play()
+  await p.waitForFunction(()=>document.getElementById('detailNote').textContent.includes('已就绪'))
   const assets=await p.evaluate(()=>performance.getEntriesByType('resource').filter(v=>v.name.includes('?v=')).map(v=>[v.name.split('/').at(-1).replace(/\?v=[a-f0-9]+&part=/,' #'),v.transferSize,v.encodedBodySize]))
   console.log(k?'Revisit':'First visit',Math.round(performance.now()-start),'ms',assets)
   assert.equal(assets.length,expectedParts)

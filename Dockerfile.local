@@ -1,0 +1,17 @@
+# The release includes the browser bundle. Run npm run build after editing src.
+FROM node:22-bookworm-slim
+WORKDIR /opt/shangao
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+    && npm cache clean --force \
+    && mkdir -p /var/lib/shangao/world \
+    && chown -R node:node /var/lib/shangao
+COPY server/*.mjs ./server/
+COPY shared/*.mjs ./shared/
+COPY docs/ ./docs/
+COPY THREE-LICENSE.txt QR-LICENSE.txt GLYPHS-LICENSE.txt REFERENCES-117.md ./
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3125 DATA_DIR=/var/lib/shangao/world
+USER node
+EXPOSE 3125
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["node","-e","fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node","server/start.mjs"]

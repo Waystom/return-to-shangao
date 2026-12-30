@@ -1,0 +1,168 @@
+body:has(#airfield[open]) #ui{visibility:hidden}
+#airfield{
+ --ink:#133b41;--cream:#fffbef;--deep:#0c3137eb;--tag:#ffdc83;
+ position:fixed;inset:0;display:none;place-items:center;width:100%;height:100dvh;
+ max-width:none;max-height:none;margin:0;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+ background:transparent;overflow:hidden;border:none;outline:none;touch-action:none;overscroll-behavior:contain;
+ font:500 14px/1.38 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;
+ color:var(--cream);user-select:none;box-sizing:border-box;isolation:isolate
+}
+#airfield[open]{display:flex;flex-direction:column;justify-content:space-between}
+#airfield::backdrop{background:linear-gradient(#06213b37 0%,transparent 16%,transparent 61%,#062b3657 99%)}
+#airfield[data-kind=done]::backdrop,#airfield[data-kind=pause]::backdrop{background:#022c3673;backdrop-filter:blur(4px)}
+#airfield *{box-sizing:border-box}
+#airfield button{color:inherit;outline:none;display:inline-flex;justify-content:center;align-items:center;text-align:center;white-space:nowrap;
+ background:#fffcf320;border-radius:15px;min-height:42px;font:inherit;font-weight:650;
+ cursor:pointer;touch-action:none;gap:6px;padding:6px 14px;border:0}
+#airfield button:focus-visible{outline:2px solid var(--tag);outline-offset:-3px}
+#airfield button:hover{filter:brightness(1.09)}
+#airfield button:active{transform:translateY(1px)}
+#airfield button:disabled{cursor:default;opacity:.68}
+#airfield>header,#airfield .glHome,#airfield .glBtns,#airfield .glSheet>header,#airfield .glCast,
+#airfield .glTuner,#glFold,#glFold>div,#airfield .glTuner>div,#airfield .glScale,#airfield .glFeet,
+#airfield .glPlayback,#airfield .glTell,#airfield .glStats{display:flex;align-items:center;gap:9px}
+#airfield>header,#airfield>footer,#glFold{position:relative;z-index:1;flex:none}
+#airfield>header,#airfield .glSheet>header,#airfield .glTell{width:100%;justify-content:space-between}
+#airfield .glHome,#airfield .glBtns button,#glFold,#airfield .glCast,#airfield .glCatch,#airfield .glGoalText,#airfield .glStats,
+#airfield .glPlayback{color:var(--cream);background:var(--deep);box-shadow:0 3px 13px #05192328;border:1px solid #c8e2c820;backdrop-filter:blur(8px)}
+#airfield .glBtns button{border-radius:22px}
+#airfield .glX{width:43px;height:43px;min-width:0;min-height:0;padding:0;border-radius:50%}
+#airfield .glHome{padding:10px 18px;border-radius:19px}
+#airfield .glHome svg{width:29px;height:29px;color:var(--tag)}
+#airfield .glHome b{display:block;font-size:17px;letter-spacing:.04em}
+#airfield .glHome small{color:#b5dad5;display:block;font-size:12px}
+#airfield .glAim{position:absolute;inset:0;cursor:grab}
+#airfield .glAim:active{cursor:grabbing}
+
+#glFold{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;padding:7px 8px 4px;border-radius:19px}
+#glFold>div{justify-content:space-evenly;gap:5px}
+#glFold button{font-size:13px;min-height:37px;border-radius:13px;padding:6px 10px;background:none}
+#glFold button[aria-pressed=true]:not([class^=glColor]){background:var(--cream);color:var(--ink)}
+#glFold .glSwatches button{padding:2px;min-width:36px}
+#glFold i{width:23px;height:23px;border-radius:50%;background:linear-gradient(141deg,#faf7eb 43%,#ed633c 45%);display:block;border:2px solid #fff1}
+#glFold .glColor1 i{background:linear-gradient(141deg,#f8fadf 43%,#56adff 45%)}
+#glFold .glColor2 i{background:linear-gradient(141deg,#fffcea 43%,#4ec598 45%)}
+#glFold .glSwatches button[aria-pressed=true] i{outline:1.6px solid #fff;outline-offset:3px}
+#airfield>footer{display:grid;gap:10px;justify-items:center;align-items:end;max-width:100%}
+#airfield .glGoalText,#airfield .glTip{display:block;font-size:13px;text-align:center}
+#airfield .glTip{font-weight:500;color:#fffbf0;text-shadow:0 1px 3px #051f2bcc}
+#airfield .glGoalText{padding:8px 18px;border-radius:18px;font-weight:600}
+#airfield .glCast,#airfield .glCatch,#airfield .glPlayback{border-radius:23px;padding:10px;gap:14px;width:min(100%,708px)}
+#airfield .glCast{width:auto;max-width:100%}
+#airfield .glTuner>div{gap:3px}
+#airfield .glTuner span{display:block;text-align:center;font-size:11px;color:#afcac8;min-width:46px}
+#airfield .glTuner b{display:block;color:#f8fffa;font-size:13px}
+#airfield .glNudge{font:500 22px/1.1 sans-serif;min-width:39px;min-height:43px;padding:5px 9px}
+#airfield .glPower{display:flex;align-items:center;gap:6px}
+#glPercent{font-size:13px;min-width:38px;text-align:right;color:var(--tag)}
+#airfield .glScale{width:clamp(64px,11vw,146px);height:12px;border-radius:8px;overflow:hidden;background:#c3ffeb33;position:relative}
+#glForce{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#6fdfc0,#ffca68);border-radius:5px}
+#airfield .glScale em{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#072b2e73 10%)}
+#airfield .glSolid{color:#143a38;background:var(--tag);min-height:47px;min-width:140px;font-size:15px;font-weight:700}
+#airfield .glFling{width:189px}
+#airfield .glCatch{width:min(87vw,518px);padding:16px 21px}
+#airfield .glTell{font-size:14px;min-height:26px}
+#glETA{white-space:nowrap;color:var(--tag);font-size:13px}
+#glLane{position:relative;height:47px;cursor:crosshair;touch-action:none;min-width:160px}
+#glLane em{position:absolute;top:20px;left:0;right:0;height:7px;border-radius:4px;background:#e1f4dc4a}
+#glLane i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+#glGoal{width:24px;height:28px;border-radius:8px;background:#ffbc595f;border:2px solid #ffcb6c}
+#glSelf{width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 2px 4px #44330149}
+#airfield .glFeet{display:grid;grid-template-columns:1fr minmax(120px,1.5fr) 1fr}
+#airfield .glFeet button{min-width:0}
+#airfield .glGreen{background:#92ffb6;box-shadow:0 0 21px #92ffb685}
+#airfield .glStats{border-radius:28px;padding:12px 24px;font-size:18px}
+#airfield .glStats span{color:var(--tag);font-size:14px}
+#airfield .glStats span:empty{display:none}
+#airfield .glPlayback input{flex:1;min-width:67px;width:34vw;accent-color:#ffd577;cursor:pointer}
+#airfield .glPlayback button{min-width:63px}
+#glNote,#airfield .glQuestion{display:grid;gap:18px;padding:19px 24px;border-radius:20px;background:#143a39f5;max-width:90vw;text-align:center}
+#glNote{position:absolute;top:20%;z-index:4;pointer-events:none}
+#airfield .glQuestion{margin:auto}
+#airfield .glSheet{width:min(100%,437px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:100%;margin:auto;padding:23px 24px;
+ background:linear-gradient(115deg,#fffef5,#f5eedb);color:var(--ink);box-shadow:0 18px 56px #04202547;border:1px solid #fff9e6;border-radius:27px;user-select:text}
+#airfield .glSheet button{min-width:0;background:#14383210;font-size:14px}
+#airfield .glSheet button:focus-visible{outline-color:#d69952}
+#airfield .glSheet .glSolid{background:#155848;color:#fffdf0}
+#airfield .glHeading small{font-size:12px;letter-spacing:.05em;color:#466058;font-weight:650}
+#airfield .glHeading h2{margin:5px 0 0;font:700 26px/1.38 "Noto Serif CJK SC",serif}
+#airfield .glRecord{display:flex;justify-content:space-between;align-items:center;color:#fff9e5;background:#163a47;
+ margin:20px 0 9px;padding:18px 21px;border-radius:19px}
+#airfield .glRecord.glSuccess{background:#145c50}
+#airfield .glRecord strong{color:var(--tag);font:700 44px/1.17 Georgia,serif}
+#airfield .glRecord span,#airfield .glRecord small{display:block;line-height:1.91}
+#airfield .glRecord small{font-size:12px;color:#dbefe7}
+#airfield .glStamps,#airfield .glRow,#airfield .glPair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;gap:7px}
+#airfield .glStamps b{padding:7px 2px;font-size:12px;text-align:center;border:1px solid #18473927;border-radius:12px;color:#536963;font-weight:600}
+#airfield .glStamps .glOk{background:#e2eee4;color:#196042;border-color:#18574149}
+#glAdvice{font-size:14px;margin:16px 1px;line-height:1.73}
+#glAdvice:empty{display:none}
+#airfield .glRow{grid-template-columns:1fr auto auto;margin-top:8px}
+#airfield .glRow button{font-size:13px}
+#airfield .glSlip{border:0;background:none;width:100%;color:#32655e;margin:8px 0 0}
+@media(max-width:970px){
+ #glFold{top:max(99px,calc(78px + env(safe-area-inset-top)));bottom:auto;margin:0;flex-direction:row;padding:4px}
+}
+@media(max-width:670px){
+ #airfield{padding-inline:max(10px,env(safe-area-inset-left))}
+ #airfield .glHome{border-radius:17px;padding:8px 12px;gap:6px}
+ #airfield .glHome svg{display:none}
+ #airfield .glHome b{font-size:15px}
+ #airfield .glBtns{gap:4px}
+ #airfield .glBtns button{padding:8px 10px;gap:3px;min-width:41px;font-size:13px}
+ #airfield .glBtns button:first-child:not(:last-child):has(span) svg,#airfield .glBtns:has(button:nth-child(3)) svg:not(.glX svg){display:none}
+ #glFold{left:max(11px,env(safe-area-inset-left));top:max(82px,calc(74px + env(safe-area-inset-top)))}
+ #airfield>footer{gap:7px}
+ #airfield .glCast{display:grid;grid-template-columns:1fr 1.18fr;gap:9px;padding:10px}
+ #airfield .glTuner{grid-column:1 / -1;justify-content:space-between;gap:8px}
+ #airfield .glTuner>div{flex:1;justify-content:space-between}
+ #airfield .glFling{width:100%;min-width:0;padding:7px 10px;font-size:14px}
+ #airfield .glFling svg{display:none}
+ #airfield .glScale{width:auto;flex:1}
+ #airfield .glPower{gap:3px}
+ #airfield .glCast{width:min(100%,439px)}
+ #airfield .glNudge{min-width:40px}
+ #airfield .glTip{font-size:12px}
+ #airfield .glSheet{padding:19px 16px}
+ #airfield .glSheet button{font-size:13px;padding:7px 8px}
+ #airfield .glRecord{padding:16px 13px}
+ #airfield .glHeading h2{font-size:23px}
+ #airfield .glCatch{width:min(95vw,426px);padding:12px}
+}
+@media(max-width:360px){
+ #airfield .glBtns button{padding:5px 8px;font-size:12px}
+ #airfield .glHome{padding:6px 9px}
+ #airfield .glHome small{font-size:11px}
+ #airfield .glTuner span{min-width:39px}
+ #airfield .glNudge{min-width:37px}
+ #airfield .glCatch{width:93vw}
+ #airfield .glRecord span{font-size:12px}
+ #airfield .glSheet{padding:14px 12px}
+ #airfield .glSheet .glRow button{font-size:12px;padding-inline:6px}
+}
+@media(max-height:516px) and (orientation:landscape){
+ #airfield{padding:max(7px,env(safe-area-inset-top)) max(11px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom))}
+ #airfield .glTip,#airfield .glGoalText,#airfield .glHome svg{display:none}
+ #airfield .glHome{padding:6px 11px}
+ #airfield .glHome b{font-size:13px}
+ #airfield .glHome small{font-size:11px}
+ #glFold{top:max(67px,calc(63px + env(safe-area-inset-top)));left:max(11px,env(safe-area-inset-left));flex-direction:column;gap:0}
+ #airfield .glCast{display:flex;gap:7px;width:auto;padding:7px;border-radius:17px}
+ #airfield .glCast .glNudge,#airfield .glCast .glFling{min-width:34px;min-height:38px;font-size:14px}
+ #airfield .glTuner span{min-width:40px}
+ #airfield .glCast .glFling{width:148px}
+ #airfield .glScale{width:65px}
+ #airfield .glCatch{padding:7px 18px}
+ #airfield .glCatch .glFeet{width:224px;float:right;display:flex}
+ #airfield .glCatch{display:grid;grid-template-columns:minmax(130px,1fr) auto;gap:0 9px;width:min(93vw,684px)}
+ #airfield .glCatch .glFeet button{flex:1}
+ #airfield .glTell{grid-column:1/-1}
+ #airfield .glSheet{width:min(90%,570px);padding:12px 19px;border-radius:16px}
+ #airfield .glRecord{margin:5px 0;padding:5px 16px}
+ #airfield .glRecord strong{font-size:28px}
+ #airfield .glRecord span{font-size:12px;line-height:1.36}
+ #airfield .glStamps b{padding:4px}
+ #airfield .glHeading h2{font-size:18px}
+ #glAdvice{margin:6px 0;font-size:12px}
+ #airfield .glSheet button{min-height:32px;font-size:13px}
+}

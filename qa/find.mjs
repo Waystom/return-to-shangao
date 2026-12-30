@@ -128,7 +128,7 @@ try{
  const double=await player(code,self.key)
  await double.get('error')
  const health=await (await fetch(url+'/health')).json()
- assert.equal(health.online,0);assert.equal(health.quiz,3);assert.equal(health.edition,124)
+ assert.equal(health.online,0);assert.equal(health.quiz,3);assert.equal(health.edition,125)
  for(const invalid of [{op:'pin',round:2,x:0,y:0},{op:'pin',round:0,x:-242,y:24},{op:'pin',round:0,x:'x',y:4},{op:'pin',round:0,x:0,y:null},{t:'guest'}]){
   a.send(invalid);await a.get('error')
  }

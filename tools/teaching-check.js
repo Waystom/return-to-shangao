@@ -120,8 +120,15 @@ for(let d of [-1,1]){
  const q=144.4+55*d
  start(-13.45,q);go(-27.74,q);go(-27.74,144.4+25*d);go(-27.74,q);go(-16,q)
 }
-start(-25.42,144.4);move(9.45,0)
-if(px> -22.87){issues++;console.log("stand fall",px,py)}
+// Measure against the new curved rail at 27 different points. The player
+// must reach the balcony, stop inside the physical ironwork and stay upstairs.
+for(let offset=-13;offset<=13;offset++){
+ start(-25.42,144.4+offset);move(9.45,0)
+ const edge=-22.914+1.14*(1-(offset/14.48)**2)-.059
+ if(px>edge-.292||px<edge-.566||Math.abs(height(px,py)-4.67)>.04){
+  issues++;console.log("stand edge",offset,px,py,edge,height(px,py))
+ }else passed++
+}
 start(-11.45,144.4);move(-11,0)
 if(px< -18.201){issues++;console.log("stand rail",px,py)}
 const trackX=32.42,trackY=141.17,half=(400-2*Math.PI*36.8)/4

@@ -30,6 +30,25 @@ await run(async(A,second)=>{
   assert.equal(await B.isVisible('#coverPlay'),hash==='court=missing')
   if(hash==='court=c1')await B.shot('basketLink')
  }
+ for(const [hash,label,art] of [
+  ['fly=1','去西看台','fly'],['race=100','去起跑线','race'],['race=400','去起跑线','relay'],
+  ['stone=1','去石桌旁','stone'],['hall=1','去报告厅','stage'],['dinner=1','去食堂','dinner'],
+  ['dinner=1-075','去同桌旁','dinner'],['kick=field','去踢球','kick'],['stroll','结伴散步','river'],
+  ['dinner=no','走进校园','']
+ ]){
+  await visit(hash);await wait(label)
+  const css=await B.locator('#cover').evaluate(el=>getComputedStyle(el).backgroundImage)
+  assert.ok(css.includes(art?'break/full/'+art+'.webp':'photos/02d1.jpg'),[hash,css])
+  if(['fly','stage','dinner','relay'].includes(art))await B.shot('invite-'+art,160)
+ }
+ for(const [w,h] of [[1366,768],[320,568],[744,1024]]){
+  await B.setViewportSize({width:w,height:h})
+  for(const [hash,label,art] of [['hall=1','去报告厅','stage'],['fly=1','去西看台','fly'],['dinner=1','去食堂','dinner']]){
+   await visit(hash);await wait(label)
+   await B.shot('invite-'+w+'-'+art,120)
+  }
+ }
+ await visit('');await wait('走进校园')
  await light(B)
  console.log('✓ Fixed basketball links show the selected basket, soccer and stroll show their actions, unknown courts return to the regular entrance')
  await visit('play');await B.waitForSelector(play)

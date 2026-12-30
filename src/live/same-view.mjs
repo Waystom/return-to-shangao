@@ -52,7 +52,7 @@ export function angleCard({url,pose,date,game,reference,mark,note}){
   label('01　/　校友提供的参考照',margin,145,25,rust)
   paintPhoto(g,reference,margin,top,picW,picH)
  }
- label((pair?'02':'01')+'　/　游戏取景　·　124',mainX,mainY-20,25,rust)
+ label((pair?'02':'01')+'　/　游戏取景　·　125',mainX,mainY-20,25,rust)
  label(momentName(pose.moment),mainX+picW,mainY-20,25,quiet,'right')
  paintPhoto(g,game,mainX,mainY,picW,picH)
  if(mark)stamp(g,mainX+picW*mark.x,mainY+picH*mark.y,Math.max(18,picW*.017))

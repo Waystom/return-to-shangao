@@ -1,0 +1,175 @@
+/* A board and a score slip. At phone widths the slip wraps around the board. */
+#liveModal[data-page=stones]{
+ --q-ink:#183f37;--q-green:#176250;--q-pale:#e5ebe0;--q-soft:#687263;--q-rust:#a44023;
+ --q-w:clamp(274px,28vw,341px);--q-size:min(666px,calc(100dvh - 164px));--q-pad:clamp(14px,2.25vw,29px);
+ padding:clamp(9px,2vh,21px);justify-content:center;align-items:center;color:var(--q-ink);
+ background:linear-gradient(113deg,#071e1cf0,#0b252a73);backdrop-filter:blur(4px)
+}
+#liveModal[data-page=stones] .phoneSheet{
+ width:min(100%,calc(var(--q-size) + var(--q-w) + 47px));height:auto;max-height:100%;
+ background:#fffaf0;border-radius:22px;color:var(--q-ink);box-shadow:0 26px 122px #0b191b91;border:1px solid #ded4b7
+}
+#liveModal[data-page=stones] .phoneBody{padding:0;gap:0;flex:1 1 auto}
+#liveModal[data-page=stones] header{background:var(--q-ink);color:#fff9ea;border:0;padding:11px 19px;min-height:52px}
+#liveModal[data-page=stones] header .round{width:32px;height:32px;background:#ffffff18;color:#fffbef}
+#liveModal[data-page=stones] header .round:hover{background:#ffffff29}
+#liveModal[data-page=stones] header h2{font-size:19px;font-weight:680;letter-spacing:.12em;color:inherit}
+#liveModal[data-page=stones] header h2:after{content:"　/　蒙子桥";font:500 12px sans-serif;color:#edcc91;vertical-align:middle}
+#liveModal[data-page=stones] .phoneTime{color:#eddbb7}
+.qi-shell{display:grid;grid-template-columns:minmax(0,1fr) var(--q-w);width:100%;min-width:0}
+.qi-shell button{
+ display:inline-flex;align-items:center;justify-content:center;min-width:0;gap:5px;padding:9px 12px;
+ min-height:42px;font-size:14px;font-weight:650;line-height:1.4;color:var(--q-ink);
+ border-radius:10px;background:#ebeee4;border:1px solid #29412a08;transition:background .1s;touch-action:manipulation
+}
+.qi-shell button svg{width:17px;height:17px;flex-shrink:0}
+.qi-shell button:disabled{cursor:default;opacity:.67}
+.qi-shell button:hover:not(:disabled){background:#dbe6d9}
+.qi-shell button:active:not(:disabled){transform:translateY(1px)}
+.qi-shell button:focus-visible,.qi-shell input:focus-visible{outline:2px solid #af6730;outline-offset:2px}
+.qi-shell button:is(.qi-main,.qi-play:not(:disabled),.qi-chosen){background:var(--q-green);color:#fffcf2}
+.qi-shell button:is(.qi-main,.qi-play,.qi-chosen):hover:not(:disabled){background:#124f41}
+.qi-shell button:is(.qi-spec,.qi-play):disabled{color:#677468;background:#f2ede2}
+.qi-shell button.qi-red{background:var(--q-rust);color:white}
+.qi-shell button.qi-red:hover:not(:disabled){background:#913317}
+.qi-shell button.qi-light,.qi-shell button.qi-link{background:transparent}
+.qi-shell button.qi-link{min-height:34px;color:var(--q-green)}
+.qi-shell button.qi-pale{background:#f5e5c4;color:#78441e}
+.qi-shell .qi-flex{display:flex;align-items:center;gap:7px;min-width:0}
+.qi-shell .qi-flex>*{flex:1 1 0;padding-inline:4px}
+.qi-shell .qi-flex button span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qi-flex button.qi-small{flex:0 0 35px;min-height:35px;padding:6px}
+.qi-flex input[type=range]{min-width:0;margin:0;accent-color:var(--q-green);cursor:pointer;touch-action:pan-y}
+.qi-flex button.qi-light{flex:.7 1 0}
+.qi-flex button.qi-pale{flex:1.27 1 0}
+.qi-mat{
+ min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ padding:22px 22px 0;background:radial-gradient(ellipse at 50% 60%,#305c51 0,#1d473c 68%,#193f37 100%);color:#fff2d5
+}
+.qi-board{width:100%;max-width:var(--q-size);box-shadow:0 4px 0 #aa6a34,0 9px 19px #04141267;border-radius:7px;overflow:hidden}
+#qiBoard{width:100%;height:auto;aspect-ratio:1;display:block;touch-action:manipulation;outline:none}
+#qiBoard:focus-visible{outline:2px solid #fff2d3;outline-offset:-3px}
+#qiBoard.qi-can{cursor:crosshair;touch-action:none}
+.qi-under{display:flex;width:100%;align-items:center;min-height:51px;gap:12px;font-size:13px;letter-spacing:.068em}
+.qi-under button{margin-left:auto;min-height:31px;padding:4px 9px;background:#fff3d017;border-radius:18px;color:inherit;font-size:12px}
+.qi-under button:hover:not(:disabled){background:#fff3d038}
+.qi-under button[aria-pressed=true],.qi-under button[aria-pressed=true]:hover:not(:disabled){background:#f7d89a;color:#29392f}
+.qi-rail,.qi-share,#qiHead,.qi-act,#qiTools,.qi-review,.qi-offer{display:flex;flex-direction:column;gap:10px;min-width:0}
+.qi-rail{gap:19px;justify-content:center;padding:var(--q-pad);background:linear-gradient(152deg,#fff9eb,#fbf6e7 46%,#fefbf3);color:var(--q-ink)}
+#qiHead{gap:15px}
+.qi-tag{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.qi-tag small{color:#776c56;display:block;letter-spacing:.055em;font-size:12px}
+.qi-tag b{font:700 clamp(19px,1.79vw,25px)/1.5 var(--book);letter-spacing:.038em;display:block}
+.qi-tag b.qi-seal{flex-shrink:0;transform:rotate(4deg);background:#ac492f;color:#fff3d1;line-height:1.1;font-size:15px;padding:4px 5px;border-radius:5px;border:1px solid #fff7df;box-shadow:0 0 0 1px #ac492f}
+.qi-vs,.qi-task{display:flex;font-size:13px;align-items:center;gap:7px}
+.qi-vs>div{min-width:0;flex:1;display:flex;gap:6px;align-items:center;border:1px solid #4a432311;background:#f8eed8;padding:8px;border-radius:9px}
+.qi-vs>div.qi-go{border-color:#3c7f69;background:#e8f2de}
+.qi-vs>div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.qi-vs>span{font-family:var(--book);color:#95856b;font-size:12px}
+.qi-vs em{color:#884124;font-style:normal;font-size:12px;flex-shrink:0}
+.qi-pip{display:inline-block;flex-shrink:0;width:17px;height:17px;border-radius:50%;box-shadow:0 1px 3px #37281062;background:radial-gradient(circle at 36% 28%,#616873,#232832 49%,#11151b 80%)}
+.qi-pip[data-ink="1"]{background:radial-gradient(circle at 36% 28%,#fff,#fefefa 54%,#d9d0c4)}
+.qi-task span{margin-left:auto;font-weight:550;color:#677868}
+#qiTime{font:650 20px/1.35 ui-monospace,monospace;letter-spacing:.025em;color:var(--q-green);font-variant-numeric:tabular-nums;align-self:flex-end;margin-bottom:3px}
+#qiTime.qi-soon{color:#b63217}
+.qi-tag+.qi-vs{padding-bottom:15px;border-bottom:1px dashed #b09d735e}
+.qi-hint,.qi-tip,.qi-note{font-size:13px;line-height:1.65;color:#6c6b58;letter-spacing:.01em}
+.qi-tip,.qi-note,.qi-offer{border-radius:9px;background:#f6e8c9;color:#75512a;padding:9px 12px}
+.qi-shell .qi-retry{background:#fde4cf;color:#8a3b21}
+.qi-shell .qi-solved{color:var(--q-green);background:#e5f0dc}
+.qi-message button{width:100%}
+.qi-message:not([hidden]){min-height:40px;display:flex;align-items:center}
+.qi-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.qi-tabs button{min-height:34px;font-size:12px;padding:4px;font-variant-numeric:tabular-nums;border-radius:8px}
+.qi-tabs .qi-stamped{background:#f5e2c6;color:#914626}
+.qi-share{gap:15px}
+#qiURL{min-width:0;width:100%;background:#fffdf5;border:1px solid #93743940;border-radius:9px;color:#234236;letter-spacing:.02em;padding:13px 10px;font-size:14px}
+.qi-home .qi-mat{position:relative;min-height:390px;padding:0}
+.qi-home .qi-hero,.qi-home .qi-hero:after,.qi-hero img{position:absolute;inset:0;height:100%;width:100%}
+.qi-hero{isolation:isolate;overflow:hidden}
+.qi-hero:after{content:"";background:linear-gradient(0deg,#102e2efc 1%,#0f2626d1 19%,transparent 52%);z-index:-1}
+.qi-hero img{z-index:-2;display:block;object-fit:cover;object-position:center}
+.qi-hero div{position:absolute;bottom:0;left:0;padding:var(--q-pad)}
+.qi-hero span{font-weight:600;letter-spacing:.06em;color:#f3cd8a;font-size:12px}
+.qi-hero strong{font:680 clamp(23px,2vw,33px)/1.58 var(--book);display:block;color:#fff8e8}
+.qi-hero p{color:#f7f3e6db;font-size:13px;line-height:1.7}
+
+@media(max-width:880px){
+ #liveModal[data-page=stones]{--q-w:264px;--q-pad:15px;--q-size:min(562px,calc(100dvh - 146px))}
+ .qi-mat{padding:14px 14px 0}.qi-under{min-height:44px}.qi-rail{gap:12px}
+ .qi-tag b{font-size:18px}.qi-vs>div{padding:7px}
+}
+@media(max-height:560px) and (min-width:621px){
+ #liveModal[data-page=stones]{padding:5px;--q-pad:11px;--q-size:max(222px,calc(100dvh - 107px))}
+ #liveModal[data-page=stones] .phoneSheet{border-radius:15px}
+ #liveModal[data-page=stones] header{min-height:44px;padding:6px 13px}
+ .qi-shell{grid-template-columns:calc(var(--q-size) + 22px) minmax(0,1fr)}
+ .qi-mat{padding:8px 11px 0;position:sticky;top:0;align-self:start}
+ .qi-under{min-height:39px}
+ .qi-home .qi-mat{min-height:calc(100dvh - 57px)}
+ .qi-hero p{display:none}
+ .qi-rail,.qi-act,#qiHead,#qiTools{gap:7px}
+ .qi-tag small{font-size:11px}
+ .qi-rail button{min-height:35px;padding-block:6px}
+ .qi-tag+.qi-vs{padding-bottom:8px}
+ .qi-tabs button{min-height:28px}
+}
+@media(max-width:620px), (max-width:740px) and (orientation:portrait){
+ #liveModal[data-page=stones]{--q-pad:14px;--q-size:min(453px,calc(100dvh - 331px));padding:8px}
+ #liveModal[data-page=stones] .phoneSheet{max-width:478px;border-radius:17px}
+ #liveModal[data-page=stones] header{min-height:43px;padding:6px 12px}
+ #liveModal[data-page=stones] header h2{font-size:17px}
+ .qi-shell{display:flex;flex-direction:column}
+ .qi-rail{display:contents}
+ #qiHead{order:-1;padding:9px var(--q-pad);gap:6px;background:#fdf6e6}
+ .qi-tag>div{display:flex;flex-direction:column}
+ .qi-tag b{font-size:19px}
+ .qi-tag small{letter-spacing:.02em;line-height:1.32}
+ #qiTime{align-self:center;margin:0}
+ .qi-tag+.qi-vs{padding:0;border:0}
+ .qi-vs>div{padding:5px 9px}.qi-vs>.qi-pip{width:15px;height:15px}
+ .qi-mat{padding:10px 10px 0}
+ .qi-under{min-height:41px;padding:0 4px}
+ .qi-board{max-width:clamp(268px,var(--q-size),100%)}
+ .qi-hero div{padding:12px 17px}
+ .qi-home .qi-mat{min-height:clamp(154px,28dvh,282px)}
+ .qi-home #qiHead{order:0;padding-block:12px 6px}
+ .qi-hero p{display:none}
+ .qi-hero strong{font-size:21px}
+ .qi-hero span{font-size:11px}
+ .qi-act,.qi-share{padding:10px var(--q-pad) 14px}
+ .qi-act:has(#qiSlot:not([hidden])){padding-top:6px}
+ .qi-shell:has(.qi-share) .qi-mat{display:none}
+ .qi-share{padding-top:17px}
+ .qi-act,#qiTools{gap:7px}
+ .qi-tip,.qi-hint,.qi-note{font-size:12.5px}
+ .qi-message:not([hidden]){min-height:33px;justify-content:center}
+ .qi-message .qi-main{min-height:35px;padding:7px}
+ .qi-shell button{font-size:13px}
+ .qi-tabs button{min-height:35px}
+ .qi-flex button{min-height:39px}
+ .qi-under button{padding:3px 11px;min-height:29px}
+ #qiURL{font-size:16px}
+ .qi-tabs{gap:6px}
+}
+@media(max-width:359px){
+ #liveModal[data-page=stones] header h2:after{content:none}
+ #liveModal[data-page=stones]{--q-pad:9px}
+ .qi-tag b{font-size:17px}
+}
+
+@media(max-width:620px), (max-width:740px) and (orientation:portrait){
+ #liveModal[data-page=stones]:has(#qiBoard):not(:has(.qi-share)) .phoneSheet{height:min(890px,100%)}
+ .qi-shell:not(.qi-home) #qiHead{min-height:96px;justify-content:center}
+ .qi-shell:not(.qi-home) .qi-act:not(:has(#qiSlot[hidden])){padding-top:9px}
+ .qi-shell:not(.qi-home) .qi-message{min-height:37px}
+}
+@media(max-width:620px) and (max-height:705px){
+ .qi-shell:not(.qi-home) #qiHead{min-height:74px;gap:3px;padding-block:5px}
+ .qi-shell .qi-tag>div>small{font-size:10px}
+ .qi-shell .qi-tag>div>b{font-size:17px}
+ .qi-shell .qi-tag b.qi-seal{font-size:12px}
+ .qi-shell .qi-act{padding-block:6px}
+ .qi-tabs{grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+ .qi-tabs button{font-size:10px;padding:1px;min-height:30px;border-radius:6px}
+}

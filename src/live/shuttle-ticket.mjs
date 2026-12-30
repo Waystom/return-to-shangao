@@ -36,7 +36,7 @@ export function birdTicket(g){
  rect(60,1032,957,2,'#b5c4ac')
  text('食堂前的球网还在。',60,1155,43,green,700,true)
  text('扫码来打一局',60,1223,34,earth,700)
- text('重返善高   /   下课了',60,1312,28)
+ text('重返善高   /   放学别走',60,1312,28)
  const qr=invitationCode(birdLink(g.style)),q=qr.width/10*6
  ctx.imageSmoothingEnabled=false;ctx.drawImage(qr,1012-q,1214-q/2,q,q)
  return c

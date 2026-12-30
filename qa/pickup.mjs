@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {run} from './basic.mjs'
+import {pickupGames} from '../shared/pickup-games.mjs'
 const lobby=(o,sport)=>o.waitForSelector((sport==='bird'?'#sgBird':'#sgHunt')+'[open][data-mode=lobby]',{timeout:91000})
 const lite=p=>p.evaluate(()=>performance.getEntriesByType('resource').every(e=>!e.name.includes('/assets/world')))
 const choose=(p,g,host=false)=>p.click('[data-public-'+(host?'new':'join')+'="'+g+'"]')
@@ -39,7 +40,10 @@ await run(async(a,next)=>{
  await a.goto(new URL('#play=open',a.url()).href)
  await waiting(a);await board(a)
  await a.shot('pickupEmpty')
- assert.equal(await a.locator('#pickupBoard article').count(),8)
+ const offered=await a.locator('#pickupBoard article').evaluateAll(nodes=>nodes.map(o=>o.dataset.pickupRow))
+ assert.equal(offered.length,11)
+ assert.deepEqual(offered.slice().sort(),pickupGames.map(o=>o.id).sort())
+ for(const k of ['fly','sprint','relay'])assert.ok(offered.includes(k))
  assert.equal(await a.locator('[data-public-join]').count(),0)
  assert.ok(await lite(a))
  if(process.argv.includes('--fit')){

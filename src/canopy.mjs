@@ -340,9 +340,13 @@ export function addCrowns(name,list,veget,geos,scene,materials){
  // Every patch shares the same vertex buffer. fitVegetationPatch only
  // needs the prototype box before transforming it to the local patch.
  for(const geo of models){
+  if(!geo)continue
   canopyBuffer(geo,small,name.includes('银杏'))
   geo.computeBoundingBox()
  }
+ // Reuse the middle LOD's buffers until the individual branches arrive.
+ // Leave separate instance lists so moving does not depend on that download.
+ models[2]??=models[0]
  const branches=distantBranches(T,models[1],name)
  for(const subset of pieces.values()){
   let meshes=models.map((geo,i)=>{
@@ -390,8 +394,9 @@ export function bindStreetCanopies(group,veg){
  })
 }
 
-export function updateCrowns(veg,x,y,exclude,smooth,air=false){
- for(const {list,meshes,small,branches} of veg){
+export function updateCrowns(veg,x,y,exclude,smooth,air=false,bloom=false){
+ for(const {name,list,meshes,small,branches} of veg){
+  if(bloom&&name==='染井樱'){for(const o of meshes)o.count=0;continue}
   if(branches)meshes[1].geometry.setIndex(smooth&&!air&&!(__LOCAL_TEST__&&globalThis.__qa?.noHorizon)?branches:null)
   const c=[0,0,0]
   const near=small?(smooth?144:408):(smooth?353:1017)

@@ -3,7 +3,8 @@
 export const periods=['随读者','课间','夕照','晚自习']
 export const skies=[
  ['live','当地',null,null],['clear','晴天',0,7],['mist','薄雾',45,3],
- ['rain','小雨',61,8],['pour','大雨',65,19],['snow','飘雪',73,5]
+ ['rain','小雨',61,8],['pour','大雨',65,19],['snow','飘雪',73,5],
+ ['bloom','樱花',0,9],['exam','高考',1,5]
 ]
 export const isSky=k=>skies.some(row=>row[0]===k)
 export const validMoment=o=>!!o&&Number.isInteger(o.time)&&o.time>=-1&&o.time<=2&&isSky(o.sky)

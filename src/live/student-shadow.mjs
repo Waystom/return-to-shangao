@@ -1,3 +1,5 @@
+import {tableLight,tableHeader} from './stone-light.mjs'
+import {houseLights,hallHeader} from '../venue-light.mjs'
 import {T} from '../vendor/district117.mjs'
 import {lampHeader,lampField,lampDirection} from '../lamps.mjs'
 import {sunPhase} from '../surfaces.mjs'
@@ -42,12 +44,12 @@ export const humanReceiver=`
 // The same 3D field used by the walls provides the local bounce and shelter
 // for skin, the uniform and books. The wardrobe preview has its own lighting.
 export function studentFabric(shader){
- Object.assign(shader.uniforms,humanField,{sunPhase,campusLamps:lampField,campusDaylight:lighting.field,simpleLighting:lighting.fallback})
+ Object.assign(shader.uniforms,humanField,{houseLights,tableLight,sunPhase,campusLamps:lampField,campusDaylight:lighting.field,simpleLighting:lighting.fallback})
  shader.vertexShader='varying vec3 friendWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',`
   #include <project_vertex>
   friendWorld=(modelMatrix*vec4(transformed,1.)).xyz;
  `)
- shader.fragmentShader='varying vec3 friendWorld;\n'+humanHeader+lightHeader+lampHeader+
+ shader.fragmentShader='varying vec3 friendWorld;\n'+humanHeader+lightHeader+lampHeader+hallHeader+tableHeader+
  shader.fragmentShader.replace('#include <aomap_fragment>',`
   #include <aomap_fragment>
   vec3 orient=inverseTransformDirection(normal,viewMatrix);
@@ -69,6 +71,14 @@ export function studentFabric(shader){
    vec3 soft=vec3(.084,.105,.166)*(.496+.61*side)+edge;
    vec3 indoor=vec3(.281,.221,.174)*lantern*(.41+.59*side);
    totalEmissiveRadiance+=diffuseColor.rgb*(soft*sky+pools*.801*mix(.16,1.,lit)+indoor);
+  }
+  if(tableLight>.001&&sunPhase>1.5)totalEmissiveRadiance+=lampAtTable(friendWorld,orient)*diffuseColor.rgb*1.137;
+  if(houseLights.x>.001&&friendWorld.x< -169.74&&friendWorld.x> -214.84&&abs(friendWorld.z+196.)<17.87&&friendWorld.y<7.9){
+   vec3 wash=showTint()*(.31+.28*houseLights.z)*(.73-.49*orient.x);
+   vec3 fade=mix(vec3(1.),vec3(.24,.23,.319),houseLights.x);
+   reflectedLight.indirectDiffuse*=fade;
+   reflectedLight.directDiffuse*=fade;
+   totalEmissiveRadiance=totalEmissiveRadiance*fade+diffuseColor.rgb*wash*houseLights.x;
   }
  `)
 }

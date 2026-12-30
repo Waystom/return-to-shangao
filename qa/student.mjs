@@ -47,7 +47,7 @@ try{
   const ctx=output.getContext('2d')
   const avatars=[]
   for(let i=0;i<cols*rows;i++){
-   const look=parseLook({shape:[0,1,1,2,2,1][i%6],stature:[0,3,2,5,4,1][i%6],hair:i%9,tint:i===3?2:i===4?1:0,face:i%5,brow:i%4,skin:i%6,eyes:i%5,glasses:i<5?0:i%4+1,uniform:i%4,bag:i%6,trim:i%6,shoes:i%5,mark:i%5,...extra})
+   const look=parseLook({shape:[0,1,1,2,2,1][i%6],stature:[0,3,2,5,4,1][i%6],hair:i%9,tint:i===3?2:i===4?1:0,face:i%5,brow:i%4,skin:i%6,eyes:i%5,glasses:i<5?0:i%4+1,uniform:i%6,bag:i%6,trim:i%6,shoes:i%5,mark:i%5,...extra})
    const g=new T.Group()
    const start=performance.now()
    if(mode!=='head'){
@@ -60,12 +60,19 @@ try{
      const span={applause:2.75,heart:3.5,stretch:4.28,cheer:3.1,five:3.6}[k]
      player.animate({t:1.2,gesture:{kind:k,t:k==='five'?1.84:k==='applause'?1.17:1.56,span,gap:.75,top:1.56}},.016)
     }
+    if(mode==='placard'||mode==='portrait'||mode==='smile'){
+     for(let j=0;j<21;j++)player.animate({t:1.2+j/60,gesture:mode==='portrait'?null:{kind:'placard',style:i%6,t:1.76+j/60,span:4.65}},1/60)
+    }
     g.add(player.group)
     avatars.push(player)
     g.rotation.y=yaw===null?(i>=cols?1.38+i*.05:.24-i*.082):yaw
     if(mode==='sign'){
      g.rotation.y=i>=cols?1.32:.05
      cam.position.set(0,1.51,-2.4);cam.lookAt(0,1.396,0)
+    }else if(mode==='placard'){
+     cam.fov=31;cam.updateProjectionMatrix();cam.position.set(.04,player.height-.312,-1.91);cam.lookAt(0,player.height-.373,0)
+    }else if(mode==='portrait'||mode==='smile'){
+     cam.fov=20;cam.updateProjectionMatrix();cam.position.set(0,player.height*.925+.016,-.917);cam.lookAt(0,player.height*.925,0)
     }else if(mode==='far'){
      cam.fov=11;cam.updateProjectionMatrix();cam.position.set(0,1.39,-10);cam.lookAt(0,.89,0)
     }else if(mode==='closer'){cam.fov=26;cam.updateProjectionMatrix();cam.position.set(0,player.height*.886+.063,-1.29);cam.lookAt(0,player.height*.886,0)}
@@ -90,5 +97,5 @@ try{
   }
   avatars.forEach(a=>a.dispose())
  },{cols,rows,w:width,h:height,mode,extra:JSON.parse(process.env.LOOK||'{}'),yaw:process.env.YAW?+process.env.YAW:null,light:process.env.LIGHT})
- await p.screenshot({path:'qa/student-'+mode+'.jpg',quality:95})
+ await p.screenshot({path:'qa/stills/'+(process.env.PREFIX||'')+'student-'+mode+'.jpg',quality:95})
 }finally{await tab.close()}

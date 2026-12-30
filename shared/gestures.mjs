@@ -3,6 +3,7 @@
 export const motions=Object.freeze({
  applause:{name:'鼓掌',span:2.75,peak:1.17},
  heart:{name:'比心',span:3.5,peak:1.52},
+ placard:{name:'举牌留影',span:4.65,peak:2.31},
  cheer:{name:'加油',span:3.1,peak:1.21},
  stretch:{name:'伸懒腰',span:4.28,peak:1.46},
  five:{name:'双人击掌',span:3.6,peak:1.81}

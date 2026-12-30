@@ -241,6 +241,8 @@
 #liveModal[data-page=weather]{background:linear-gradient(90deg,transparent 20%,#071d2336);backdrop-filter:none}
 #liveModal[data-page=weather] .phoneBody{gap:10px}
 .phoneBody .skyOptions{display:grid;grid-template-columns:repeat(3,1fr)}
+.phoneBody .skyOptions button:is([data-arg=bloom],[data-arg=exam]){grid-column:1/-1}
+.phoneBody .skyOptions :is([data-arg=bloom],[data-arg=exam]) span{font-size:12px;margin-inline-start:6px;font-weight:500}
 .phoneSheet .row.skyEnd{display:grid;grid-template-columns:minmax(86px,1fr) 1.1fr 1fr;gap:5px}
 .phoneSheet .skyEnd button{padding:12px 3px;gap:4px;white-space:nowrap}
 .phoneSheet .skyEnd button:disabled{cursor:default}

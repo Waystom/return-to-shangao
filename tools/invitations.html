@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>在善高见 · 同学集合卡</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#153f38;--red:#a63f22;--paper:#faf7ee;--edge:#e0dece}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.6 system-ui,"PingFang SC",sans-serif}
+main{max-width:1100px;padding:0 4%;margin:auto}a{color:inherit;text-decoration:none}
+header,footer,.actions,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid var(--edge);padding:22px 0}
+header strong{font:700 18px serif;letter-spacing:.16em}
+header a{font-size:14px}footer{padding:19px 0 24px;flex-wrap:wrap;border-top:1px solid var(--edge);font-size:13px;color:#47635a}
+article{display:grid;grid-template-columns:1fr 1.14fr;gap:6%;align-items:center;padding:4.5% 0 6%}
+figure{margin:0;background:#163d36;padding:8%;border-radius:12px;background-image:linear-gradient(157deg,#52886f44,transparent 45%,#0b2f2af2),repeating-linear-gradient(65deg,#e2dba806,#e2dba806 1px,transparent 2px,transparent 21px);box-shadow:inset 0 0 0 1px #1c422b0f}
+figure a{display:block;max-width:432px;transform:rotate(-1.5deg);box-shadow:0 16px 24px #0a21198c}
+img{width:100%;aspect-ratio:432/560;display:block;border-radius:2px}
+.bar{font:600 12px/1.5 sans-serif;letter-spacing:.18em;color:var(--red)}
+h1{font:bold clamp(28px,3.8vw,47px)/1.2 "Songti SC","STSong",serif;margin:19px 0 9px}
+p{margin:0;color:#45645c}#about{min-height:2.2em;font-size:16px}
+button,.actions a{border:1px solid #bccebf;background:none;padding:10px 15px;border-radius:8px;cursor:pointer;color:var(--ink);font:inherit;text-align:center;touch-action:manipulation}
+button:hover,.actions a:hover{background:#eaeada}
+button:focus-visible,a:focus-visible{outline:3px solid #c47244;outline-offset:3px}
+.actions a{flex:1;background:var(--ink);border-color:var(--ink);color:white;font-weight:600}
+.actions a:hover{background:#266150}
+.actions{margin:16px 0 0}
+output{display:block;height:30px;font-size:13px;color:var(--red);padding-top:3px}
+input{border:1px solid var(--edge);width:100%;padding:8px;font:inherit}
+nav{gap:14px;border-bottom:1px solid var(--edge)}
+nav button{border-radius:0;border:0;border-bottom:2px solid transparent;font-weight:600;padding:8px 3px;white-space:nowrap}
+nav button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+#picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}
+#picks button{font-size:14px;text-align:left;padding:9px 8px;border:1px solid var(--edge);display:flex;align-items:center;gap:10px;line-height:1.4}
+#picks span{width:15px;color:#668274;font:12px monospace}
+#picks [aria-pressed=true]{background:#e3ecde;border-color:#4b7766;font-weight:600}
+.hint{font-size:13px;max-width:31em}
+@media(max-width:740px){
+ header{padding:14px 0}header strong{font-size:16px}article{display:block;padding-top:4%}
+ figure{padding:15px;max-width:none;display:flex;justify-content:center}
+ figure a{width:clamp(178px,27vh,265px);transform:none}section{margin:17px 0 26px}
+ nav{gap:4px;font-size:14px}h1{margin:9px 0 5px;font-size:26px}#about{min-height:0;font-size:14px}
+ .bar{font-size:11px}.actions{margin:13px 0 0}output{height:23px}
+ #picks{margin:12px 0;gap:7px}#picks button{font-size:13px;gap:7px;padding:9px 6px}
+ footer{font-size:12px}
+}
+@media(max-width:350px){nav button{font-size:12px}#picks span{display:none}}
+dialog{border:1px solid var(--edge);border-radius:16px;max-width:min(92vw,460px);padding:16px;background:white;color:var(--ink);text-align:center}
+dialog::backdrop{background:#061b1ac4}
+dialog img{aspect-ratio:1;width:min(63vh,70vw,370px);margin:0 auto}
+dialog strong{font-size:18px}
+dialog button{min-width:9em;padding:6px}
+@media(max-width:380px){.actions{gap:6px}.actions button,.actions a{font-size:14px;padding:10px 8px}}
+</style>
+<main>
+<header><strong>重返善高</strong><a id="home">自由逛校园　↗</a></header>
+<article>
+<figure><a id="photo" aria-label="进入活动"><img alt="集合卡" id="card" width="432" style="height:auto"></a></figure>
+<section>
+<div class="bar"><span>北校区　／　同学集合卡</span><span id="index"></span></div>
+<h1 id="title">放学别走</h1>
+<p id="about"></p>
+<div class="actions"><a id="enter">从这里进校　↗</a><button id="zoom">扫码</button><button id="copy">复制链接</button></div>
+<input id="link" aria-label="活动链接" hidden readonly><output aria-live="polite" id="notice"></output>
+<nav aria-label="选择一组活动"></nav>
+<div id="picks"></div>
+<p class="hint">这里的链接可以反复分享。一起比赛时，先由一个人进校开局，再把局内邀请发给同学。</p>
+</section>
+</article>
+<footer><span>嘉善高级中学　·　2025 届校友复原</span><span>卡片可离线浏览，进校需要联网</span></footer>
+</main>
+<dialog aria-labelledby="caption"><strong id="caption"></strong><img id="scan" alt="活动二维码"><form method="dialog"><button>关闭</button></form></dialog>
+<script>
+const host='__HOME__',cards=__CARDS__
+const groups=[['放学后',[0,1,2,3,4,5,6,7]],['回忆',[8,9,10,11,20,21]],['约球',[16,17,18,5,6,12]],['一起逛',[13,14,15,19,22,23]]]
+const el=id=>document.getElementById(id),num=n=>String(n).padStart(2,'0')
+const nav=document.querySelector('nav')
+el('home').href=host
+function choose(i){
+ const [name,h,about,thumb,code]=cards[i]
+ el('scan').src=code
+ el('caption').textContent=name
+ el('photo').href=el('enter').href=el('link').value=host+'#'+h
+ el('card').alt='重返善高 · '+name+'邀请卡，含可扫码的活动链接'
+ el('card').src=thumb
+ el('title').textContent=name
+ el('about').textContent=about
+ el('index').textContent=num(i+1)+' / '+cards.length
+ el('link').hidden=true
+ el('notice').textContent=''
+ Array.from(el('picks').children).forEach(b=>b.setAttribute('aria-pressed',String(+b.value===i)))
+}
+function show(n){
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+ el('picks').replaceChildren(...groups[n][1].map(i=>{
+  const b=document.createElement('button'),s=document.createElement('span')
+  s.textContent=num(i+1)
+  b.append(s,cards[i][0])
+  b.value=i
+  b.onclick=()=>{choose(i);if(matchMedia('(max-width:740px)').matches)scrollTo(0,0)}
+  return b
+ }))
+ choose(groups[n][1][0])
+}
+groups.forEach(([title],n)=>{
+ const b=document.createElement('button')
+ b.textContent=title
+ b.onclick=()=>show(n)
+ nav.appendChild(b)
+})
+show(0)
+el('zoom').onclick=()=>document.querySelector('dialog').showModal()
+el('copy').onclick=async()=>{
+ const input=el('link'),href=input.value
+ let ok=false
+ try{await navigator.clipboard.writeText(href);ok=true}catch{}
+ if(href!==input.value)return
+ if(!ok){
+  input.hidden=false;input.focus();input.select()
+  try{ok=document.execCommand('copy')}catch{}
+  if(ok){input.hidden=true;el('copy').focus()}
+ }
+ el('notice').textContent=ok?'已复制，发给同学就能打开。':'请复制选中的链接。'
+}
+</script></html>

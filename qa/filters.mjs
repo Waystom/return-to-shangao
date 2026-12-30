@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const pick=(p,id)=>p.click('#recess [data-picks="'+id+'"]')
 const link=(p,id)=>p.locator('#recess [data-choice="'+id+'"]').getAttribute('href')
-const empty=p=>p.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/world(121|124)?\.bin|assets\/textures/.test(e.name)))
+const empty=p=>p.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/(?:world(?:121|124|125)?|first125|leaves125|shade125s?)\.bin|assets\/textures/.test(e.name)))
 await run(async(A,next)=>{
  const desk=new URL(A.url()).origin
  await A.click('#coverPlay');await pick(A,'friends')

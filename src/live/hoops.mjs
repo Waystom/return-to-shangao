@@ -1,3 +1,4 @@
+import {playback,filmUI,filmTick,filmKey,filmAction,seek} from './basket-replay.mjs'
 import {byCourt,rounds,power,yawTo} from '../../shared/shot.mjs'
 import {courts} from '../../shared/courts.mjs'
 import {createCourtAudio} from './court-audio.mjs'
@@ -26,8 +27,21 @@ export function hoopGame(api,s,ui,motion){
  let enabled=store.get('courtAudio',true),streak=0,best=0,recap='',savedDay=null,comment='',soundShot=''
  let highlight=null,replay=null,finish=null
  const canReplay=()=>!!(highlight&&finish&&!finish.score.ids.some(id=>s.blocked(id)))
- function clip(at){
-  return {game:highlight,actor:finish.players[highlight.turn],start:performance.now(),elapsed:at}
+ // An in-memory reel of this duel, or the most recent practice shots.
+ const shots=[]
+ function clip(at,g=highlight){
+  const id=g.ids[g.turn]
+  const peer=finish?.players.find(p=>p.id===id)||s.players.get(id)||s.me
+  return playback(g,{id,name:peer?.name||'同学',look:peer?.look||{}},at)
+ }
+ function canReview(g){
+  return g?.kind==='solo'&&!watch&&shots.length>0&&!contact&&!g.shot&&!g.charge&&shots.at(-1).seq<g.seq
+ }
+ function review(){
+  if(!replay&&canReview(game())){
+   replay=clip(-.5,shots.at(-1))
+   show(game(),true)
+  }
  }
  const audio=createCourtAudio()
  const hud=document.createElement('section')
@@ -84,6 +98,7 @@ export function hoopGame(api,s,ui,motion){
   contact=null
  }
  function end(note=''){
+  shots.length=0
   highlight=replay=finish=null
   inviteKey='';sharing=false;joining=false;inviteNote=''
   stopContact();queued='';gameID='';shown='';lastSeq='';watch=false;audio.stop()
@@ -142,13 +157,14 @@ export function hoopGame(api,s,ui,motion){
   ui.open('hoops',code)
   return true
  }
- function active(g){return g&&!watch&&g.ids[g.turn]===s.id&&!sharing&&(['solo','duel'].includes(g.kind)||warm(g))}
+ function active(g){return g&&!replay&&!watch&&g.ids[g.turn]===s.id&&!sharing&&(['solo','duel'].includes(g.kind)||warm(g))}
  function sync(g){
   const sig=[g.id,g.serial,g.seq,g.kind].join('.')
   if(sig===lastSeq)return
   const c=byCourt.get(g.id)
   const start=!lastSeq
-  if(highlight?.serial!==g.serial||g.reason==='left')highlight=replay=finish=null
+  if(shots[0]?.serial!==g.serial||g.reason==='left')shots.length=0
+  if(highlight&&highlight.serial!==g.serial||g.reason==='left'||replay&&replay.game.serial!==g.serial)highlight=replay=finish=null
   // Preserve this result locally while one player is still on the score screen.
   // If the match was abandoned there is no result to save.
   if(g.kind==='done'&&g.ids.length===2&&highlight&&!finish){
@@ -210,7 +226,12 @@ export function hoopGame(api,s,ui,motion){
    if(!g)return end(m.previousKind==='open'?'约球时间到了，可重新发起':'本场已结束')
    if(g.shot){
     contact=null
-    // Keep one deterministic shot in RAM, favouring a late, high-scoring throw.
+    if(g.kind==='solo'||g.kind==='duel'){
+     if(shots[0]?.serial!==g.serial)shots.length=0
+     if(shots.at(-1)?.seq!==g.seq)shots.push(g)
+     if(shots.length>12)shots.shift()
+    }
+    // Default to the last highest scoring throw in the match.
     if(g.kind==='duel'&&(!highlight||highlight.serial!==g.serial||g.shot.points>=highlight.shot.points))highlight=g
    }
    if(!g.charge&&contact&&contact.sent)contact=null
@@ -243,8 +264,12 @@ export function hoopGame(api,s,ui,motion){
  }
  function keyboard(e){
   if(!gameID)return false
-  if(e.target.closest('select,input')&&e.code!=='Escape'){e.stopImmediatePropagation();return true}
-  if(e.code==='Space'){if(!e.repeat)press()}
+  if(e.target.closest('dialog'))return false
+  if(e.target.closest('select,input:not(#replayTime)')&&e.code!=='Escape'){e.stopImmediatePropagation();return true}
+  if(replay&&['Space','ArrowLeft','ArrowRight'].includes(e.code)){
+   if(!e.repeat||e.code!=='Space'){filmKey(replay,e.code);api.invalidate()}
+  }else if(e.code==='KeyR'&&!e.repeat)review()
+  else if(e.code==='Space'){if(!e.repeat)press()}
   else if(e.code==='Escape'){if(replay){replay=null;show(game(),true)}else if(sharing){sharing=false;show(game(),true)}else exit()}
   else if(e.code==='Enter'&&!sharing&&!replay){stopContact();ui.open('chat')}
   else if(e.code==='KeyF')$('full').click()
@@ -263,11 +288,26 @@ export function hoopGame(api,s,ui,motion){
  hud.addEventListener('pointerup',e=>{if(contact?.pointer===e.pointerId)release()})
  hud.addEventListener('pointercancel',e=>{if(contact?.pointer===e.pointerId)stopContact()})
  hud.addEventListener('contextmenu',e=>e.preventDefault())
+ hud.addEventListener('input',e=>{
+  if(e.target.id!=='replayTime'||!replay)return
+  seek(replay,Number(e.target.value)/1000);api.invalidate()
+ })
  hud.addEventListener('click',async e=>{
   const cmd=e.target.closest('button')?.dataset.do
   if(cmd==='sendCall'||cmd==='endCall'){ui.calls.action(cmd,e.target.closest('button').dataset.arg);return}
   if(cmd==='leave')exit()
   if(cmd==='backScore'){replay=null;show(game(),true);return}
+  if(cmd==='review'){review();return}
+  if(replay&&cmd?.startsWith('shot')){
+   if((cmd==='shotPrev'||cmd==='shotNext')&&shots.length>1){
+    const j=shots.indexOf(replay.game)+(cmd==='shotNext'?1:-1)
+    const next=clip(-.5,shots[(j+shots.length)%shots.length])
+    next.speed=replay.speed;next.lens=replay.lens;next.manual=true
+    replay=next
+    show(game(),true)
+   }else filmAction(replay,cmd,e.target.closest('button').dataset.arg,api,ui)
+   return
+  }
   if((cmd==='replay'||cmd==='ticket')&&canReplay()&&game()?.kind==='done'){
    const g=game()
    if(cmd==='replay'){
@@ -321,10 +361,9 @@ export function hoopGame(api,s,ui,motion){
   shown=uid
   const c=byCourt.get(g.id),cfg=rounds[g.i],solo=g.kind==='solo'||warm(g),duel=g.kind==='duel',done=g.kind==='done',self=g.ids.indexOf(s.id)
   let bottom='',middle='',top=''
-  if(replay&&done){
-   const clip=replay.game
-   top='<div class="bbSlow">慢动作回放　·　'+esc(name(clip.ids[clip.turn]))+'　'+rounds[clip.i].name+'</div>'
-   bottom='<div class="bbReplayControl"><span>'+esc(clip.shot.label)+'</span>'+act('backScore','返回比分')+'</div>'
+  if(replay&&(done||solo)){
+   const f=filmUI(replay,name(replay.game.ids[replay.game.turn]),shots,done)
+   top=f[0];bottom=f[1]
   }else if(duel||solo){
    const activeId=g.ids[g.turn]
    const step=g.seq<6?'第 '+(1+Math.floor(g.seq/2))+' / 3 轮':'加赛 '+(1+Math.floor((g.seq-6)/2))+' / 2'
@@ -332,6 +371,7 @@ export function hoopGame(api,s,ui,motion){
     g.ids.map((id,j)=>'<div class="'+(j===g.turn?'bbTurn':'')+'"><b>'+esc(name(id))+'</b><strong>'+g.scores[j]+'</strong></div>').join('<small>'+step+'</small>'):
     '<div><b>'+(warm(g)?'热身得分':'练习得分')+'</b><strong>'+g.scores[0]+'</strong></div><small>连中 '+streak+' 球</small><div><b>最佳连中</b><strong>'+best+'</strong></div>')+'</div>'
    top+='<div class="bbSubtitle"><span>'+cfg.name+'　'+cfg.points+' 分</span><time id="bbClock"></time></div>'
+   if(canReview(g))top+='<div class="bbReview">'+act('review','回看上一球'+(touch()?'':'　R'))+'</div>'
    if(active(g)){
     bottom='<div id="bbPower"><div class="bbWords"><strong id="bbFeedback">按住蓄力，绿区松手</strong><span>'+(touch()?'按住下方按钮':'长按空格或投篮键')+'</span></div>'+
      '<div class="bbTrack"><i style="left:'+pct(cfg.target-cfg.width)+';width:'+pct(2*cfg.width)+'"></i><em style="left:'+pct(cfg.target)+'"></em><span id="bbCursor"></span></div>'+
@@ -385,10 +425,11 @@ export function hoopGame(api,s,ui,motion){
   }
   const t=now()
   if(replay){
-   replay.elapsed=(performance.now()-replay.start)*.00065-.5
-   if(replay.elapsed>2.26){replay=null;show(g,true)}
-   return true
+   if(!replay.still&&(replay.game.ids.some(id=>s.blocked(id))||filmTick(replay))){replay=null;show(g,true)}
+   return !replay?.paused
   }
+  const reviewButton=hud.querySelector('[data-do=review]')
+  if(reviewButton)reviewButton.disabled=!canReview(g)
   const clock=$('bbClock')
   if(clock){
    const secs=Math.max(0,Math.ceil((g.until-t)/1000))

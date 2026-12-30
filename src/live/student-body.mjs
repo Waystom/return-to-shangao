@@ -1,4 +1,5 @@
 import {PI,TAU,sin,cos,max,abs,pow,clamp,smooth,shade,mix,sample} from './student-mesh.mjs'
+import {schoolCut,piping,wings} from './student-jacket.mjs'
 import {stature} from './student-look.mjs'
 import {pigment} from './student-face.mjs'
 
@@ -6,7 +7,7 @@ export const dimensions=look=>({
  width:[1,.925,1.066,1.012][look.shape],depth:[1,.93,1.075,1.055][look.shape],
  height:stature(look)
 })
-const uniformColors=[0x285ebe,0x243756,0x26655c,0x922c3d,0x414754,0x665a88]
+export const uniformColors=[0x285ebe,0x243756,0x26655c,0x922c3d,0x414754,0x665a88]
 const bags=[0,0x273c5c,0xbcae9d,0xd2a3a7,0x526053,0x343541]
 const shoeColors=[0xe9eeee,0x313036,0x3e68a9,0xb7333c,0xe5d6c5]
 const white=0xe9edf2,pearl=0xd7dce4,shadow=0xafb9c4
@@ -14,7 +15,8 @@ export function wardrobe(mesh,look,joints){
  const {low,ell,sweep,loft,grid}=mesh
  const {width:w,depth:d}=dimensions(look)
  const {skin}=pigment(look)
- const blue=uniformColors[look.trim],navy=mix(0x1b2237,blue,.059),twill=mix(blue,navy,.54),bag=bags[look.bag]
+ const cut=schoolCut(look)
+ const blue=cut?.deep??uniformColors[look.trim],navy=mix(0x1b2237,blue,.059),twill=mix(blue,navy,.54),bag=bags[look.bag]
  const sporty=look.uniform===0,tee=look.uniform===1,hood=look.uniform===2,polo=tee||look.uniform===3
  const hq=low?1:2,n=low?10:24,m=low?8:16
  const chest=joints.chest,root=joints.root,head=joints.head
@@ -35,7 +37,12 @@ export function wardrobe(mesh,look,joints){
  function dye(u,v,x,y,z){
   const line=1273+.232*abs(x)-(z>0?54:0),border=y-line
   let c=white
-  if(sporty){
+  if(cut){
+   const panel=1189+.652*abs(x)/w-(z>0?32:0)
+   if(cut.vee)c=y<panel?cut.deep:cut.sky
+   else c=low&&abs(abs(x)-83*w)<16&&z<0?cut.deep:cut.sky
+   if(y<hem+36)c=cut.deep
+  }else if(sporty){
    c=border<13?blue:white
    if(y<hem+36)c=twill
   }else if(hood){
@@ -46,11 +53,11 @@ export function wardrobe(mesh,look,joints){
  loft(dye,body,n,hq)
  mesh.joint=chest
  // Lines and straps follow the front of the non-circular garment.
- const front=(x,y)=>{
+ const front=(x,y,rear=false)=>{
    let i=0;while(i<body.length-3&&y>body[i+1][0])i++
    const r=body[i],b=body[i+1],u=clamp((y-r[0])/(b[0]-r[0]))
    const f=k=>r[k]+(b[k]-r[k])*u
-   return f(3)-f(2)*pow(max(0,1-pow(abs(x)/f(1),2/.845)),.845/2)
+   return f(3)+(rear?1:-1)*f(2)*pow(max(0,1-pow(abs(x)/f(1),2/.845)),.845/2)
  }
  if(!low){
   if(sporty){
@@ -75,7 +82,7 @@ export function wardrobe(mesh,look,joints){
     return [s*(x+1.47)*pow(cos(a),.845),y,k+(z+1.47)*Math.sign(a)*pow(abs(sin(a)),.845)]
    },blue,false,s<0)
   }
-  if(!polo)for(const s of [-1,1]){
+  if(!polo&&!cut)for(const s of [-1,1]){
    const pocket=[]
    for(let i=0;i<9;i++){
     const y=hem+78+12*i,x=s*w*(66+6*i)
@@ -83,7 +90,8 @@ export function wardrobe(mesh,look,joints){
    }
    sweep(hood?shade(blue,.67):twill,pocket)
   }
-  if(sporty){
+  if(cut)piping(mesh,{cut,root,chest,front,body,hem,w})
+  else if(sporty){
    mesh.joint=(x,y)=>[root,chest,smooth(y,920,1090)]
    const zip=body.slice(0,-1).map(([y])=>[0,y,front(0,y)-2.63,4.54,2.32])
    sweep(shadow,zip,7,2)
@@ -101,9 +109,12 @@ export function wardrobe(mesh,look,joints){
   function badge(x,y,r,c){
    grid(18,3,(u,v)=>{const q=x+(v+.003)*r*sin(u*TAU),k=y+(v+.003)*r*cos(u*TAU);return [q,k,front(q,k)-3+(c===white?-1:0)]},c,true)
   }
-  badge(bx,by,17,hood?pearl:blue)
-  const stitch=hood?blue:white
-  for(let j=0;j<3;j++)sweep(stitch,[[-11,2],[-5,-5-j*2],[4,6-j*3],[10,9-j*3]].map(([x,y],i)=>[bx+x,by+y+j*1.22,front(bx+x,by+y+j*1.22)-5,i===0?.7:1.3]),5,2)
+  if(cut)wings(mesh,front,cut.vee?-bx:-42*w,cut.vee?1328:1317,cut.deep,cut.sky)
+  else{
+   badge(bx,by,17,hood?pearl:blue)
+   const stitch=hood?blue:white
+   for(let j=0;j<3;j++)sweep(stitch,[[-11,2],[-5,-5-j*2],[4,6-j*3],[10,9-j*3]].map(([x,y],i)=>[bx+x,by+y+j*1.22,front(bx+x,by+y+j*1.22)-5,i===0?.7:1.3]),5,2)
+  }
   if(look.mark===4){
    const x=-94*w,y=1334
    badge(x,y,15,0xffc04c)
@@ -117,7 +128,8 @@ export function wardrobe(mesh,look,joints){
  }else{
   loft(sporty?twill:blue,[[1398,77,64],[1411,80,66],[1435,67,60],[1441,60,58],[1439,53,49]],m)
   if(!low){
-   loft(sporty?pearl:mix(blue,white,.46),[[1427,73,63],[1431,72,62]],m)
+   loft(cut?cut.sky:sporty?pearl:mix(blue,white,.46),[[1427,73,63],[1431,72,62]],m)
+   if(cut)loft(cut.edge,[[1434,69.4,61.2],[1436,68.8,61]],m)
    if(polo)for(const s of [-1,1]){
     grid(6,5,(u,v)=>[s*(6+u*61+(1-v)*(39-u*48)),1350+v*78+u*24*(1-v),-111*d+v*(40+u*25)],blue,false,s<0)
    }
@@ -171,6 +183,11 @@ export function wardrobe(mesh,look,joints){
   const sleeveColor=(u,v,x,y,z)=>{
    let c=hood?blue:tee&&y<1197?blue:!polo&&y<994?blue:white
    if(low&&abs(x)-ax>34*w&&y>1160)c=blue
+   if(cut){
+    c=y>1353?cut.sky:cut.deep
+    if(y>1053&&y<1345)c=cut.sky
+    if(low&&abs(x)-ax>31*w&&y>1215)c=cut.sky
+   }
    if(y<854)c=twill
    return cloth(c,x,y,z)
   }
@@ -189,8 +206,20 @@ export function wardrobe(mesh,look,joints){
      const [y,r,l,z,x]=sample(stripe,v)
      return [x+s*(r+k)*cos(theta),y,z+(l+k)*sin(theta)]
     }
-    grid(8,24,(u,v)=>panel((u-.5)*1.449,v,1.56),blue,false,s<0)
-    for(const side of [-1,1])grid(2,24,(u,v)=>panel(.17*side+(u-.5)*.063,v,2.36),white,false,s<0)
+    if(cut){
+     const hem=1050
+     for(const [dy,band] of [[-6,cut.deep],[0,cut.edge],[4,cut.sky]]){
+      const path=[[hem+dy,55.1,59],[hem+dy+(dy===-6?6.2:4.2),55.7,59.4]]
+      loft(band,path.map(([y,r,l])=>[y,r*w,l*d,1,s*ax]),16)
+     }
+     grid(8,25,(u,v)=>panel((u-.5)*1.66,v,1.82),cut.sky,false,s<0)
+     for(const j of [-1,1])grid(2,25,(u,v)=>panel(j*.716+(u-.5)*.056,v,2.65),cut.edge,false,s<0)
+    }else grid(8,24,(u,v)=>panel((u-.5)*1.449,v,1.56),blue,false,s<0)
+    for(const side of [-1,1])grid(2,24,(u,v)=>panel(.17*side+(u-.5)*.063,v,2.36),cut?cut.deep:white,false,s<0)
+   }
+   if(cut)for(const j of [0,1]){
+    const y=826+j*8
+    loft(j===0?cut.sky:cut.edge,[[y,42*w,44*d,1,s*ax],[y+3.11,42*w,45*d,1,s*ax]],12)
    }
    if(look.mark&&s<0){
     if(look.mark===1)loft(0xc53040,[[797,30,36,0,s*ax],[802,31,36,0,s*ax]],m)

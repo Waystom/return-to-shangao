@@ -13,7 +13,7 @@ import { start } from '../server/start.mjs'
 import { Store } from '../server/store.mjs'
 import { spawn } from '../server/validate.mjs'
 
-const directory=mkdtempSync(join(tmpdir(),'sg124-reading-'))
+const directory=mkdtempSync(join(tmpdir(),'sg125-reading-'))
 const password='临时读者账号-123'
 const path=join(directory,'campus.sqlite')
 let app,db,url
@@ -197,7 +197,7 @@ try{
   await close()
   await open()
   await sizeCheck()
-  console.log('PASS · 124 故事按需读取')
+  console.log('PASS · 125 故事按需读取')
 }finally{
   await close()
   rmSync(directory,{recursive:true,force:true})

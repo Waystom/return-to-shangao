@@ -7,7 +7,7 @@ const art=v=>'assets/break/'+v.art+'.webp'
 const linked=()=>location.hash==='#play=open'
 const region=(v,present)=>'<article data-pickup-row="'+v.id+'">'+
  '<img width="88" height="68" alt="" src="'+art(v)+'"><div><small>'+v.place+'</small><b>'+v.name+'</b>'+
- '<span>'+(present?present.largest+' / '+v.max+' 人 · '+present.count+' 局在等':(v.max===2?'双人':'2–'+v.max+' 人')+' · '+(v.team?'合作':v.sport==='bird'?'挥拍':'接力找人'))+'</span></div>'+
+ '<span>'+(present?present.largest+' / '+v.max+' 人 · '+present.count+' 局在等':(v.max===2?'双人':'2–'+v.max+' 人')+' · '+(v.sport==='race'?(v.mode===400?'接棒':'竞速'):v.team||v.sport==='fly'?'合作':v.sport==='bird'?'挥拍':'接力找人'))+'</span></div>'+
  '<button type="button" '+(present?'data-public-join':'data-public-new')+'="'+v.id+'" aria-label="'+(present?'加入':'公开发起')+v.place+'的'+v.name+'">'+
  (present?'加入':'发起')+icon('forward')+'</button></article>'
 

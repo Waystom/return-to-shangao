@@ -1,3 +1,4 @@
+import {cards,isCard,nearGate} from '../../shared/placards.mjs'
 import {canStand,still,knownMotion,motions} from '../../shared/gestures.mjs'
 import {gesturePrint,previews} from './gesture-images.mjs'
 import {roomToMeet,signShow} from './gesture-camera.mjs'
@@ -38,6 +39,7 @@ export function campusSigns(api,s,ui,motion){
    '<div class="signBody"><div class="signList">'+['wave','applause','heart','cheer','stretch'].map(k=>
     btn(k,'<canvas data-pose="'+k+'" width="184" height="184" aria-hidden="true"></canvas><strong>'+names[k]+'</strong>',k!=='wave'&&status?'disabled':'')).join('')+'</div>'+
    '<p class="signTip">'+(status||'附近的同学也能看到。走动可结束，挥手按 U。')+'</p>'+
+   btn('cards',icon('camera')+' 举牌留影　·　选一句祝福','class="wishChoose"')+
    (latest?btn('save',icon('camera')+' 查看上次的瞬间'):'')+
    '<div class="signLine"><b>双人击掌</b>'+btn('quiet',quiet?'已暂停接收':'接收邀请','aria-pressed="'+(!quiet)+'"')+'</div>'+
    '<div class="signPeers">'+(roster||'<p>站到同学身边，隔着桌椅或墙壁时不能击掌。</p>')+'</div></div>'+
@@ -58,12 +60,26 @@ export function campusSigns(api,s,ui,motion){
   motion.sendLocation(true)
   opening=true;send('offer',{id})
  }
- function solo(kind){
+ function cardMenu(){
+  if(!available()||mainMessage()||own||invite||opening)return ui.notice(mainMessage()||'结束当前动作再举牌。')
+  ui.close();api.stop()
+  const exam=nearGate(motion.getPose())&&motion.weather?.skyMode==='exam'
+  const grid=cards.map(([word,bg,ink,trim],i)=>btn('hold','<span><small>✧</small>'+word+'<small>✧</small></span>',
+   'data-style="'+i+'" style="--bg:#'+bg+';--ink:#'+ink+';--trim:#'+trim+'" aria-label="'+word+'"')).join('')
+  menu.innerHTML='<header><div><small>'+(exam?'人民大道　/　2025 年 6 月':'北校区　/　纪念照')+'</small><h2>'+(exam?'走过七条红毯':'给同学举块牌')+'</h2></div>'+btn('close',icon('x'),'aria-label="收起" autofocus')+'</header>'+
+   '<div class="signBody">'+(exam?'<p class="wishStory">那年高考，校门口铺了七条红毯。七条线，一句祝福，愿大家都能「上线」。<a href="https://www.pazjw.gov.cn/gongchuangpingan/202506/t20250609_31044610.shtml" target="_blank" rel="noopener noreferrer">看当年的照片 ↗</a></p>':'')+
+   '<div class="wishChoices">'+grid+'</div>'+
+   '<p class="signTip">选一句举起来，附近同学也能看到。站好四秒，动作结束后可以保存照片。照片只留在本机。</p></div>'+
+   '<footer>'+btn('other','其他动作')+btn('writeHere',icon('story')+' 在这里写故事')+'</footer>'
+  if(!menu.open)menu.showModal()
+  menu.querySelector('.signBody').scrollTop=0
+ }
+ function solo(kind,style){
   if(kind==='wave'){close();motion.action('wave');return}
   const problem=mainMessage()
   if(problem)return ui.notice(problem)
   close();api.stop();motion.sendLocation(true)
-  opening=true;send('solo',{kind})
+  opening=send('solo',{kind,style})
  }
  function quietMode(){
   quiet=!quiet;store.set('quietFive',quiet)
@@ -107,7 +123,7 @@ export function campusSigns(api,s,ui,motion){
  function save(){
   const p=latest
   if(!p)return
-  const picture=gesturePrint(p.shot,p.kind,p.place,p.stamp)
+  const picture=gesturePrint(p.shot,p.kind,p.place,p.stamp,p.style)
   close();bar.hidden=true
   picture.toBlob(blob=>{
    if(p!==latest)return
@@ -119,6 +135,10 @@ export function campusSigns(api,s,ui,motion){
   const b=e.target.closest('[data-sign]');if(!b)return
   const k=b.dataset.sign
   if(k==='close')return close()
+  if(k==='cards')return cardMenu()
+  if(k==='other')return open()
+  if(k==='writeHere'){close();ui.open('compose');return}
+  if(k==='hold'&&isCard(Number(b.dataset.style)))return solo('placard',Number(b.dataset.style))
   if(k==='quiet')return quietMode()
   if(k==='offer')return ask(b.dataset.to)
   if(k==='yes')return yes()
@@ -139,7 +159,7 @@ export function campusSigns(api,s,ui,motion){
    document.body.removeAttribute('data-signing')
    api.invalidate()
    if(done&&show.shot){
-    latest={shot:show.shot,kind:show.kind,place:show.place,stamp:when(Date.now())}
+    latest={shot:show.shot,kind:show.kind,style:show.style,place:show.place,stamp:when(Date.now())}
     bar.innerHTML=btn('save',icon('camera')+' 保存这张'+(show.kind==='five'?'合照':'照片'))+btn('dismiss',icon('x'),'aria-label="收起保存提示"')
     bar.hidden=false
     timeout=setTimeout(()=>bar.hidden=true,8200)
@@ -153,6 +173,7 @@ export function campusSigns(api,s,ui,motion){
   if(clearPic)latest=null
  }
  function start(m){
+  if(m.kind==='placard'&&!isCard(m.style))return
   if(!knownMotion(m.kind)||m.actors.some(q=>s.blocked(q.id)||!s.players.has(q.id)))return
   const mine=m.actors.some(q=>q.id===s.id)
   if(mine){
@@ -247,7 +268,7 @@ export function campusSigns(api,s,ui,motion){
   own.skipPrint=true
   try{own.shot=api.signFrame()}catch{ui.notice('暂时无法生成动作照片。')}
  }
- const result={event,open,ask,key,tick,camera,capture,remove,cancel,poses,
+ const result={event,open,cardMenu,ask,key,tick,camera,capture,remove,cancel,poses,
   get lens(){return lens},get active(){return own},get last(){return !!latest},get opened(){return menu.open}}
  s.signs=result
  return result

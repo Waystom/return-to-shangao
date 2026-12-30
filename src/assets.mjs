@@ -19,14 +19,35 @@ function report(s){
  s.last=pct;s.lastRetries=retrying
  s.progress(pct,{bytes,total,retrying})
 }
+let warm=null
+function group(progress,selected){
+ const include=key=>!selected||selected.includes(key.slice(7))
+ return {progress,bytes:0,last:-1,retrying:0,assets:new Map(),include,selected,
+  total:Object.keys(manifest).reduce((n,k)=>n+(include(k)?manifest[k].bytes:0),0)}
+}
+// Only after the player has requested entry and WebGL is available.
+// Start the three public files while the WebSocket joins. No identity, API
+// responses or private stories pass through this cache.
+export function warmEntry(selected){
+ if(warm||tracking||files&&Object.keys(files).length)return
+ const state=warm=group(()=>{},selected)
+ for(const name of selected){
+  const key='assets/'+name
+  if(!manifest[key])continue
+  const pending=download(key,'./'+key,manifest[key],state)
+  state.assets.set(key,pending)
+  pending.catch(()=>{if(warm===state)warm=null})
+ }
+ setTimeout(()=>{if(warm===state)warm=null},30000)
+}
 export function loading(progress,selected){
- const include=key=>!selected||!/^assets\/(?:daylight|contact|paper)/.test(key)||selected.includes(key.slice(7))
-
- tracking=progress?{progress,bytes:0,last:-1,retrying:0,assets:new Map(),
-  total:Object.keys(manifest).reduce((n,k)=>n+(include(k)?manifest[k].bytes:0),0)}:null
+ if(!progress){tracking=null;return}
+ if(warm&&selected===warm.selected){
+  tracking=warm;warm=null
+  tracking.progress=progress;tracking.last=-1
+ }else tracking=group(progress,selected)
  report(tracking)
 }
-
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 class Permanent extends Error {}
 function backoff(attempt,after){
@@ -137,7 +158,7 @@ async function download(key,path,meta,s){
 async function online(key,path){
  const meta=manifest[key]
  if(!meta)return fetch(path)
- const status=tracking
+ const status=tracking?.include(key)?tracking:null
  let promise=status?.assets.get(key)
  if(!promise){
   promise=download(key,path,meta,status)

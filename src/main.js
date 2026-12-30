@@ -1,3 +1,12 @@
+import {courtTone} from './court-light.mjs'
+import {unlace} from './grounds/netting.mjs'
+import {tableLight,tableHeader,tableTone} from './live/stone-light.mjs'
+import {exhibitionTone} from './exhibition-light.mjs'
+import {houseLights,hallHeader,hallTone} from './venue-light.mjs'
+import {addWingTrees,fitTrees} from './grounds/grove.mjs'
+import {cherrySeason} from './cherry-season.mjs'
+import {addSchool} from './grounds/realize.mjs'
+import {trimOriginal} from './grounds/replaced.mjs'
 import {createStudent} from './live/student.mjs'
 import {panels as pitchBall} from './live/football-art.mjs'
 import {shuttleMesh} from './live/shuttle-art.mjs'
@@ -19,7 +28,7 @@ import {store} from './live/session.mjs'
 import {fovFor,inscribe} from './live/framing.mjs'
 import {asLens,filmSizes,isSky} from '../shared/moment.mjs'
 let rooms=null
-import {loadContacts,contactSettings,contactHeader,contactVertex} from './contact.mjs'
+import {contactSettings,contactHeader,contactVertex} from './contact.mjs'
 import {passages} from './passages.mjs'
 import {makeOverlook} from './overlook.mjs'
 import {makeGuide} from './campus-map.mjs'
@@ -37,7 +46,7 @@ import {canal} from './river.mjs'
 let channelMirror,pondMirror
 import {cameraEffects} from './camera.mjs'
 import {lampHeader,lampField,lightStreets} from './lamps.mjs'
-import {lighting,readLighting,lightHeader,roomLight,bakeAmbient} from './daylight.mjs'
+import {lighting,lightHeader,roomLight,bakeAmbient} from './daylight.mjs'
 import { T, readCoarse, district, northGate, roadY, exteriorRoute,
  moveExteriorRoute, exteriorRouteLocation, exteriorAllowed, makeExteriorRoute, exteriorFloorHeight,
  exteriorEndHint, academyView, academyHeading, southStopView, westRoadY,
@@ -49,24 +58,8 @@ import {breathe,entryMeter,prepareView} from './launch.mjs'
 import {renderPause} from './render-pause.mjs'
 import {openWorld,flatNormals} from './blocks.mjs'
 import {collectBoom} from './live/classroom-boom.mjs'
-import {getAsset,loading} from './assets.mjs'
-const campusPrint={value:null}
-async function readPrints(file){
- const res=await getAsset('./assets/'+file)
- if(!res.ok)throw Error('校园印刷品图集未载入')
- const source=URL.createObjectURL(await res.blob())
- try{
-  const img=new Image()
-  img.src=source
-  await img.decode()
-  const map=new T.Texture(img)
-  map.name='校内印刷品'
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  map.needsUpdate=true
-  campusPrint.value=map
- }finally{URL.revokeObjectURL(source)}
-}
+import {getAsset,loading,warmEntry} from './assets.mjs'
+import {firstFiles,initialShading,initialPrints,detailControl,campusPrint} from './scene-detail.mjs'
 import {walkingStick,outsideRun,movementControls} from './touch-move.mjs'
 import {renderRatio,RENDER_PROFILES} from './render-profile.mjs'
 let reflection,canopyControl,apronOK=false;
@@ -77,7 +70,9 @@ let syncArenaOverlap;
 let districtIntentEpoch=0;
 let campusPlinthSurfaces;
 let districtView, districtPending=false, showDistrict=false,districtDay=0, booting=false,campusMeshes=[];
-let effects,graphicsProfile='detail',bootFiles
+let groundsLayer,showCherries
+let effects,graphicsProfile='detail'
+const details=detailControl(store)
 const initialSmooth=navigator.connection?.saveData||(matchMedia('(pointer:coarse)').matches&&
   ((navigator.deviceMemory??4)<=4||(navigator.hardwareConcurrency??8)<=4))
 let waterClock=0,waterFrame=0,greenFrame=0
@@ -87,10 +82,11 @@ function paint(outside=exteriorActive){
  if(screenLife.paused)return
  const time=__LOCAL_TEST__&&globalThis.__qa?.recording?elapsed:waterClock
  greenFrame=waterClock
+ groundsLayer?.update(cam,graphicsProfile==='smooth',live.motion.weather?.time(),quietAir.matches?0:time,live.motion.weather?.skyMode)
  skyTime.value=quietAir.matches?0:time
  live.motion.shadow(renderer,cam,sky.material.uniforms.dir.value,day,overcast.value,graphicsProfile==='detail')
  channelMirror?.update(day,outside,graphicsProfile==='detail',time)
- pondMirror?.update(day,outside,graphicsProfile==='detail',time)
+ pondMirror?.update(day,outside,graphicsProfile==='detail',time,live.motion.fountain.current(),quietAir.matches)
  effects.first(day,outside)
 }
 const $=x=>document.getElementById(x),cv=$('render'),clamp=T.MathUtils.clamp,pi=Math.PI,{cos,sin,abs,hypot}=Math;
@@ -198,7 +194,7 @@ const locs=[
  ['小花园 · 九曲木桥＊',39.39,3.538,.386,-.267,0,63],
  ['小花园 · 石桌旁＊',38.113,13.714,2.414,-.323,0,57],
  ['行政楼 · 东楼梯口＊',4.079,6.635,1.527,.282,0,68],
- ['一楼 · 校史长廊＊',-48.333,-21.175,-.442,.023,0,42],
+ ['一楼 · 校史长廊＊',-48.42,-20.7,-.472,.038,0,46],
  ['校史长廊 · 塔影＊',-48.211,-15.056,-1.332,.061,0,51],
  ['校史长廊 · 红色校徽＊',-48.324,3.39,-1.563,.027,0,54],
  ['校史馆 · 年鉴展柜＊',-65.327,-25.866,-3.124,-.714,0,54],
@@ -213,7 +209,11 @@ const locs=[
  ['西岸 · 回望蒙子桥',-152.313,65.74,1.558,.013,0,55],
  ['嘉善体育馆 · 东阶＊',-147.523,16.523,-1.655,.146,0,66],
  ['嘉善体育馆 · 南侧＊',-207.62,-44.884,-.071,.293,0,68],
- ['环台 · 望向教学楼＊',-170.511,14.307,1.586,.046,0,61]
+ ['环台 · 望向教学楼＊',-170.511,14.307,1.586,.046,0,61],
+ ['泮池 · 西侧樱树',-13.422,-35.144,.399,.287,0,52],
+ ['泮池 · 东岸喷泉',7.483,-43.61,-.761,.084,0,56],
+ ['泮池 · 西岸喷泉',-7.541,-39.681,1.165,.086,0,60],
+ ['校门 · 走过七条红毯',1.919,-99.466,-.026,-.053,0,51]
 ];
 let px=.3,py=-97,yaw=0,pitch=.12,up=0,flight=-1,eye=1.71,day=0,opened=false,ready=false,dirty=true;
 let renderer,scene,cam,sun,hemi,sky,worldmat,veget=[],lastX=1e6,lastY=1e6,elapsed=0;
@@ -419,11 +419,14 @@ function westBank(y){return shore(y,2)}
 // Cast grandstand. Lower front rails have just four breaks, and entry to the
 // rostrum comes from the back row on either side, avoiding the two-metre drop.
 let lowerStand=false
+// Stand deck extends in a shallow arc at the centre. Keep the lower route
+// and upper return distinct on both sides of the balustrade.
+function standLip(d){return 1.14*Math.max(0,1-(d/14.48)**2)}
 function standZ(x,y){
  if(lowerStand&&x< -24.82&&abs(y-144.4)<12.84)return .092
  const d=abs(y-144.4),w=-18.16-x
  if(d>56.62||w<0||x< -28.96)return .092
- if(d<14.5&&w>=4.94)return 4.67
+ if(d<14.5&&w>=4.94-standLip(d))return 4.67
  if(w<2.7)return d>14.28&&d<17.12||d>53.97?.08+1.076*Math.min(1,(w+.148)/2.7):1.156
  return 1.156+.348*Math.min(d<14.5?4:10,Math.max(0,(w-2.49)/.68))
 }
@@ -436,9 +439,9 @@ function walkStand(x,y){
    if(abs(d-14.28)<.252||abs(d-17.12)<.254||abs(d-53.97)<.242)return false
  }
  if(w>2.59&&w<5.76&&abs(d-17.11)<.253)return false
- if(d<14.69&&w>4.473&&w<5.145)return false
+ if(d<14.69&&w>4.473-standLip(d)&&w<5.145-standLip(d))return false
  if(d<14.48){
-  if(w>=5.145){
+  if(w>=5.145-standLip(d)){
     if(w>9.8||d>14.17&&x> -26.714)return false
     if(abs(d-3.783)<.501||abs(d-11.35)<.514)if(abs(x+26.851)<.512)return false
   }
@@ -724,7 +727,7 @@ function initGraphics(){
   #endif`);
  worldmat.defaultAttributeValues={surfaceShadow:[0,0]}
  worldmat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,contactSettings,humanField,weatherField)
+  Object.assign(s.uniforms,contactSettings,humanField,weatherField,{houseLights,tableLight})
   s.uniforms.campusLamps=lampField;s.uniforms.campusPrint=campusPrint;s.uniforms.campusDaylight=lighting.field;s.uniforms.tuning=lighting.settings;s.uniforms.sunPhase=sunPhase;s.uniforms.simpleLighting=lighting.fallback;
   s.uniforms.windLoad=breeze;s.uniforms.rainWet=wet;s.uniforms.sectionLevel=sectionLevel;s.uniforms.tod=tint;s.uniforms.sportsTitleApronMode=apronMode;
   s.vertexShader=contactVertex+'uniform float skyTime,windLoad;attribute float kind; varying float kindV; varying vec3 pWorld;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -732,6 +735,14 @@ function initGraphics(){
     vec4 wp1=vec4(position,1.);
     #ifdef USE_INSTANCING
     wp1=instanceMatrix*wp1;
+    if(kind>132.5&&kind<133.5){
+     // Rotate only the three stamped blades inside the original guard.
+     float spin=skyTime*(7.11+.92*fract(abs(instanceMatrix[3].x*.66)));
+     float c=cos(spin),s=sin(spin);
+     vec2 axle=vec2(0.,.456);
+     transformed.xy=mat2(c,s,-s,c)*(position.xy-axle)+axle;
+     wp1=instanceMatrix*vec4(transformed,1.);
+    }
     if(kind>77.5&&kind<78.5){
      float d=length(instanceMatrix[3].xyz-cameraPosition);
      float below=smoothstep(4.991,10.41,d);
@@ -746,7 +757,7 @@ function initGraphics(){
     pWorld=(modelMatrix*wp1).xyz;
     contactPoint();
     kindV=kind;`)
-  s.fragmentShader=humanHeader+contactHeader+lampHeader+'uniform sampler2D campusPrint; varying float kindV; varying vec3 pWorld; uniform float tod; uniform float sportsTitleApronMode,sectionLevel,rainWet;\n'+cutArea+glsl+weatherHeader+detailGLSL+lightHeader+V.vv+V.XA+s.fragmentShader.replace('#include <normal_fragment_begin>',flatNormalChunk+waterNormal+'\n if(k==78){normal=vec3(viewMatrix*vec4(normalize(vec3(.156*N.x,.98,.194*N.z)),0.));}\n').replace('#include <color_fragment>',`
+  s.fragmentShader=tableHeader+hallHeader+humanHeader+contactHeader+lampHeader+'uniform sampler2D campusPrint; varying float kindV; varying vec3 pWorld; uniform float tod; uniform float sportsTitleApronMode,sectionLevel,rainWet;\n'+cutArea+glsl+weatherHeader+detailGLSL+lightHeader+V.vv+V.XA+s.fragmentShader.replace('#include <normal_fragment_begin>',flatNormalChunk+waterNormal+'\n if(k==78){normal=vec3(viewMatrix*vec4(normalize(vec3(.156*N.x,.98,.194*N.z)),0.));}\n').replace('#include <color_fragment>',`
    #include <color_fragment>
    bool section=sectionLevel>0.&&inStudy(pWorld);
    int k=int(kindV+.5);
@@ -820,6 +831,16 @@ function initGraphics(){
     vec3 pools=campusGlow(pWorld,N,skyFraction,.16);
     litPool=diffuseColor.rgb*pools*(.61+.336*abs(N.y));
     emit+=litPool+diffuseColor.rgb*vec3(.023,.032,.056)*skyFraction;
+    // Paired floodlight pools on either side of the running track. Keep
+    // the spill clear of the nearby teaching block and the dormitory rooms.
+    if(g.x> -29.&&g.x<83.4&&g.y>57.&&g.y<224.&&pWorld.y<10.3){
+     vec2 f=abs(g-vec2(32.42,144.13));
+     vec2 q=(f-vec2(29.12,36.53))*vec2(.0303,.0261);
+     float mask=(1.-smoothstep(48.,53.,f.x))*(1.-smoothstep(66.,82.,f.y));
+     float beam=exp(-dot(q,q))+.29*exp(-.00051*dot(f,f));
+     float spill=(.297+.48*abs(N.y)+.202*max(0.,N.x))*mask;
+     emit+=diffuseColor.rgb*vec3(.679,.76,.891)*beam*spill;
+    }
     if((k==58||k==31||k==59)&&abs(g.x+35.441)<2.4&&abs(g.y-269.913)<1.09){
      float h=pWorld.y;float xx=abs(g.x+35.441);
      float shine=exp(-pow(abs(xx-1.541)/(.285+.086*h),2.)-.353*h)+.412*exp(-1.44*xx*xx-16.*(h-4.46)*(h-4.46));
@@ -845,6 +866,10 @@ function initGraphics(){
     if(abs(g.y+81.-.146*g.x)<3.&&pWorld.y>5.2&&abs(g.x)<8.8&&k!=8)emit+=diffuseColor.rgb*vec3(1.03,.65,.29);
    }
   `).replace('#include <fog_fragment>',T.ShaderChunk.fog_fragment.replace('vFogDepth * vFogDepth','vFogDepth * vFogDepth * (k==80?.547:1.)')).replace('#include <aomap_fragment>',bakeAmbient+humanReceiver+'if(tod>.9)totalEmissiveRadiance-=litPool*(1.-sunMask);\n').replace('#include <opaque_fragment>',`
+   ${hallTone}
+   ${exhibitionTone}
+   ${tableTone}
+   ${courtTone}
    if(k!=6&&k!=11&&k!=23&&k!=24)outgoingLight*=getContact();
    #include <opaque_fragment>
    #ifndef TONE_MAPPING
@@ -854,10 +879,12 @@ function initGraphics(){
    else if(k==39)gloss=.185;
    else if(k==40)gloss=.368;
    else if(k==48)gloss=.611;
-   else if(k==49)gloss=.342;
+   else if(k==49)gloss=.212;
    else if(k==10||k==18||k==30)gloss=.196;
    else if(k==93)gloss=.478;
    else if(k==94)gloss=.279;
+   else if(k==134)gloss=.237;
+   else if(k==135||k==136)gloss=.083;
    else if(k==14||k==20)gloss=.164;
    else if(k==3)gloss=.047;
    gl_FragColor.a=1.-max(gloss,puddle*.775);
@@ -898,7 +925,7 @@ function resize(){
 }
 function setGraphicsProfile(profile){
  if(!Object.hasOwn(RENDER_PROFILES,profile))return;
- graphicsProfile=profile;lastX=1e6;
+ graphicsProfile=profile;lastX=1e6;details.profile(profile);
  for(const id of ['coverGraphics','graphics']){
   const button=$(id),smooth=profile==='smooth';
   button.setAttribute('aria-pressed',String(smooth));
@@ -927,12 +954,12 @@ async function load(meter){
  const soil=groundField(),compactBatch=campusIndex(T),solids=new WeakMap()
  const distance=horizon(T,()=>graphicsProfile==='smooth')
  const reflectOK=!matchMedia("(pointer:coarse)").matches && renderer.extensions.has("EXT_color_buffer_float")
- const contactsReady=loadContacts(bootFiles[1])
- const res=await getAsset('./assets/world124.bin')
+ const contactsReady=initialShading(renderer)
+ const res=await getAsset('./assets/'+firstFiles[0])
  if(!res.ok)throw Error('校园模型下载失败，请刷新页面。')
  const raw=new Uint8Array(await res.arrayBuffer())
  const feed=await openWorld(raw,__SG_STREAMS__)
- const attachContact=(await contactsReady)(feed.signature)||(()=>{})
+ const attachContact=(await contactsReady)(feed)||(()=>{})
  const roof=rainCover()
  const cameraData=collectBoom(feed.meta,roof.add)
  const allFaces=feed.meta.blocks.reduce((v,g)=>v+g[0],0)
@@ -971,11 +998,20 @@ async function load(meter){
 
    }
   }
+  // The 119 reservoir lid is only 12 mm below the animated surface.
+  // Move that lid down after its original footprint has been registered
+  // so low-precision depth buffers never fight the live canal at a distance.
+  if(!plant&&blockIndex===37&&count===108&&data[269]===71&&data[262]===-1599){
+   for(let m=24*9+1;m<36*9;m+=3)pos[m]-=1.36
+  }
+  if(plant==='@食堂 · 壁扇与护罩'&&count===1060&&data[1369]===1008&&data[1479]===1008)kind.fill(133,136*3,148*3)
   let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3,true));geo.setAttribute('kind',new T.BufferAttribute(kind,1));
-  const rawFaces=data, i=blockIndex;
+  const i=blockIndex;
   if(!plant||layer==='kit')attachContact(geo,totalFaces,count)
   totalFaces+=count
-  cameraData.block(group,rawFaces)
+  const rawFaces=plant?unlace(geo,plant,data):trimOriginal(geo,i,data,skip)
+  if(!rawFaces){geo.dispose();continue}
+  cameraData.block(rawFaces===data?group:[rawFaces.length/10,...group.slice(1)],rawFaces)
   if(performance.now()-spent>=32){
    meter.model('搭建教学楼和球场',3+40*totalFaces/allFaces)
    await breathe();spent=performance.now()
@@ -1061,7 +1097,12 @@ async function load(meter){
   }
  }
  feed.finish()
+ attachContact.check?.(totalFaces)
  lightStreets(T,scene,meta,tint,overcast,sectionLevel)
+ meter.model('布置看台和食堂',43);await breathe()
+ showCherries=cherrySeason(scene,worldmat,tint)
+ groundsLayer=await addSchool(scene,worldmat,cameraData)
+ for(const edge of groundsLayer.barriers)line(...edge)
  meter.model('布置教室',44);await breathe()
  meadow=soil.finish(scene,worldmat)
  roof.finish()
@@ -1075,6 +1116,8 @@ async function load(meter){
    let x=m.elements[12],y=-m.elements[14]
    if(!/黄杨|女贞|红叶/.test(name)){line(x-.16,y,x+.16,y);line(x,y-.16,x,y+.16)}
   }
+  fitTrees(name,list)
+  addWingTrees(name,list,T)
   addCrowns(name,list,veget,geos,scene,trees)
   plant++
   if(performance.now()-spent>32){
@@ -1083,6 +1126,7 @@ async function load(meter){
   }
  }
  campusVisibility(scene,cam,worldmat,()=>!!reflection?.visible||!!bird.view()||sectionLevel.value>0,solids,distance)
+ return {mats,signature:feed.signature}
 }
 let furnish,previousEye=1e6;
 let shadowWidth=57
@@ -1111,14 +1155,16 @@ function tiles(photo){
   const d=ty-roadY(tx);
   return d> -25&&d<(tx>=-135&&tx<=38?28.5:23);
  }:undefined;
- updateCrowns(veget,x,y,exclude,graphicsProfile==='smooth',!!v);
+ const bloom=live.motion.weather?.skyMode==='bloom'
+ showCherries?.(bloom,x,y,exclude,graphicsProfile==='smooth',!!v,quietAir.matches)
+ updateCrowns(veget,x,y,exclude,graphicsProfile==='smooth',!!v,bloom);
  renderer.shadowMap.needsUpdate=true;lastX=x;lastY=y
 }
 function locationName(){return locationAt(px,py,up,yaw,flight)}
 function locationAt(px,py,up,yaw,flight){
  if(!up&&px< -27&&px> -68.6&&py> -32.83&&py< -19.95)return px> -45?'校史馆 · 路侧':'校史馆 · 一楼'
  if(up===1&&px< -70.12&&px>-89.59&&py>97.36&&py<110.55)return '综合实践楼 · 二楼机房'
- if(up===0&&px> -51.321&&px< -45.436&&py>=-20.166&&py<=5.97)return '一楼 · 校史长廊（位置待核）'
+ if(up===0&&px> -51.321&&px< -45.436&&py>=-21.146&&py<=5.97)return '一楼 · 校史长廊（位置待核）'
  if(px> -54.26&&px< -45.63&&py>93.84&&py<101.31&&up<2)return up?'综合实践楼 · 二楼回廊':'综合实践楼 · 校名墙'
  if(up===3&&px< -70.12&&px> -89.59&&py>97.36&&py<110.55)return px> -77.478&&px< -73.21&&py>99.69?'微格教室 1 · 听课席':'微格教室 1 · 位置待核'
  if(px<-58.3&&px>-96&&py>21.3&&py<47.7)return '三号楼南 · 喊楼内院'
@@ -1388,13 +1434,19 @@ function frame(now){
  if(!opened||screenLife.paused||renderer.getContext().isContextLost())return
  waterClock+=dt
  if(live.motion.tick(dt,!!bird.view()||showDistrict,now))dirty=true
+ if(live.race.active||live.flyer.active){
+  const p=live.flyer.anchor||live.race.anchor
+  if(p){px=p.x;py=p.y;up=0;eye=p.z+1.64;yaw=p.yaw;pitch=p.pitch;bob=0}
+  if(dirty)draw();else effects.settle(now)
+  return
+ }
  const wx=reading?.x??px,wy=reading?.y??py
- if(!dirty&&!document.hidden&&!quietAir.matches&&graphicsProfile==='detail'&&!bird.view()&&!showDistrict&&
+ if(!dirty&&!document.hidden&&!quietAir.matches&&(graphicsProfile==='detail'||live.motion.weather?.skyMode==='bloom')&&!bird.view()&&!showDistrict&&
     !live.page&&!live.hunt.inGame&&breeze.value>.2&&waterClock-greenFrame>.123){
   greenFrame=waterClock;dirty=true
  }
  if(!(reading?reading.zone==='street':exteriorActive)&&(abs(wx+130)<26||abs(wx)<20&&wy> -68&&wy<0||abs(wx-40)<12&&abs(wy-6)<21)&&
-    waterClock-waterFrame>.076&&!document.hidden&&!bird.view()&&!showDistrict){
+    waterClock-waterFrame>(abs(wx)<21&&live.motion.fountain.current()&&!quietAir.matches?.034:.076)&&!document.hidden&&!bird.view()&&!showDistrict){
   waterFrame=waterClock;dirty=true
  }
  if(reading){if(dirty)drawReading();else effects.settle(now);return}
@@ -1420,7 +1472,7 @@ function frame(now){
   let speed=(live.hunt.inGame?live.hunt.speed:live.motion.speed*(touchRun||down('ShiftLeft')||down('ShiftRight')?6.4:2.65))*dt/Math.max(1,hypot(f,r));
   yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*1.59*controls.turn;pitch=clamp(pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.14*controls.turn,-1.46,1.46)
   let a=px,b=py, dx=(sin(yaw)*f+cos(yaw)*r)*speed, dy=(cos(yaw)*f-sin(yaw)*r)*speed;
-  if((f||r)&&live.motion.seat)live.motion.stand(true)
+  if((f||r)&&live.motion.seat&&!live.motion.tryStand())dx=dy=0
   manualStep(dx,dy)
   let ds=hypot(px-a,py-b)
   if(ds>0){elapsed+=ds;bob=.022*sin(elapsed*6.1)}
@@ -1479,7 +1531,13 @@ const bird=makeOverlook({
  },
  request:()=>{dirty=true},step:()=>setTime((day+1)%3),go:()=>sheet('guide'),canvas:cv
 })
-const atlas=makeGuide({locs,guided,jump,beginWalk,position:()=>({x:px,y:py,a:yaw,name:locationName()})})
+const atlas=makeGuide({locs,guided,jump:i=>{
+ if(i===112||i===115){
+  live.motion.weather?.chooseSky(i===112?'bloom':'exam')
+  previewTime(i===112?1:0)
+ }
+ jump(i)
+},beginWalk,position:()=>({x:px,y:py,a:yaw,name:locationName()})})
 function plan(){atlas.paint()}
 function release(){resetTouch();resetLook();if(document.pointerLockElement)document.exitPointerLock()}
 async function toggleFull(){
@@ -1529,7 +1587,10 @@ function arrive(i,time,air,cut,walk,wing=0,position){
  }
  enter()
  if(Number.isInteger(walk)&&guided[walk]){beginWalk(walk);draw();return}
+ const bank=i===113&&new URLSearchParams(location.hash.slice(1)).get('pair')==='1'
+ if(bank)i=live.motion.fountain.landing()
  jump(i)
+ if(bank)live.motion.lineUp(0)
  if(Number.isInteger(position))live.motion.lineUp(position)
  if(air!=null){
   bird.toggle()
@@ -1888,17 +1949,13 @@ async function boot(open=false){
   initGraphics()
   const before=new Set(scene.children)
   const meter=entryMeter()
-  const gl=renderer.getContext(),max=gl.getParameter(gl.MAX_3D_TEXTURE_SIZE),smooth=graphicsProfile==='smooth'
-  const compact=smooth||renderer.capabilities.maxTextureSize<4096
-  bootFiles=[max<432?'daylightp4.bin':smooth||max<864?'daylightp2.bin':'daylightp.bin',
-   compact?'contactp2.bin':'contactp.bin',compact?'paper2.webp':'paper.webp']
-  if(max<216)bootFiles[0]=null
-  loading(meter.network,bootFiles)
-  try{await Promise.all([load(meter),readLighting(renderer,bootFiles[0]),readPrints(bootFiles[2])])}finally{loading(null)}
+  loading(meter.network,firstFiles)
+  let world
+  try{[world]=await Promise.all([load(meter),initialPrints(renderer)])}finally{loading(null)}
   meter.complete();meter.model('布置街景',56)
   await breathe()
   await screenLife.wait()
-  channelMirror=canal(renderer,scene,sky,cam,glsl);pondMirror=canal(renderer,scene,sky,cam,glsl,true);
+  channelMirror=canal(renderer,scene,sky,cam,glsl,false,waterCourse);pondMirror=canal(renderer,scene,sky,cam,glsl,true);
   campusMeshes=scene.children.filter(o=>!before.has(o));jump(0);setTime(0)
   showStreet(true);tiles()
   cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ')
@@ -1909,9 +1966,13 @@ async function boot(open=false){
   $('load').textContent='走进校园';requestAnimationFrame(frame);
   if(pendingPlace){const goal=pendingPlace;pendingPlace=null;arrive(...goal)}
   else if(open&&$('viewer').hidden)enter();
+  details.begin({renderer,screenLife,world,veget,refresh:k=>{
+   if(k==='tree'){roadTrees?.refresh();lastX=1e6;renderer.shadowMap.needsUpdate=true}
+   dirty=true
+  }})
  }catch(e){
   console.error(e);$('load').textContent='载入未完成 · 刷新重试';
-  $('intro').textContent=(location.protocol==='file:'?'请打开单文件离线版，或用本地服务器启动项目。':'请用支持 WebGL 的新版 Chrome 或 Edge 打开。')+e.message;
+  $('entryHint').textContent=(location.protocol==='file:'?'请打开单文件离线版，或用本地服务器启动项目。':'请用支持 WebGL 的新版 Chrome 或 Edge 打开。')+e.message;
  }finally{booting=false;$('start').disabled=false;$('arrival').hidden=true;$('intro').hidden=false;}
 }
 
@@ -1953,10 +2014,10 @@ async function graduationFrame(data,progress=()=>true){
 if(__LOCAL_TEST__)globalThis.__qa={
  createStudent,paperPlane,shuttleMesh,pitchBall,
  graduationFrame,stationPhoto,portrait,
- T,contactSettings,campusPrint,roofAt,traceStatus,humanShade:()=>live.motion.shadowStats(),bird,getStreet:()=>exteriorMesh,getRoadTrees:()=>roadTrees,guided,walk:()=>({walkIndex,still,tourDistance}),
+ T,contactSettings,campusPrint,details:details.status,roofAt,traceStatus,humanShade:()=>live.motion.shadowStats(),bird,getStreet:()=>exteriorMesh,getRoadTrees:()=>roadTrees,guided,walk:()=>({walkIndex,still,tourDistance}),
  manualStep,settle:()=>effects.finishNow(),lighting,jump,locs,move,can,steps,height,draw,setTime,toggleExterior,toggleDistrict,walkCheckpoints,beginWalk,advanceWalk,
  get:()=>({px,py,up,yaw,pitch,eye,day,flight,opened,ready,exteriorActive,showDistrict,location:locationName(),stats:renderer?.info.render}),
- scene:()=>scene,cam:()=>cam,renderer:()=>renderer,
+ scene:()=>scene,cam:()=>cam,renderer:()=>renderer,grounds:()=>groundsLayer,
  cinema(i,clock,light,samples,air,A,atStart){
   globalThis.__qa.recording=true
   if(air){
@@ -1992,7 +2053,8 @@ function beginReading(p){
     (p.zone==='street'?!exteriorAllowed(p.x,p.y):p.x< -270||p.x>117||p.y< -172||p.y>329))return false
  resetLook();resetTouch();endWalk();endExteriorGuide();key.clear()
  const lens=asLens(p.moment?.lens)
- const original=lens?{...p,yaw:lens.yaw,pitch:lens.pitch}:p
+ const original=lens?{...p,yaw:lens.yaw,pitch:lens.pitch}:p.moment?.dish!=null?{...p,pitch:-.713}:p
+ live.lunch?.reading(p)
  reading={...original,pitch:clamp(original.pitch,-1.46,1.46),action:'idle',fov:cam.fov,original,changed:true,lens}
  rooms.focus('')
  cam.fov=lens?fovFor(lens,cam.aspect):65
@@ -2075,6 +2137,7 @@ function readingFrame(print=false){
 function endReading(){
  if(!reading)return
  cam.fov=reading.fov;cam.updateProjectionMatrix()
+ live.lunch?.reading(null)
  reading=null;if(cv.style.width)resize();showStreet(exteriorActive||py<123,true)
  if(exteriorActive)exteriorMesh?.userData.prepareAt(px,py)
  lastX=1e6;dirty=true
@@ -2167,6 +2230,7 @@ function placePlayer(p,exact=false,beside=false){
  return true
 }
 const live=campusPhone({
+ warmEntry(){if(!ready&&!booting)warmEntry(firstFiles)},
  controls,updateHint,
  album,albumIndex:()=>photoNum,arrive,stationPhoto,followLink,showPhoto,graduationFrame,beginReading,endReading,panReading,readingFrame,setReadingLens,matte,resize,reading:()=>reading,
  unloadedSpot(){
@@ -2179,7 +2243,7 @@ const live=campusPhone({
   if(!ready)await boot(true)
   if(!ready)throw Error('未能启动三维校园')
   if(!opened)enter()
-  live.motion.setup({scene,cam,sky,sun,hemi,lights,applyDay:setTime,invalidate:()=>{lastX=1e6;dirty=true}})
+  live.motion.setup({scene,cam,sky,sun,hemi,lights,worldmat,furnish,applyDay:setTime,invalidate:()=>{lastX=1e6;dirty=true}})
   if(requestedLight>=0){live.motion.weather.choose(requestedLight);requestedLight=-1}
   if(requestedSky){live.motion.weather.chooseSky(requestedSky);requestedSky=''}
   return linked
@@ -2209,10 +2273,13 @@ const live=campusPhone({
    resize()
   }
  },
- courtFrame(){
-  // Render at the exact print aspect, independent of phone orientation.
+ courtFrame(asSeen=false){
+  // Match the current composition of a paused shot. Printed tickets
+  // retain their own fixed crop, independent of phone orientation.
   const shot=document.createElement('canvas')
-  shot.width=936;shot.height=538
+  const ratio=asSeen?Math.max(.38,Math.min(2.6,cam.aspect)):936/538
+  shot.width=asSeen?Math.round(1600*Math.min(1,ratio)):936
+  shot.height=asSeen?Math.round(1600/Math.max(1,ratio)):538
   try{
    renderer.setDrawingBufferSize(shot.width,shot.height,1)
    cam.aspect=shot.width/shot.height;cam.updateProjectionMatrix()
@@ -2252,7 +2319,7 @@ const live=campusPhone({
  home:()=>$('home').click(),
  park:()=>{release();key.clear();opened=false;$('cover').hidden=false;$('ui').hidden=true;$('accounts').textContent='登录 / 注册'},
  busy:()=>$('strollBook')?.open||$('spine')?.open||$('sgPaperWalk')?.open||$('sgFilm')?.open||$('sgLens')?.open||$('sgRoute')?.open||$('findGame')?.open||$('sgBook')?.open||$('photoNote')?.open||bird.view()||showDistrict||!$('sheet').hidden||!$('viewer').hidden,
- labels:()=>!$('ui').hidden&&!live.page&&!tripod,
+ labels:()=>!$('ui').hidden&&!live.page&&!tripod&&!live.race?.on(),
  invalidate:()=>dirty=true,go:placePlayer,
  steering:()=>!!(touchX||touchY||key.size||exteriorGuide||walkIndex),
  walkWith(x,y,dt){

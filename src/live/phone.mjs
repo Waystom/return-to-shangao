@@ -1,3 +1,8 @@
+import {gliders} from './glide.mjs'
+import {athletics} from './athletics.mjs'
+import {stoneUI} from './stone.mjs'
+import {playhouseUI} from './hall.mjs'
+import {canteen} from './lunch.mjs'
 import {companions} from './stroll.mjs'
 import {football} from './football.mjs'
 import {storyWalk} from './story-walk.mjs'
@@ -19,6 +24,7 @@ import {routeCamera} from './route-camera.mjs'
 import {campusRoute} from './route.mjs'
 import {routeHash} from '../../shared/itinerary.mjs'
 import {photoNotes} from './photo-note.mjs'
+import {examPoint} from '../../shared/placards.mjs'
 import {walkToolbar} from './walk-toolbar.mjs'
 import {recess} from './recess.mjs'
 import {findGame} from './find-game.mjs'
@@ -33,7 +39,7 @@ import {weatherText,skies} from './weather.mjs'
 import {comfortCard,tune} from './comfort.mjs'
 import {byId,roomAt} from '../../shared/fixtures.mjs'
 const $=k=>document.getElementById(k)
-const names={comfort:'漫游手感',mailbox:'校园信箱',mailSent:'已寄出的信',mailPick:'选一位好友',mailRead:'拆信',mailSend:'从这里寄信',yearbook:'毕业合影',storyShare:'分享故事',guestLook:'选个进校形象',classPhoto:'同桌合影',rooms:'回到教室',homeroom:'我们班',chalk:'教室黑板',classInvite:'邀同学回班',hoops:'课间投篮',home:'校园通',roster:'在线同学',buddies:'我的好友',peer:'同学名片',weather:'时光与天气',shop:'校园超市',bag:'我的书包',chat:'附近聊天',journal:'校园故事',compose:'写在这里',read:'一页故事',near:'身边的互动',avatar:'我的形象',edit:'换个形象',settings:'我的校园',report:'举报',invite:'邀请同学',login:'欢迎回来',register:'新生报到',blocked:'已屏蔽',draft:'本机存档',auth:'我的账号',give:'送给同学',camera:'拍照与合影'}
+const names={stones:'桥边五子棋',lights:'星光接力',dinner:'善高食堂',comfort:'漫游手感',mailbox:'校园信箱',mailSent:'已寄出的信',mailPick:'选一位好友',mailRead:'拆信',mailSend:'从这里寄信',yearbook:'毕业合影',storyShare:'分享故事',guestLook:'选个进校形象',classPhoto:'同桌合影',rooms:'回到教室',homeroom:'我们班',chalk:'教室黑板',classInvite:'邀同学回班',hoops:'课间投篮',home:'校园通',roster:'在线同学',buddies:'我的好友',peer:'同学名片',weather:'时光与天气',shop:'校园超市',bag:'我的书包',chat:'附近聊天',journal:'校园故事',compose:'写在这里',read:'一页故事',near:'身边的互动',avatar:'我的形象',edit:'换个形象',settings:'我的校园',report:'举报',invite:'邀请同学',login:'欢迎回来',register:'新生报到',blocked:'已屏蔽',draft:'本机存档',auth:'我的账号',give:'送给同学',camera:'拍照与合影'}
 const hd=t=>'<h3>'+t+'</h3>'
 const tip=t=>'<p class="fine">'+t+'</p>'
 const tile=(page,i,t,sub='',arg='')=>btn(page,icon(i)+'<span><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+icon('forward'),'tile',arg)
@@ -48,6 +54,7 @@ const meeting=()=>new URLSearchParams(location.hash.slice(1)).get('meet')
 export function campusPhone(api){
  // Keep the avatar independent of the name a visitor types.
  const defaults=[
+  {hair:0,uniform:4,trim:0,bag:1},{hair:7,uniform:5,trim:0,shape:1,stature:2,face:1},
   {hair:0,uniform:0,trim:0,bag:1},{hair:1,uniform:1,trim:2,shape:1,stature:3,face:1},
   {hair:2,uniform:3,trim:3,glasses:2,tint:1},{hair:3,uniform:1,trim:1,glasses:1,brow:2,stature:4},
   {hair:4,uniform:0,trim:2,shape:2,stature:5,bag:4},{hair:7,uniform:0,trim:5,mark:3,face:2},
@@ -65,6 +72,15 @@ export function campusPhone(api){
  ui.ride=()=>activity('ride',ui.hunt.nearbyRide())
  ui.bird=()=>activity('bird','bird=solo')
  const motion=createMotion(api,s,ui)
+ const card=url=>{
+  dismissCard?.()
+  try{dismissCard=invitationCard(url);ui.calls.inCard(url)}catch{notice('可以先复制链接，发给同学。')}
+ }
+ const lunch=ui.lunch=canteen(api,s,ui,motion,()=>port,card)
+ const flyer=ui.flyer=gliders(api,s,ui,motion,()=>port,card)
+ const race=ui.race=athletics(api,s,ui,motion,()=>port,card)
+ const stone=ui.stone=stoneUI(api,s,ui,motion,()=>port,card)
+ const hall=ui.hall=playhouseUI(api,s,ui,motion,()=>port,card)
  const court=ui.court=hoopGame(api,s,ui,motion)
  const life=ui.life=classLife(api,s,ui,motion)
  const hunt=ui.hunt=breaks(api,s,ui,motion,()=>{
@@ -104,7 +120,7 @@ export function campusPhone(api){
   if(page)close()
   history.replaceState(null,'',location.pathname+location.search+'#'+hash)
   toolbar.reset()
-  if(key==='stroll'||key==='kick'){start();return}
+  if(key==='fly'||key==='race'||key==='relay'||key==='stone'||key==='hall'||key==='dinner'||key==='stroll'||key==='kick'){start();return}
   if(key==='hide'||key==='planes'||key==='bird'||key==='ride'){hunt.offer();return}
   if(key==='quiz'||key==='radio'){finder.offer();return}
   if(key==='route'||key==='book'){
@@ -117,14 +133,17 @@ export function campusPhone(api){
   if(s.active&&motion.loaded){
    if(!api.opened())api.enter()
    if(!life.offer()&&!court.offer()){api.followLink();writeHere()}
-  }else if(key==='story'||key==='walk'||key==='snow')api.followLink()
+  }else if(/^(?:spot|walk)=/.test(hash))api.followLink()
   else start()
  }
  const menu=recess(activity,()=>api.opened()?life.here():null,s,(option,host)=>{
   if(startup||court.playing||court.joining||hunt.inGame||hunt.pending)return
   if(page)close()
   history.replaceState(null,'',location.pathname+location.search)
-  toolbar.reset();hunt.match(option,host)
+  toolbar.reset()
+  if(option.sport==='fly'){flyer.match(host);start();return}
+  if(option.sport==='race'){race.match(option.mode,host);start();return}
+  hunt.match(option,host)
  })
  function writeHere(){
   const p=new URLSearchParams(location.hash.slice(1))
@@ -154,9 +173,11 @@ export function campusPhone(api){
  h.innerHTML='<div class="presence glass">'+btn('roster','<i class="dot"></i><strong id="onlineCount">在线</strong>','here')+btn('weather','<span id="weatherLine"></span>')+'</div>'+
  '<div id="chatNook"><div id="chatLines"></div>'+btn('chat',icon('chat')+'<span id="chatCall">和附近同学说话</span><kbd>Enter</kbd>','glass')+'</div>'+
  '<div id="socialDock" class="glass">'+shortcut('view','view','视角','V')+shortcut('signs','person','动作')+shortcut('journal','story','故事','Y')+shortcut('bag','bag','书包')+shortcut('home','phone','校园通','Tab')+'</div>'+
+ '<div id="starBar" role="group" aria-label="星光接力" hidden></div>'+
+ '<div id="tasteBar" class="glass" role="group" aria-label="我的餐盘" hidden></div>'+
  '<div id="operate"><button type="button" id="interact" data-do="use"><kbd>Q</kbd><span>附近互动</span></button>'+btn('near','···','expand','','title="所有附近互动" aria-label="附近互动列表"')+'</div>'+
  '<div id="actions">'+shortcut('jump','jump','跳跃')+shortcut('signs','person','动作')+'</div>'+
- '<div id="bbQuick">'+btn('roster','邀约','','','id="myCalls" hidden')+btn('myClass',icon('portal')+'<span id="classQuick">回到教室</span>','classQuick')+
+ '<div id="bbQuick">'+btn('starOpen',icon('glint')+'<span>星光接力</span>','','','id="hallQuick" hidden title="星光接力"')+btn('mealQuick',icon('bowl')+'<span>打饭</span>','','','id="dinnerQuick" hidden title="善高食堂"')+btn('roster','邀约','','','id="myCalls" hidden')+btn('myClass',icon('portal')+'<span id="classQuick">回到教室</span>','classQuick')+
  btn('hoops',icon('ball')+'<span>课间投篮</span><i id="bbNotice" hidden></i>','','','id="courtQuick"')+
  btn('chalk',icon('edit')+'<span id="boardQuick">写黑板</span>','','','id="inkQuick" hidden')+'</div>'+
  '<div id="lesson" hidden><b>第一次来善高？</b>'+btn('rooms','找教室，邀同桌')+btn('hideIntro',icon('x'),'','','aria-label="收起提示"')+'</div>'
@@ -214,7 +235,7 @@ export function campusPhone(api){
  }
  function writingMoment(form){
   const lens=fromLens()
-  return {...formMoment(form),...(lens?{lens}:{})}
+  return {...formMoment(form),...lunch.previewSpace(form),...(lens?{lens}:{})}
  }
  function dropUrl(){
   if(thumbUrl)URL.revokeObjectURL(thumbUrl)
@@ -281,6 +302,9 @@ export function campusPhone(api){
   const {account:a,me,guest}=s
   const w=motion.weather,wv=w?.local,here=motion.getPose()
 
+  if(page==='stones')return stone.html()
+  if(page==='lights')return hall.html()
+  if(page==='dinner')return lunch.html()
   if(page.startsWith('mail'))return mail.pageHTML(page,arg,here)
   if(page==='login'||page==='register'){
    const fresh=page==='register'
@@ -303,6 +327,11 @@ export function campusPhone(api){
     tile('activities','sun','课间去哪儿？','挑一件事做，或者发给同学')+life.card()+court.card()+'<div class="apps">'+tiles.map(([k,i,title,n])=>btn(k,'<span>'+icon(i)+(n?'<i>'+n+'</i>':'')+'</span><b>'+title+'</b>')).join('')+'</div>'+
     '<div class="tools">'+btn('signs','动作 / 击掌')+btn('crouch','蹲下 / 站起')+btn('view','切换视角')+'</div>'+
     (desk?tile('mySeat','pin','我的座位　·　'+desk.label,roomLabel(desk.room)+(s.fixtures[desk.id]?'　有人':'　空闲')):'')+
+    tile('fly','plane','西看台纸飞机','迎风试飞，或和同学一投一接')+
+    tile('sports','race','操场开跑','百米冲线，或一起跑四百米接力')+
+    tile('stones','stone','桥边五子棋','在蒙子桥边对弈、观棋或解残局')+
+    tile('lights','glint','星光接力','去报告厅放一场灯光秀，可中途加入')+
+    tile('dinner','bowl','食堂拼桌','打份饭，约六人桌，猜猜同学会怎么选')+
     tile('stroll','people',stroll.paired?'我的同伴':'结伴散步','一起走，指给对方看这里的风景')+
     tile('kick','kick','操场踢球','单人练点球，多人传接、回防和射门')+
     tile('bird','shuttle','课间羽毛球','在食堂前练落点、打接力或对打')+
@@ -350,14 +379,16 @@ export function campusPhone(api){
     return empty('story',esc(a.title),s.ready?'正在打开这篇故事…':'正在重连校园…')
    }
    return walks.strip(a.id)+'<article class="storySheet"><small>'+esc(a.pose.place)+'　'+(a.visibility==='private'?(mail.posted(a.id)?'原稿 · 已寄给 '+esc(mail.posted(a.id).name):'仅自己'):'公开')+'</small><h3>'+esc(a.title)+'</h3><p>'+esc(a.text)+'</p><footer>'+esc(a.name)+'　'+when(a.at)+'</footer></article>'+
-    sceneLink(a)+(mail.posted(a.id)?btn('recallMail','撤回寄出的信，保留原稿','quiet',a.id):'')+memoriesUI.tail(a)
+    lunch.notePanel(a)+sceneLink(a)+(mail.posted(a.id)?btn('recallMail','撤回寄出的信，保留原稿','quiet',a.id):'')+memoriesUI.tail(a)
   }
   if(page==='compose'){
    const trying=guest||arg==='trial'
    const d=trying?trial||{}:store.get(draftKey(),{})
    writingLens=asLens(d?.moment?.lens);writingAt=d.footing||d.pose
-   return '<div class="pillLocation">'+icon('pin')+' <span>'+esc(here.place)+'</span><small id="writeState" role="status" hidden></small></div><div id="draftFrame"></div><form id="postStory"><label>标题<input required name="title" maxlength="40" placeholder="给这段回忆取个名字" value="'+esc(d.title)+'"></label>'+
-    '<label>正文<textarea name="text" rows="7" maxlength="1500" required placeholder="那天放学，我们在这里……">'+esc(d.text)+'</textarea></label>'+
+   const onTable=!!lunch.table,heading=onTable?'给这顿饭取个名字':'给这段回忆取个名字'
+   const start=onTable?'坐在这张桌子旁，我想起了……':'那天放学，我们在这里……'
+   return '<div class="pillLocation">'+icon('pin')+' <span>'+esc(here.place)+'</span><small id="writeState" role="status" hidden></small></div><div id="draftFrame"></div><form id="postStory">'+lunch.storyPanel(d)+'<label>标题<input required name="title" maxlength="40" placeholder="'+heading+'" value="'+esc(d.title)+'"></label>'+
+    '<label>正文<textarea name="text" rows="7" maxlength="1500" required placeholder="'+start+'">'+esc(d.text)+'</textarea></label>'+
     (guest?'':'<label>谁可以阅读<select name="visibility"><option value="private">仅自己</option><option value="public">全校可见</option></select></label>')+
     momentFields(w,d.moment)+tip(guest?'在现场预览时点「留一页」，可以存图和下载全文。试写只在本页，刷新会丢失。登录后可以继续编辑。':
      (trying?'这份试写只在当前页面，刷新会丢失。':'草稿保存在本设备。')+'提交时记录站位和视角。公开前请隐去他人姓名和联系方式。')+
@@ -392,7 +423,8 @@ export function campusPhone(api){
    return '<div class="idCard skyNow"><small>浙江 · 嘉善　/　当地天气</small><div class="row"><b>'+weatherText(wv)+'</b><strong>'+temp(wv)+'</strong></div><div class="row"><span>日出 '+(wv?.sunrise?currentClock(wv.sunrise):'—')+'</span><span>日落 '+(wv?.sunset?currentClock(wv.sunset):'—')+'</span></div></div>'+
     tip(wv?.at?'风速 '+wv.wind+' km/h　·　'+when(wv.at)+'　<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a>':'暂时没有天气数据，光照按北京时间变化。')+
     hd('光照')+'<div class="segments">'+['同步','课间','夕照','晚自习'].map((t,i)=>preset('hour',i-1,t,i===w.mode+1)).join('')+'</div>'+
-    hd('天气')+'<div class="segments skyOptions">'+skies.map(([id,t])=>preset('sky',id,t,id===w.skyMode)).join('')+'</div>'+
+    hd('天气和时节')+'<div class="segments skyOptions">'+skies.map(([id,t])=>preset('sky',id,id==='bloom'?'樱花季<span>钟楼前 · 图书馆 · 内院</span>':id==='exam'?'高考日<span>校门前 · 七条红毯</span>':t,id===w.skyMode)).join('')+'</div>'+
+    (w.skyMode==='bloom'||w.skyMode==='exam'?btn('goSeason',icon('pin')+(w.skyMode==='exam'?'去校门口举牌':'去泮池边赏樱'),'soft wide'):'')+
     tip(preview?'正在预览。只有你的画面和环境音会改变，其他同学的天气保持原样。':'试试雨中的长廊，或者晚自习时的第一场雪。只在你这边生效。')+
     '<div class="row skyEnd">'+btn('actual','恢复同步','quiet','',''+(preview?'':'disabled'))+btn('skyDone','去看看','major')+btn('camera',icon('camera')+' 拍照','soft')+'</div>'
   }
@@ -442,10 +474,14 @@ export function campusPhone(api){
    (back?btn('back',icon('back'),'round','','aria-label="返回"'):'')+'<h2>'+names[page]+'</h2><small class="phoneTime">'+(motion.weather?.clock()||'')+'</small>'+btn('close',icon('x'),'round','','aria-label="关闭"')+
    '</header><div class="phoneBody">'+pageHTML()+'</div></section>'
   $q('.phoneBody').scrollTop=pos
+  if(page==='stones')stone.mount()
+  if(page==='lights')hall.mount()
+  if(page==='dinner')lunch.mount()
+  if(page==='read'||page==='compose')lunch.paintCanvases()
   mail.mount(page,arg);life.mount(page);memoriesUI.mount(page,arg);calls.paintPickers()
   if(page==='chat'){unread=0;chatMessages();$('sendChat').elements.words.focus()}
   if(page==='edit'||page==='guestLook'){
-   dispose=wardrobe($('wardrobe'),look,v=>{look=v})
+   dispose=wardrobe($('wardrobe'),look,v=>{look=v},s.active&&!s.guest?s.id:'guest')
    if(!dispose){
     close()
     if(!s.active)lite.show()
@@ -502,7 +538,8 @@ export function campusPhone(api){
  }
  function back(){
   if(!api.opened()||page==='home')return close()
-  if(mail.back(page)||life.back(page)||memoriesUI.back(page))return
+  if(stone.back()||hall.back()||lunch.back()||mail.back(page)||life.back(page)||memoriesUI.back(page))return
+  if((page==='compose'||page==='read')&&previousPage==='dinner'&&lunch.table)return lunch.open()
   if(page==='comfort')open('settings')
   else if(['read','compose'].includes(page))open('journal')
   else if(page==='report')open('peer',arg)
@@ -513,6 +550,11 @@ export function campusPhone(api){
  }
  function entryLabel(){
   if(s.active)return '继续游戏'
+  if(flyer.invite())return '去西看台'
+  if(race.invite())return '去起跑线'
+  if(stone.invite())return '去石桌旁'
+  if(hall.linked())return '去报告厅'
+  if(lunch.linked())return lunch.linked().id?'去同桌旁':'去食堂'
   if(stroll.linked())return '结伴散步'
   if(pitch.linked())return '去踢球'
   if(memoriesUI.link())return '读同学的故事'
@@ -540,14 +582,15 @@ export function campusPhone(api){
   if(s.active){motion.leave();s.close(true);api.park()}
   if(store.get('audio',false))motion.audio(true)
   busy(true)
-  $('intro').textContent='正在连接北校区…'
+  $('entryHint').textContent='正在连接北校区…'
   s.open(a)
+  if(a.t==='guest'||a.t==='resume')api.warmEntry?.()
  }
  function start(visitor=false){
   if(startup)return
   if(s.active&&motion.loaded){
    api.enter()
-   if(!stroll.arrive()&&!pitch.arrive()&&!life.offer()&&!memoriesUI.offer()&&!court.offer())meetingPoint()
+   if(!flyer.arrive()&&!race.arrive()&&!stone.arrive()&&!hall.arrive()&&!lunch.arrive()&&!stroll.arrive()&&!pitch.arrive()&&!life.offer()&&!memoriesUI.offer()&&!court.offer())meetingPoint()
    return
   }
   const stored=s.token&&!visitor
@@ -556,6 +599,7 @@ export function campusPhone(api){
  }
  function goTo(p,beside=false){
   if(!p)return notice('这位同学不在校内了')
+  if(!beside)p=stone.fromStory(p)||hall.fromStory(p)||lunch.fromStory(p)||p
   if(!beside&&p.zone==='campus'){
    const id=roomAt(p.x,p.y,p.u)
    if(id)for(let j=1;j<=48;j++){
@@ -576,7 +620,7 @@ export function campusPhone(api){
   return false
  }
  function authError(t){
-  busy(false);$('intro').textContent=t
+  busy(false);$('entryHint').textContent=t
   if($q('.authErr'))$q('.authErr').textContent=t
   else notice(t,4100)
  }
@@ -588,6 +632,7 @@ export function campusPhone(api){
   if(lens.event(m)||m.t==='snap'||m.t==='error'&&m.request==='snap')return
   const released=m.t==='offline'&&motion.seat
   reading.event(m);motion.event(m);court.event(m);if(!hunt.inGame)life.event(m,released);memoriesUI.event(m);calls.event(m)
+  if(flyer.event(m)||race.event(m)||stone.event(m)||hall.event(m)||lunch.event(m))return
   // Standing up on disconnect changes the actual writing location. Update the
   // label in place so neither the text selection nor a Chinese IME is reset.
   if(released&&page==='compose'){
@@ -632,12 +677,12 @@ export function campusPhone(api){
    look={...s.me.look}
    close()
    $('accounts').textContent=s.me.name
-   $('intro').textContent='正在载入教学楼、操场和河岸…'
+   $('entryHint').textContent='正在载入教学楼、操场和河岸…'
    api.activate().then((linked)=>{
     if(!s.active)return
     busy(false)
-    $('intro').textContent=touch()?api.updateHint():'W A S D 行走　 ·　 V 切换视角　 ·　 Tab 校园通'
-    if(hunt.arrived()||walks.arrived()||stroll.arrive()||pitch.arrive())return
+    $('entryHint').textContent=touch()?api.updateHint():'W A S D 行走　 ·　 V 切换视角　 ·　 Tab 校园通'
+    if(flyer.arrive()||race.arrive()||stone.arrive()||hall.arrive()||lunch.arrive()||hunt.arrived()||walks.arrived()||stroll.arrive()||pitch.arrive())return
     if(restoreDraft){
      goTo(trial.pose)
      open('compose','trial')
@@ -723,6 +768,9 @@ export function campusPhone(api){
  function handle(k,v){
   const a=s.account
   if(startup&&['login','register'].includes(page))return
+  if(k==='fly')return flyer.open()
+  if(k==='sports')return race.open(100)
+  if(stone.action(k,v)||hall.action(k,v)||lunch.action(k,v))return
   if(k==='film'||k==='roll')return film.open(k==='roll',page==='compose'?writingMoment($('postStory')):null)
   if(k==='detach'&&page==='compose'){writingLens=thumb=null;paintLens();rememberDraft($('postStory'));return}
   if(k==='signs')return signs.open()
@@ -748,6 +796,12 @@ export function campusPhone(api){
     break
    }
    case 'back':back();break
+   case 'goSeason':{
+    const exam=motion.weather.skyMode==='exam'
+    goTo(exam?examPoint:
+     {zone:'campus',x:-13.422,y:-35.144,yaw:.399,pitch:.287,u:0,z:.11})
+    break
+   }
    case 'skyDone':case 'close':close();break
    case 'guest':close();start(true);break
    case 'view':case 'wave':case 'crouch':case 'jump':close();motion.action(k);break
@@ -835,11 +889,7 @@ export function campusPhone(api){
    case 'recall':goTo(store.get(mySave())?.pose);break
    case 'clearSave':store.set(mySave(),null);open('draft');break
    case 'clearDraft':if(confirm('丢弃本机草稿？')){store.set(draftKey(),null);open('draft')}break
-   case 'random':{
-    const random=(n)=>Math.floor(Math.random()*n)
-    look={...look,hair:random(9),shape:random(4),glasses:random(4),bag:random(6),trim:random(6),uniform:random(4),shoes:random(4),stature:random(7)}
-    open(page);break
-   }
+   case 'random':dispose?.shuffle?.();break
    case 'saveLook':
     if(page==='guestLook'){
      visitorLook={...look};store.set('look',visitorLook);close()
@@ -881,9 +931,19 @@ export function campusPhone(api){
   if(form.id==='reportForm')s.send({t:'report',id:arg,...values})
  })
  function keyboard(e){
-  if(pictureKey(e)||walks.key(e)||film.key(e)||reading.key(e)||hunt.keyboard(e)||signs.key(e)||stroll.key(e))return
+  if(pictureKey(e))return
+  if(flyer.on()){
+   if(!$('sendCard')?.open)flyer.key(e)
+   e.stopImmediatePropagation();return
+  }
+  if(race.on()){
+   if(!$('sendCard')?.open)race.key(e)
+   e.stopImmediatePropagation();return
+  }
+  if(walks.key(e)||film.key(e)||reading.key(e)||hunt.keyboard(e)||signs.key(e)||stroll.key(e))return
   if(lite.open()||notes.opened()||route.open()||lens.open()){e.stopImmediatePropagation();return}
   if(menu.open()){
+   menu.key(e)
    if(e.target.id==='recessNick'&&e.code==='Enter'&&!e.isComposing)e.target.blur()
    e.stopImmediatePropagation();return
   }
@@ -895,6 +955,7 @@ export function campusPhone(api){
    return
   }
   if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(page==='stones'&&stone.key(e))return
   if(page){
    e.stopImmediatePropagation()
    if(startup)return
@@ -906,12 +967,15 @@ export function campusPhone(api){
   }
   if(court.keyboard(e))return
   if(!api.opened()||api.busy()||e.target.closest('input,textarea,select'))return
-  if(pitch.key(e))return
+  if(hall.key(e)||pitch.key(e)||lunch.key(e))return
   const k=({Tab:'home',KeyP:e.shiftKey?'film':null,KeyV:'view',KeyU:e.shiftKey?'signs':'wave',KeyY:'journal',KeyQ:'use',KeyX:'near',KeyZ:'crouch',Space:'jump',Enter:'chat',KeyT:'weather'})[e.code]
   if(k){
    e.preventDefault();e.stopImmediatePropagation()
    if(!e.repeat)handle(k,'')
-  }else if(/^(Key[WASDLEJRGBK]|Digit[1-5])$/.test(e.code))motion.turn()
+  }else if(/^(Key[WASDLEJRGBK]|Digit[1-5])$/.test(e.code)){
+   motion.turn()
+   if(page){e.preventDefault();e.stopImmediatePropagation()}
+  }
  }
  window.addEventListener('keydown',keyboard,true)
  $('accounts').onclick=()=>{if(s.active){api.enter();open('settings')}else open(s.token?'login':'register')}
@@ -925,14 +989,28 @@ export function campusPhone(api){
   const room=life.linked(),story=memoriesUI.link(),courtInvite=court.hasInvite()
   const frame=frameLink(location.hash)
   const buddy=stroll.linked(),kick=pitch.linked(),basket=court.linkedCourt()
-  const pending=buddy||kick||frame||!s.active&&(story||room||basket)
+  const lunchLink=lunch.linked()
+  const seats=hall.linked()
+  const match=stone.invite()
+  const airLink=flyer.invite(),raceLink=race.invite()
+  const pending=airLink||raceLink||match||seats||lunchLink||buddy||kick||frame||!s.active&&(story||room||basket)
+  // Allow only fixed album art. Fragments can never supply a CSS value or a URL.
+  const coverArt=airLink?'fly':raceLink?(raceLink.mode===100?'race':'relay'):match?'stone':seats?'stage':lunchLink?'dinner':kick?'kick':buddy?'river':''
+  const cover=$('cover')
+  if(coverArt&&!navigator.connection?.saveData){
+   cover.dataset.arrival=coverArt
+   cover.style.setProperty('--activityArt','url("assets/break/full/'+coverArt+'.webp")')
+  }else{
+   delete cover.dataset.arrival
+   cover.style.removeProperty('--activityArt')
+  }
   // Keep the actual button and its handler across invitations and back navigation.
   $('coverPlay').hidden=!!pending
-  $('coverLead').textContent=!pending?defaultTag:buddy?'下课了　/　结伴散步':kick?'田径场　/　操场踢球':frame?'同一机位　/　'+momentName(frame.moment):story?'一封来自善高的回忆':
+  $('coverLead').textContent=!pending?defaultTag:airLink?'田径场　/　西看台':raceLink?'田径场　/　'+(raceLink.mode===100?'百米短跑':'一圈接力'):match?'蒙子桥　/　东岸石桌':seats?'体艺馆　/　'+(seats.label||'报告厅'):lunchLink?'善高食堂　/　'+(lunchLink.label||'窗口打饭'):buddy?'下课了　/　结伴散步':kick?'田径场　/　操场踢球':frame?'同一机位　/　'+momentName(frame.moment):story?'一封来自善高的回忆':
    room?'同学邀约　/　'+roomLabel(room.id):'课间投篮　/　'+basket.name
-  $('cover').querySelector('main p').textContent=!pending?defaultLine:buddy?'等你，一起走一段。':kick?'走，上操场踢两脚。':frame?'来拍一张同样角度的善高。':story?'那天，你还记得吗？':
+  $('cover').querySelector('main p').textContent=!pending?defaultLine:airLink?(airLink.code?'接住这架纸飞机。':'趁风正好，试飞一次。'):raceLink?(raceLink.mode===100?'看谁先冲过终点。':'下一棒，交给你。'):match?'桥边等你，来下一盘。':seats?'灯要暗了，来坐我旁边。':lunchLink?(lunchLink.id?'过来坐，这边有位置。':'放学别走，一起吃饭。'):buddy?'等你，一起走一段。':kick?'走，上操场踢两脚。':frame?'来拍一张同样角度的善高。':story?'那天，你还记得吗？':
    !room?(courtInvite?'球场上，有同学在等你。':'下楼吧，先投三球。'):room.photo?'同学们，来拍张毕业照。':room.seat?'同桌，回来坐一会儿吧。':room.board?'黑板前，有同学在等你。':'下课了，我们班里见。'
-  if(!s.active)$('intro').textContent=buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':basket?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':touch()?api.updateHint():'可以直接以访客身份体验，注册后保留进度。'
+  if(!s.active)$('entryHint').textContent=airLink?(airLink.code?'同学在西看台等你。进校后，左右跑动接纸飞机。':'调一次方向，看看这张练习纸能飞多远。'):raceLink?(raceLink.code?'同学留了一条跑道，进校就能加入。':'进校可以自己跑，也能约同学一起。'):match?'两人对弈，坐到对面就能开局。也可以在旁边观棋或独自解残局。':seats?'进校后选座。你可以当观众，也可以举灯，和同学一起点亮钟楼。':lunchLink?(lunchLink.id?'直接到这张桌旁，选一个空位就能加入。':'进校后选餐，端去跟同学坐一桌。'):buddy?'进校后确认结伴，彼此可见方向和距离。':kick?'进校来到点球点。同学共用一颗球，最多 16 人在场。':frame?'进校后先看同学的取景。不会自动挪动你的位置。':story?'进校就能阅读，登录后还可以接写。':room?'点进来就到班里，可以用访客昵称。':courtInvite?'进校直接上场。按住投篮键，绿区松手。':basket?'进校后可单练，也可以约同学对战。':meeting()?'同学约你在善高见。进校后会来到对方身边。':s.token?'已记住上次的账号，进入后继续。':touch()?api.updateHint():'可以直接以访客身份体验，注册后保留进度。'
   busy(false)
  }
  updateCover()
@@ -956,7 +1034,7 @@ export function campusPhone(api){
   if(finder.active())finder.close(false)
   if(menu.open())menu.close(false)
   if(!startup&&!api.opened())updateCover()
-  if(!startup&&motion.loaded&&api.opened()&&!page&&!court.playing&&!court.joining&&(stroll.arrive()||pitch.arrive()||film.arrive()))return
+  if(!startup&&motion.loaded&&api.opened()&&!page&&!court.playing&&!court.joining&&(flyer.arrive()||race.arrive()||stone.arrive()||hall.arrive()||lunch.arrive()||stroll.arrive()||pitch.arrive()||film.arrive()))return
   if(!startup&&!court.playing&&!court.joining&&(walks.offer()||hunt.offer()))return
   if(!startup&&!court.playing&&!court.joining&&(notes.offer()||route.offer())){
    if(page)close()
@@ -972,5 +1050,5 @@ export function campusPhone(api){
   openLetter()
   if(!startup&&!memoriesUI.link()&&!court.playing&&finder.offer())return
   if(motion.loaded&&api.opened()&&!court.playing&&!life.offer()&&!memoriesUI.offer()&&!court.offer())meetingPoint()})
- return {motion,hunt,pitch,stroll,signs,start,open,close,notice,notes,session:s,get playing(){return court.playing},get page(){return page},get active(){return s.active},get ready(){return s.ready},onHome(){stroll.home();pitch.leave();walks.leave();toolbar.reset();signs.cancel();signs.remove(true);if(hunt.inGame)hunt.leave();route.close();if(court.playing)court.exit();motion.leave();life.pause();close();updateCover()}}
+ return {motion,hunt,pitch,hall,stone,race,flyer,lunch,stroll,signs,start,open,close,notice,notes,session:s,get playing(){return court.playing},get page(){return page},get active(){return s.active},get ready(){return s.ready},onHome(){race.leave();stroll.home();pitch.leave();walks.leave();toolbar.reset();signs.cancel();signs.remove(true);if(hunt.inGame)hunt.leave();route.close();if(court.playing)court.exit();motion.leave();life.pause();close();updateCover()}}
 }

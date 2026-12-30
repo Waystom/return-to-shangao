@@ -3,6 +3,7 @@ import {byId} from '../../shared/fixtures.mjs'
 import {byCourt} from '../../shared/shot.mjs'
 import {act,esc,icon} from './icons.mjs'
 import {store} from './session.mjs'
+import {meetingPlace} from '../../shared/meet-places.mjs'
 import {roomLabel} from './seats.mjs'
 
 const $=id=>document.getElementById(id)
@@ -14,15 +15,32 @@ export function directCalls(api,s,ui,goTo){
  const name=id=>s.players.get(id)?.name||'同学'
  const others=()=>Array.from(s.players.values()).filter(p=>p.id!==s.id&&!s.blocked(p.id))
  const together=d=>d.game==='bike'?{name:'放学骑一程',place:'双人同行 · 沿途可见'}:gameOption(d.game)
- const signature=d=>d.kind==='stroll'?'彼此可见方向和距离':d.kind==='play'?(d.game==='bike'?'沿途可见':d.game==='duel'||d.game==='rally'?'食堂前':together(d).place):d.room?roomLabel(d.room):d.court?byCourt.get(d.court)?.name:'来我身边'
- const title=d=>d.kind==='play'?'一起玩「'+together(d).name+'」':activities[d.kind]||'同学邀约'
+ const details=d=>meetingPlace(d.game,d.place)
+ const signature=d=>d.kind==='gather'?details(d)?.here||'在校内会合':d.kind==='stroll'?'彼此可见方向和距离':d.kind==='play'?(d.game==='bike'?'沿途可见':d.game==='duel'||d.game==='rally'?'食堂前':together(d).place):d.room?roomLabel(d.room):d.court?byCourt.get(d.court)?.name:'来我身边'
+ const title=d=>d.kind==='gather'?'去「'+(details(d)?.name||'校园')+'」':d.kind==='play'?'一起玩「'+together(d).name+'」':activities[d.kind]||'同学邀约'
  const who=kind=>'callTo-'+kind
  const page=()=>ui.on()
  function picker(kind){
   return '<div data-call-list="'+kind+'" class="directCall"></div>'
  }
- function playersIn(modal){
-  const wrap=modal.querySelector('[data-call-list=play]')
+ function inCard(url){
+  if(!s.ready)return
+  const sheet=$('sendCard')?.querySelector('.shareFoot')
+  if(!sheet)return
+  const h=new URLSearchParams(new URL(url,location.href).hash.slice(1))
+  const place=['dinner','stone','hall'].find(k=>meetingPlace(k,h.get(k)))
+  const kind=place?'gather':'play'
+  if(!place&&!((h.has('race')&&ui.race.phase==='lobby')||(h.has('fly')&&ui.flyer.state?.code)))return
+  const target=document.createElement('div')
+  target.className='cardMeeting'
+  target.innerHTML=picker(kind)+'<small role="status"></small>'
+  const row=target.firstChild
+  if(place){row.dataset.game=place;row.dataset.place=h.get(place)}
+  sheet.prepend(target)
+  playersIn(target,kind)
+ }
+ function playersIn(modal,kind='play'){
+  const wrap=modal.querySelector('[data-call-list='+kind+']')
   if(!wrap)return
   wrap.onclick=e=>{
    const b=e.target.closest('button[data-do]')
@@ -35,11 +53,12 @@ export function directCalls(api,s,ui,goTo){
   for(const wrap of document.querySelectorAll('[data-call-list]')){
    const kind=wrap.dataset.callList,current=wrap.querySelector('select')?.value
    const omit=kind==='photo'?ui.life.photoLine():[]
-   const play=kind==='play'||kind==='stroll'
-   const names=others().filter(p=>!omit.includes(p.id)&&(!play||!(p.away||p.cycling)))
+   const play=kind==='play'||kind==='stroll'||kind==='gather'
+   const names=others().filter(p=>!omit.includes(p.id)&&(!play||!(p.away||p.cycling||p.racing)))
    const friends=new Set(play?s.account.friends.filter(f=>f.status==='friend').map(f=>f.id):[])
    if(play)names.sort((a,b)=>Number(friends.has(b.id))-Number(friends.has(a.id)))
-   const waiting=Array.from(outgoing.values()).filter(p=>p.kind===kind)
+   const waiting=Array.from(outgoing.values()).filter(p=>p.kind===kind&&
+    (!wrap.dataset.game||wrap.dataset.game===p.game&&wrap.dataset.place===p.place))
    const avail=names.filter(p=>!waiting.some(a=>a.to===p.id))
    const options=avail.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===current?' selected':'')+'>'+(friends.has(p.id)?'好友 · ':'')+esc(p.name)+'</option>').join('')
    const select=avail.length?'<div><select aria-label="选择在线同学" id="'+who(kind)+'">'+options+'</select>'+act('sendCall','邀请在线同学','soft',kind)+'</div>':''
@@ -86,7 +105,11 @@ export function directCalls(api,s,ui,goTo){
  function action(k,v){
   if(k==='sendCall'||k==='inviteWalk'||k==='invitePeer'){
    const to=k!=='sendCall'?v:$(who(v))?.value
-   if(to)send({op:'offer',kind:k==='inviteWalk'?'stroll':k==='invitePeer'?'meet':v,to})
+   const gathering=k==='sendCall'&&v==='gather'&&$(who(v))?.closest('[data-call-list=gather]')
+   if(gathering&&to){
+    const {game,place}=gathering.dataset
+    if(meetingPlace(game,place))send({op:'offer',kind:v,to,game,place})
+   }else if(to)send({op:'offer',kind:k==='inviteWalk'?'stroll':k==='invitePeer'?'meet':v,to})
    else ui.notice('这位同学刚刚离开了')
   }else if(k==='endCall')send({op:'clear',id:v})
   else if(k==='hushCalls')send({op:'mode',quiet:!quiet})
@@ -96,7 +119,10 @@ export function directCalls(api,s,ui,goTo){
    if(call.kind==='play'){
     if(!api.opened()||!s.ready||ui.hunt.pending||ui.hunt.inGame||ui.hunt.showing||
        !['roster','buddies'].includes(page())||s.blocked(call.from))return true
-    ui.hunt.visit(call.game,v)
+    const option=gameOption(call.game)
+    if(option?.sport==='fly')ui.flyer.open({id:v})
+    else if(option?.sport==='race')ui.race.visit(v,option.mode)
+    else ui.hunt.visit(call.game,v)
     return true
    }
    if(call.kind==='stroll'){send({op:'accept',id:v});return true}
@@ -108,7 +134,13 @@ export function directCalls(api,s,ui,goTo){
   if(!awaiting||awaiting.id!==m.id||performance.now()>awaiting.until||!api.opened()||!s.ready||
      (page()!=='roster'&&page()!=='buddies')||s.blocked(m.from)||!incoming.has(m.id))return
   awaiting=null
-  if(m.kind==='meet')goTo(s.players.get(m.from)?.pose,true)
+  if(m.kind==='gather'){
+   const loc=details(m)
+   if(!loc)return ui.notice('地点已变，请同学再发一张邀请。')
+   if(m.game==='dinner')ui.lunch.visit(loc.point)
+   if(m.game==='hall')ui.hall.open(loc.point)
+   if(m.game==='stone')ui.stone.open()
+  }else if(m.kind==='meet')goTo(s.players.get(m.from)?.pose,true)
   else if(m.kind==='court'){
    const g=s.courts.get(m.court)
    if(g?.kind!=='open'||g.serial!==m.serial)return ui.notice('球场上已经开局了')
@@ -123,6 +155,8 @@ export function directCalls(api,s,ui,goTo){
    for(const d of incoming.values())if(!s.players.has(d.from)||s.blocked(d.from))incoming.delete(d.id)
    for(const d of outgoing.values())if(!s.players.has(d.to)||s.blocked(d.to))outgoing.delete(d.id)
   }else if(m.t==='error'&&m.request==='call'){
+   const target=$('sendCard')?.querySelector('.cardMeeting small[role=status]')
+   if(target)target.textContent=m.message
    if($('strollBook')?.open)$('strollNote').textContent=m.message
    const el=document.querySelector('dialog[open] [data-call-list=play]')?.closest('dialog')?.querySelector('.huntAlert')
    if(el)el.textContent=m.message
@@ -135,6 +169,8 @@ export function directCalls(api,s,ui,goTo){
    if(m.op==='offer'){
     m.expire=performance.now()+m.ttl
     if(m.to){
+     const target=$('sendCard')?.querySelector('.cardMeeting small[role=status]')
+     if(target)target.textContent=''
      outgoing.set(m.id,m)
      ui.notice('已邀请 '+name(m.to)+'，等同学回应')
     }else if(!quiet&&!s.blocked(m.from)){
@@ -153,5 +189,5 @@ export function directCalls(api,s,ui,goTo){
   }else return
   update()
  }
- return {inbox,meet,picker,paintPickers,playersIn,event,action,tick,abandon:()=>{awaiting=null}}
+ return {inCard,inbox,meet,picker,paintPickers,playersIn,event,action,tick,abandon:()=>{awaiting=null}}
 }

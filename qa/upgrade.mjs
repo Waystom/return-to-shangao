@@ -1,4 +1,4 @@
-// Run with the unpacked 123 project as the only argument. This creates synthetic
+// Run with the unpacked 124 project as the only argument. This creates synthetic
 // players in a NEW temporary database. Never point it at a saved game directory.
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
@@ -13,10 +13,10 @@ import {DatabaseSync} from 'node:sqlite'
 import {start} from '../server/start.mjs'
 import {byId} from '../shared/fixtures.mjs'
 import {spawn} from '../server/validate.mjs'
-const before=resolve(process.argv[2]||'../重返善高_123_回班')
-assert.equal(JSON.parse(readFileSync(join(before,'package.json'))).version,'0.123.0')
+const before=resolve(process.argv[2]||'../重返善高_124_下课了')
+assert.equal(JSON.parse(readFileSync(join(before,'package.json'))).version,'0.124.0')
 const legacy=(await import(pathToFileURL(join(before,'server/start.mjs')))).start
-const scratch=mkdtempSync(join(tmpdir(),'sg124-upgrade-'))
+const scratch=mkdtempSync(join(tmpdir(),'sg125-upgrade-'))
 const path=join(scratch,'simulation.sqlite')
 async function play(launch,fn){
  const app=await launch({host:'127.0.0.1',port:0,capacity:4,path,origin:'',weatherEnabled:false})
@@ -78,7 +78,7 @@ try{
   }
  })
  check(0)
- console.log('✓ Isolated 123 server, registration, seat, two posts, legacy database integrity')
+ console.log('✓ Isolated 124 server, registration, seat, two posts, legacy database integrity')
  await play(start,async join=>{
   const p=await join({t:'resume',token,storyIndex:true,poseFormat:1})
   assert.equal(p.entry.id,author)
@@ -98,7 +98,7 @@ try{
   assert.equal((await p.take('thread')).items.length,1)
  })
  check(1)
- console.log('✓ 123 → 124 resume, profile, bag, seat, privacy, legacy guest, first reply')
+ console.log('✓ 124 → 125 resume, profile, bag, seat, privacy, legacy guest, first reply')
  await play(legacy,async join=>{
   const p=await join({t:'resume',token})
   assert.equal(p.entry.stories.length,2)
@@ -113,7 +113,7 @@ try{
   assert.equal((await p.take('thread')).items[0].text,'还记得。')
  })
  check(1)
- console.log('✓ 124 → 123 → 124 maintenance rollback and re-upgrade preserves replies')
+ console.log('✓ 125 → 124 → 125 maintenance rollback and re-upgrade preserves replies')
  let other,letterId
  await play(start,async join=>{
   const p=await join({t:'resume',token,mailbox:true})
@@ -145,5 +145,5 @@ try{
   assert.equal(p.entry.stories.find(x=>x.id===letterId).text,'手写信')
   assert.equal(p.entry.account.friends[0].status,'friend')
  })
- console.log('✓ Private original stays private in 123, removing and readding the friend in 123 also revokes the 124 letter')
+ console.log('✓ Private original stays private in 124, removing and readding the friend in 124 also revokes the 125 letter')
 }finally{rmSync(scratch,{recursive:true,force:true})}

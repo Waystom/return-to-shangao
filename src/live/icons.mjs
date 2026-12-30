@@ -1,4 +1,9 @@
 const symbols={
+ magnify:'M19 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm-2 6 5 5',
+ plane:'M2 10.8 22 3l-6 18-5.8-6.7L22 3 8 12.5 2 10.8Zm8.2 3.5L9 19l3-2.6',
+ race:'M12 2v3m-3-3h6M4 6l2.3 2.6M20 6l-2.3 2.6M12 22a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Zm0-8.5 3.4-3.4',
+ stone:'M7 2v3m0 8v9M17 2v9m0 8v3M2 9h1m8 0h11M2 15h11m8 0h1M7 5.5a3.5 3.5 0 1 0 .01 0M17 11.5a3.5 3.5 0 1 0 .01 0',
+ glint:'m10 2 2.4 7 7.1 2.5-7.1 2.2L10 21l-2.4-7.3L1 11.5 7.6 9zm9 0v5m-2.5-2.5h5M20 16v6m-3-3h6',
  bike:'M8.3 16a3.61 3.61 0 1 1 0-.01M23 16a3.6 3.6 0 1 1 0-.01M4.7 16l4-7.5h7.6l-4.7 7.5H4.7m6.9 0L7.9 6.2M5.4 6.2h4.4M19.4 16 15 4.2h3.7q2.3 0 1.4 2',
  chime:'M4 16h16l-2-3V9a6 6 0 1 0-12 0v4l-2 3Zm5 3q3 5 6 0M12 3V1',
  reverse:'M18 20v-9a6 6 0 0 0-12 0v6m-4-4 4 5 4-5',
@@ -41,6 +46,7 @@ const symbols={
  edit:'m4 15 13-13 5 5L9 20l-6 1zm10-9 5 5M4 15l5 5',
  jump:'m6 9 6-6 6 6M12 3v14M5 21h14',
  gear:'M4 7h4m4 0h8M4 17h8m4 0h4M12 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0m4 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
+ bowl:'M2 11h20c0 5-4.6 8-10 8S2 16 2 11zm6 9h8m-9-12c-2-2 2-3 0-5m5 5c-2-2 2-3 0-5m5 5c-2-2 2-3 0-5',
  book:'M6 3h13v18H6a2 2 0 0 1 0-4h13M4 19V5a2 2 0 0 1 2-2m3 5h6'
 }
 export function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[n]+'"></path></svg>'}

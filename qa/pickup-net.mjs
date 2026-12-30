@@ -51,8 +51,24 @@ await localPlayers(async({connect,port})=>{
  console.log('✓ board with no names, keys or private games, block, filled duel, host consent, close and join race')
 })
 await localPlayers(async({connect})=>{
- for(const {sport,id} of pickupGames){
+ for(const {sport,id,mode} of pickupGames){
   const a=await connect(),b=await connect()
+  if(sport==='fly'){
+   a.send({t:sport,op:'match',host:true})
+   const v=await a.where(sport,'state')
+   b.send({t:sport,op:'match',host:false})
+   const r=await b.where(sport,'state')
+   assert.ok(v.open&&!r.open&&r.group.length===2&&v.game===r.game&&!r.code)
+   continue
+  }
+  if(sport==='race'){
+   a.send({t:sport,op:'match',mode,host:true})
+   const v=await a.where(sport,'state')
+   b.send({t:sport,op:'match',mode,host:false})
+   const r=await b.where(sport,'state')
+   assert.ok(r.open&&v.open&&r.mode===mode&&r.code===v.code&&r.group.length===2)
+   continue
+  }
   const q=await pick(a,sport,id,true)
   assert.equal((await pick(b,sport,id)).code,q.code)
   const v=await b.where(sport,'state')
@@ -60,5 +76,5 @@ await localPlayers(async({connect})=>{
   if(sport==='bird')assert.equal(v.style,id)
   else{assert.ok(id.endsWith(v.arena));assert.equal(v.team,id.startsWith('planes'))}
  }
- console.log('✓ all eight public options share a room with the right mode and venue')
+ console.log('✓ all configured public options share a room with the right mode and venue')
 })

@@ -1,0 +1,25 @@
+# Allow-list the distributable files. Never put saved accounts in the build context.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!THREE-LICENSE.txt
+!QR-LICENSE.txt
+!GLYPHS-LICENSE.txt
+!REFERENCES-117.md
+!docs/
+!docs/**
+!server/
+!server/*.mjs
+!shared/
+!shared/*.mjs
+**/.env*
+**/.git
+**/*.sqlite*
+**/*.db*
+**/*.pem
+**/*.key
+**/node_modules
+
+docs/assets/world.bin

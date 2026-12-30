@@ -3,6 +3,7 @@
 // the state of the 104 door panels in the persistent public campus.
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {grounds} from '../src/grounds/site.mjs'
 import geometry from './block-input.cjs'
 import {collectBoom} from '../src/live/classroom-boom.mjs'
 import {splitDynamic,swing,panelDistance2} from '../src/live/classroom.mjs'
@@ -30,12 +31,13 @@ export function walkGrid(inspect){
   '}',
   'const rooms=movable(meta)',
   'fixedFurniture(meta)',
+  'for(const edge of barriers)line(...edge)',
   'for(const [name,rows] of Object.entries(meta.plants))for(const m of rows)if(!/黄杨|女贞|红叶/.test(name)){line(m[3]-.16,m[7],m[3]+.16,m[7]);line(m[3],m[7]-.16,m[3],m[7]+.16)}',
   'return {locs,can,height,move,pos(x,y,u){px=x;py=y;up=u;flight=-1;lowerStand=false},',
   'walk(x,y){return can(x,y)&&westStep(x,y,up)===null&&!stair(x,y)&&!steps(x,y)&&!labStair(x,y)&&!pathStair(x,y,up)},',
   'get:()=>({x:px,y:py,z:height(px,py),u:up}),meta}'
  ].join('\n')
- return new Function('bytes','standColors','obsoleteDormBedding','movable','watch',body)(
-  data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),standColors,obsoleteDormBedding,
+ return new Function('barriers','bytes','standColors','obsoleteDormBedding','movable','watch',body)(
+  grounds().barriers,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),standColors,obsoleteDormBedding,
   movable,meta=>inspect?collectBoom(meta,inspect):{block(){}})
 }

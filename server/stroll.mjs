@@ -20,7 +20,7 @@ export class Strolls{
   this.pings=limiter(5,9000)
  }
  ready(p){
-  if(!p||this.school.people.get(p.id)!==p||away(p)||p.cycle||this.school.pitch.players.has(p))return false
+  if(!p||this.school.people.get(p.id)!==p||away(p)||p.runner||p.cycle||this.school.pitch.players.has(p))return false
   const g=this.school.hoops.active(p.id)
   return !g||g.kind==='done'
  }

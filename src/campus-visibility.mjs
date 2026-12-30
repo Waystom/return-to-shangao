@@ -19,7 +19,7 @@ function localBounds(g,plant){
 
 function prepare(mesh){
  const matrix=mesh.instanceMatrix,wall=mesh.geometry.attributes.wallSide
- const bounds=localBounds(mesh.geometry,!!wall)
+ let geom=mesh.geometry.attributes.position,bounds=localBounds(mesh.geometry,!!wall)
  // Maximum shader displacement at the highest supported wind speed.
  const pad=wall?.35:mesh.geometry.attributes.kind?.array[0]===78?.29:.03
  const boxes=new Float32Array(matrix.count*6)
@@ -45,6 +45,11 @@ function prepare(mesh){
  function filter(planes,changed,mask){
   const n=mesh.count
   if(!n)return false
+  if(geom!==mesh.geometry.attributes.position){
+   geom=mesh.geometry.attributes.position
+   bounds=localBounds(mesh.geometry,!!wall)
+   oldCount=-1
+  }
   if(version!==matrix.version||oldCount!==n){
    update();oldCount=n;version=matrix.version
   }

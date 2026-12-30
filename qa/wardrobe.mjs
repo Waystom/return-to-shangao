@@ -1,0 +1,63 @@
+import {run} from './basic.mjs'
+import {options} from '../src/live/student-look.mjs'
+import assert from 'node:assert/strict'
+const look=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('sg120.look')))
+const kits=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('sg120.outfits.guest')))
+const button=(p,key,n)=>p.click('#wardrobe [data-'+key+'="'+n+'"]')
+const tab=(p,n)=>button(p,'section',n)
+const set=(p,k,n)=>p.click('[data-field="'+k+'"][data-choice="'+n+'"]')
+const kit=(p,action,n)=>p.click('[data-kit="'+action+'"][data-slot="'+n+'"]')
+async function fit(p,width,height){
+ await p.setViewportSize({width,height})
+ await p.waitForTimeout(140)
+ const report=await p.evaluate(()=>{
+  function check(e){
+   const {left,top,right,bottom,width,height}=e.getBoundingClientRect()
+   return [e.className||e.dataset.do,Math.round(left),Math.round(top),Math.round(right-innerWidth),Math.round(bottom-innerHeight),Math.round(width),Math.round(height),e.scrollWidth-e.clientWidth]
+  }
+  return ['#wardrobe .mirror canvas','.selectLook .segments','.selectLook .options','.restyle','[data-do=saveLook]'].map(s=>check(document.querySelector(s)))
+ })
+ console.log(width,height,report)
+ const bad=report.filter(([,x,y,r,b,w,h,overflow])=>x<0||y<0||r>1||b>1||w<45||h<22||overflow>1)
+ await p.shot('closet-'+width,20)
+ if(!process.env.PROBE)assert.deepEqual(bad,[])
+}
+await run(async p=>{
+ await p.click('#guestLook')
+ await set(p,'stature',1)
+ await set(p,'shape',0)
+ await tab(p,1);await set(p,'hair',1)
+ await tab(p,2);await set(p,'uniform',4);await set(p,'trim',0)
+ await p.shot('uniform')
+ await tab(p,3)
+ await kit(p,'school',1)
+ await kit(p,'keep',0)
+ const first=(await kits(p))[0]
+ assert.equal(first.trim,0)
+ assert.equal(first.shape,0);assert.equal(first.hair,1)
+ assert.equal(first.uniform,5);assert.equal(first.stature,1)
+ await p.do('random')
+ await button(p,'history','undo')
+ assert.equal(await p.locator('[data-kit=use][data-slot="0"]').isDisabled(),true)
+ await kit(p,'school',0);await kit(p,'keep',1)
+ assert.equal((await kits(p))[1].uniform,4)
+ for(let i=0;i<4;i++)await p.click('#wardrobe [data-move]')
+ for(const size of [[1104,703],[810,593],[390,844],[320,568],[568,320],[710,375],[842,392],[1024,671]])await fit(p,...size)
+ await kit(p,'keep',0);await kit(p,'no',0)
+ assert.deepEqual((await kits(p))[0],first)
+ await kit(p,'use',0)
+ await p.do('saveLook')
+ assert.deepEqual(await look(p),first)
+ await p.reload();await p.click('#guestLook')
+ await tab(p,3)
+ assert.deepEqual((await kits(p))[0],first)
+ await kit(p,'forget',1);await kit(p,'yes',1)
+ assert.equal((await kits(p))[1],null)
+ await p.do('saveLook')
+ await p.click('#start')
+ await p.play()
+ const online=await p.evaluate(()=>__qa.live.session.me.look)
+ for(const {key:k} of options)assert.equal(online[k],first[k])
+ await p.shot('uniform-live')
+ console.log('✓ Local slots, reversible changes, 8 viewport sizes, live outfit')
+})

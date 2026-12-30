@@ -1,3 +1,4 @@
+import {nearGate} from '../../shared/placards.mjs'
 import {stature} from './student-look.mjs'
 import {motions,meet,closeForFive} from '../../shared/gestures.mjs'
 
@@ -51,9 +52,11 @@ export function signShow(data,players,id,start,place){
  const top=min(...heights)*.787+.306
  const layout=high&&meet(actors,peak)
  const mid=high?layout.mid:actors[0]
- const frame=high?layout.face+PI/2:actors[0].yaw+.12
- const sample={kind,t:0,span,top,gap:layout?.gap||0}
- const show={kind,code,own,place,actors,start,span,peak,end:start+span*1000,t:0,pose:new Map(),members:new Set(actors.map(q=>q.id))}
+ const placard=kind==='placard',gateway=placard&&nearGate({...mid,zone:'campus'})
+ const front=gateway?Math.atan2(mid.x-1.69,mid.y+81.5):actors[0].yaw
+ const frame=high?layout.face+PI/2:front+(placard?.025:.12)
+ const sample={kind,style:data.style,t:0,span,top,gap:layout?.gap||0}
+ const show={kind,style:data.style,code,own,place,actors,start,span,peak,end:start+span*1000,t:0,pose:new Map(),members:new Set(actors.map(q=>q.id))}
  let lens=null,ratio=0
  show.advance=now=>{
   const raw=(now-start)*.001
@@ -65,7 +68,7 @@ export function signShow(data,players,id,start,place){
   for(const [i,q] of actors.entries()){
    const {x,y,z,yaw,steps=0}=walking[i]
    const gaze=high?Math.atan2((heights[1-i]-heights[i])*.938,layout.gap)*.856:0
-   show.pose.set(q.id,{x,y,z,yaw,action:'idle',pitch:0,gesture:{...sample,t:time,steps,gaze}})
+   show.pose.set(q.id,{x,y,z,yaw:gateway?front:yaw,action:'idle',pitch:0,gesture:{...sample,t:time,steps,gaze}})
   }
  }
  show.camera=(cam,api)=>{
@@ -75,14 +78,14 @@ export function signShow(data,players,id,start,place){
   if(!lens||Math.abs(cam.aspect-ratio)>.03){
    ratio=cam.aspect
    const half=Math.tan(cam.fov*PI/360)
-   const d=max((focus+.211)/half,(high?.91:.79)/max(.21,ratio*half))
+   const d=max((focus+(placard?.299:.211))/half,(high?.91:placard?.623:.79)/max(.21,ratio*half))
    lens=chooseAngle(mid,frame,focus,d,high,api)
   }
   if(!lens||lens.dist<(high?.94:.71))return false
   const {yaw,dist}=lens,step=high?.045:.034
   const r=dist*(1-step*sin(PI*show.t/span))
   const center=mid.z+(dist<1.44?max(focus,tall*.81):focus)
-  cam.position.set(mid.x+sin(yaw)*r,center+.107,-mid.y-cos(yaw)*r)
+  cam.position.set(mid.x+sin(yaw)*r,center+(placard?.224:.107),-mid.y-cos(yaw)*r)
   cam.lookAt(mid.x,center,-mid.y)
   return true
  }

@@ -1,4 +1,5 @@
 import {enterSlot,playSlot} from './play-invite.mjs'
+import {gathering} from './meet-places.mjs'
 import {away} from './breaks.mjs'
 import {randomUUID} from 'node:crypto'
 import {requireThat} from './validate.mjs'
@@ -8,7 +9,7 @@ import {limiter} from './http.mjs'
 
 // Direct, temporary invitations. Only the two endpoints receive any event.
 // Never relay arbitrary text, poses, URLs, or the host's private court key.
-const mutual=(p,q)=>p&&q&&p!==q&&!p.cycle&&!q.cycle&&!away(p)&&!away(q)&&!p.blocked.has(q.id)&&!q.blocked.has(p.id)
+const mutual=(p,q)=>p&&q&&p!==q&&!p.runner&&!p.cycle&&!q.runner&&!q.cycle&&!away(p)&&!away(q)&&!p.blocked.has(q.id)&&!q.blocked.has(p.id)
 const available=entry=>mutual(entry.host,entry.peer)&&!entry.peer.quietCalls
 const ttl=120000
 export class Rendezvous{
@@ -41,6 +42,7 @@ export class Rendezvous{
   if(this.school.people.get(e.host.id)!==e.host||this.school.people.get(e.peer.id)!==e.peer)return false
   if(e.slot)return true
   if(e.dest.kind==='stroll'&&!this.school.strolls.valid(e.host,e.peer))return false
+  if(e.dest.kind==='gather')return !!gathering(e.host,e.dest.game,e.dest.place)
   const next=this.destination(e.host,e.dest.kind)
   return next&&next.room===e.dest.room&&next.seat===e.dest.seat&&next.serial===e.dest.serial&&next.court===e.dest.court
  }
@@ -81,7 +83,7 @@ export class Rendezvous{
    const play=m.kind==='play'
    const slot=play&&playSlot(p,q,this.now())
    requireThat(play?slot:mutual(p,q)&&!q.quietCalls,'这位同学暂时无法接收邀请')
-   const dest=play?{kind:'play',game:slot.game}:this.destination(p,m.kind)
+   const dest=play?{kind:'play',game:slot.game}:m.kind==='gather'?gathering(p,m.game,m.place):this.destination(p,m.kind)
    requireThat(dest,'位置或活动有变化，请重新邀请')
    if(m.kind==='stroll')requireThat(school.strolls.valid(p,q),'同学暂时无法结伴')
    if(m.kind==='photo'){

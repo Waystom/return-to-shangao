@@ -45,7 +45,7 @@ await run(async(p,next,path)=>{
    await measure(p,w,h,'#sgPaperWalk')
    if([390,320,568,1200].includes(w))await p.shot('paperWalk'+w,30)
   }
-  assert.ok(await p.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/world(121|124)?\.bin|assets\/textures/.test(e.name))))
+  assert.ok(await p.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/(?:world(?:121|124|125)?|first125|leaves125|shade125s?)\.bin|assets\/textures/.test(e.name))))
   assert.equal(await p.evaluate(async()=> (await (await fetch('/health')).json()).online),0)
   await p.key('Escape')
   assert.equal(new URL(p.url()).hash,'')

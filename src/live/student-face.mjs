@@ -5,7 +5,7 @@ const darkHair=[0x29242a,0x432c28,0x4d3d3a,0x684431,0x202738]
 export function pigment(look){
  return {skin:faceSkin[look.skin],hair:darkHair[look.tint],lip:mix(faceSkin[look.skin],0xb33a46,.48)}
 }
-export function portrait(mesh,look,lid){
+export function portrait(mesh,look,lid,smile){
  const {grid,ell,sweep,low}=mesh
  const {skin,hair,lip}=pigment(look)
  const soft=look.shape===1||look.face===1
@@ -55,6 +55,17 @@ export function portrait(mesh,look,lid){
   const occlusion=.21*gauss((y-106)/10)*gauss((q-eyeX)/16)+.12*gauss((y-63)/3)*gauss(q/14)
   return shade(mix(skin,mix(skin,0xbd5444,.63),rouge*(soft?1:.75)),1-occlusion-.14*gauss((y-30)/5)*gauss(x/14)-.26*gauss(y/7))
  }
+ // The lips, crease and the lower surface of the face share one field.
+ // Both edges of the mouth can lift without separating from the cheeks.
+ const still=mesh.joint
+ const happy=smile==null?still:(x,y,z)=>{
+  const h=y,q=abs(x)
+  const corner=smooth(q,1.5,21)*gauss((q-22)/15)*gauss((h-46)/14)
+  const cheek=.604*gauss((q-35)/19)*gauss((h-70)/18)
+  const lift=(corner+cheek)*smooth(-z,32,58)*(1-smooth(h,84,96))
+  return [still,smile,max(0,lift)]
+ }
+ mesh.joint=happy
  const rings=low?table.map(x=>x[0]):[-.6,1,3,5,8,11,14,18,22,25,28,31,34,36,38,40,42,44,46,48,51,54,57,59,61,63,65,67,69,71,73,75,77,79,82,85,88,91,93,95,97,99,101,103,105,107,109,111,114,117,120,124,128,132,136,141,147,153,159,166,173,180,187,193,198,203,208,212,214,215]
  grid(low?22:76,rings.length-1,(u,v,i,j)=>{
   let t=(u-.5)*TAU
@@ -63,6 +74,7 @@ export function portrait(mesh,look,lid){
   const y=rings[j],[,r,,d,z]=profile(y),x=r*sin(t),s=cos(t)
   return [x,y,s>=0?front(x,y):z-d*s]
  },(u,v,x,y,z)=>z< -20?frontShade(x,y):shade(skin,.93),true)
+ mesh.joint=still
  for(const side of [-1,1]){
   const s=side
   const anchor=71.8*width
@@ -133,6 +145,7 @@ export function portrait(mesh,look,lid){
   sweep((u,v)=>mix(hair,skin,.07+.34*(1-smooth(v,0,.23))),brow,low?3:7)
  }
  // Concave mouth corners, two distinct lip surfaces, fine crease.
+ mesh.joint=happy
  const mouthWidth=(soft?19.3:20.2)*width
  function mouth(x){
   let t=x/mouthWidth,f=max(0,1-t*t)
@@ -151,6 +164,7 @@ export function portrait(mesh,look,lid){
   crease.push([x,c,front(x,c)-2.15+.97*(x/mouthWidth)**2,.57+.12*cos(x/3)])
  }
  sweep(mix(lip,0x511d20,.67),crease,low?4:6)
+ mesh.joint=still
  if(!low&&look.glasses){
   const round=look.glasses===2||look.glasses===4,metal=look.glasses!==1
   const frame=[0,0x23222b,0xa2a5b0,0x533933,0x98703c][look.glasses]

@@ -1,7 +1,7 @@
 import {requireThat} from './validate.mjs'
-export const away=p=>!!(p.hunt||p.bird)
+export const away=p=>!!(p.hunt||p.bird||p.gliding)
 export function readyForBreak(school,p){
- requireThat(!away(p)&&!p.cycle,'请先离开当前活动')
+ requireThat(!away(p)&&!p.runner&&!p.cycle,'请先离开当前活动')
  requireThat(!p.seat,'先从座位上起身')
  const game=school.hoops.active(p.id)
  requireThat(!game||game.kind==='done','先结束球局再来')

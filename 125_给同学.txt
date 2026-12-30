@@ -1,0 +1,21 @@
+放学别走，回善高逛一圈吗？
+https://shangao-121-production.up.railway.app/#play
+
+我们在做一个 2025 届记忆里的嘉善高级中学北校区。电脑、手机都能开，填个昵称就可以当访客。进校后见到的同学都是真人。
+
+想试试西看台的纸飞机？
+https://shangao-121-production.up.railway.app/#fly=1
+一个人开局，点「约同学」，用游戏里生成的邀请找另一个人。一个人在看台上投，另一个人在草地上接。
+
+想和我拼桌吃饭？
+https://shangao-121-production.up.railway.app/#dinner=1-075
+到一楼 075 桌，找空位坐，猜猜同桌当年最喜欢哪道菜。
+
+想回教学楼，写一段和这里有关的事？
+https://shangao-121-production.up.railway.app/#spot=83&time=1&write=1
+这是过道尽头的窗台。访客试写只留在当前页面。刷新前先下载全文或存进手记本。想发布再注册，注意选择谁能读到。
+
+哪里和你记得的不一样，也欢迎告诉我们。带拍摄年份、楼层和朝向的照片最有用。分享前请得到许可，遮住人脸、车牌和姓名。
+https://github.com/Waystom/return-to-shangao/issues/new/choose
+
+这是校友做的试玩版。链接里的 121 是一直沿用的网址，刷新后看页脚「125　放学别走」。在微信里加载不全，可以复制到系统浏览器。

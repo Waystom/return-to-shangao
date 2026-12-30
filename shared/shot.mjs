@@ -57,9 +57,15 @@ export function simulate(c,i,k,keep=true){
    made=t
    if(keep)events.push({kind:'net',t,speed:4})
   }
-  if(made&&z<c.z-.08&&z>c.z-.49){
-   vx=(vx+(c.x-x)*.095)*.92;vy=(vy+(c.y-y)*.095)*.92
-   vz*=.994
+  if(made&&z<c.z-.035&&z>c.z-.51){
+   // Only after the ball has scored. Slack at the mouth, then the
+   // converging cords absorb horizontal speed and pull the ball down
+   // through the narrow lower loops, even from the three-point line.
+   const pull=Math.min(1,(c.z-z-.035)/.154)
+   const slip=1-.397*pull
+   vx=(vx+(c.x-x)*.633*pull)*slip
+   vy=(vy+(c.y-y)*.633*pull)*slip
+   vz*=1-.018*pull
   }
   if(z<c.floor+radius&&vz<0){
    fallen=true;hit(0,0,1,c.floor+radius-z,.67,'floor',t)

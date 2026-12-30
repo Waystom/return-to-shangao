@@ -25,6 +25,7 @@ function sample(key,n){
 for(let i=0;i<36;i++){
  const look=Object.fromEntries(options.map(o=>[o.key,i%o.choices.length]))
  look.shape=i%4
+ look.uniform=Math.floor(i/4)%6
  look.stature=Math.floor(i/4)%7
  const p=createStudent(look);count++
  const [near,far]=skins(p)

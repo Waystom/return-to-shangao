@@ -1,28 +1,11 @@
+import {basketball} from './pebble.mjs'
+import {rimLens} from './rim-lens.mjs'
+import {gymScoreboard} from './scoreboard.mjs'
 import {T} from '../vendor/district117.mjs'
 import {palmBall} from './student.mjs'
-import {byCourt,simulate,power,rounds,arc,hand,yawTo,radius} from '../../shared/shot.mjs'
+import {byCourt,simulate,power,rounds,arc,hand,yawTo} from '../../shared/shot.mjs'
 import {distance} from './session.mjs'
 const {max,min,cos,sin,PI}=Math
-function basketball(){
- const g=new T.Group()
- const leather=new T.MeshStandardMaterial({color:0xee6824,roughness:.74,emissive:0x722105,emissiveIntensity:.4})
- const dark=new T.MeshStandardMaterial({color:0x251c1a})
- const ball=new T.Mesh(new T.SphereGeometry(radius,36,24),leather)
- g.add(ball)
- for(let k=0;k<2;k++){
-  const seam=new T.Mesh(new T.TorusGeometry(radius,.0028,5,64),dark)
-  seam.rotation.y=PI*.5*k;g.add(seam)
- }
- for(const k of [-1,1]){
-  const pts=[]
-  for(let j=0;j<64;j++){
-   const a=j*PI/32
-   pts.push(new T.Vector3(cos(a),k*(.58+.38*cos(a*2)),sin(a)).normalize().multiplyScalar(radius))
-  }
-  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),80,.0027,5,true),dark))
- }
- return g
-}
 const put=(o,p)=>o.position.set(p.x,p.z,-p.y)
 function point(a,t){
  const j=t*120,k=Math.floor(j),first=min(k,a.length-1),p=a[first],q=a[min(first+1,a.length-1)],f=j-k
@@ -36,6 +19,7 @@ function rack(){
  return {group,ball,shadow}
 }
 export function basketRender(scene,s,audio){
+ const score=gymScoreboard(scene,s)
  const root=new T.Group(),pool=[],poses=new Map()
  scene.add(root)
  const trail=new T.InstancedMesh(new T.SphereGeometry(.033,8,6),new T.MeshBasicMaterial({color:0xfff4c7,transparent:true,depthWrite:false,opacity:.9}),20)
@@ -80,6 +64,9 @@ export function basketRender(scene,s,audio){
   cam.updateProjectionMatrix()
  }
  function step(here,cam,current,now,contact,replay){
+  score.step(here,current,now,replay)
+  const nets=scene.userData.basketNets
+  nets?.start()
   poses.clear();poses.clipActor=null;root.visible=true;trail.visible=ring.visible=false
   let index=0
   for(const live of s.courts.values()){
@@ -113,15 +100,20 @@ export function basketRender(scene,s,audio){
      kit.key=key;kit.sim=simulate(c,g.i,k);kit.next=0
     }
     const events=kit.sim.events
+    if(clip&&t<kit.lastT)kit.next=0
+    kit.lastT=t
     while(kit.next<events.length&&events[kit.next].t<=t){
      const e=events[kit.next++]
-     if(local&&!clip?.still&&t-e.t<.33)audio.play(e.kind,min(1,.47+e.speed*.11))
+     if(local&&!clip?.still&&!clip?.paused&&t-e.t<.33)audio.play(e.kind,min(1,.47+e.speed*.11))
     }
+    nets?.flex(c,kit.sim,t)
     q=point(kit.sim.path,t)
     kit.ball.rotation.set(t*9.1,-yaw,.3,'YXZ')
    }else{
     q=hand(p,yaw,palmBall(hoop));kit.ball.rotation.set(.14,-yaw,0)
    }
+   if(clip&&!clip.still)rimLens(cam,c,q,clip)
+   kit.ball.indoor(c.u===1)
    put(kit.ball,q)
    kit.shadow.position.set(q.x,c.floor+.012,-q.y)
    kit.shadow.scale.setScalar(.13+.036*(q.z-c.floor))
@@ -129,7 +121,8 @@ export function basketRender(scene,s,audio){
    if(local&&shooting&&!g.shot)guide(c,g,phase,k)
   }
   for(let n=index;n<pool.length;n++)pool[n].group.visible=false
+  nets?.stop()
   return poses
  }
- return {step,hide(){root.visible=false}}
+ return {step,hide(){score.hide();root.visible=false;const n=scene.userData.basketNets;n?.start();n?.stop()}}
 }

@@ -35,7 +35,7 @@ export class Football {
   this.emit()
  }
  eligible(p){
-  return !away(p)&&!p.cycle&&!p.seat&&!p.snapshot&&!p.photo?.line.has(p)&&playingArea(p.pose)
+  return !away(p)&&!p.runner&&!p.cycle&&!p.seat&&!p.snapshot&&!p.photo?.line.has(p)&&playingArea(p.pose)
  }
  emit(hit=null){
   if(!this.players.size){
@@ -46,7 +46,7 @@ export class Football {
   const info={t:'pitch',op:'state',b,score:this.score,round:this.round,net:this.net,
    lock:Math.max(0,this.lock-Date.now()),n:this.players.size,streak:this.streak,aims:this.aims}
   for(const p of this.school.people.values()){
-   if(!watching(p.pose)||away(p)||p.cycle){
+   if(!watching(p.pose)||away(p)||p.runner||p.cycle){
     if(this.seen.delete(p))p.channel.send({t:'pitch',op:'empty'})
     continue
    }

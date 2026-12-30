@@ -1,3 +1,4 @@
+import {isCard} from '../shared/placards.mjs'
 import {away} from './breaks.mjs'
 import {randomUUID} from 'node:crypto'
 import {canStand,closeForFive,knownMotion,motions,still} from '../shared/gestures.mjs'
@@ -14,7 +15,7 @@ export class Gestures{
  }
  free(p){
   const playing=p&&this.school.hoops.active(p.id)
-  return p&&this.school.people.get(p.id)===p&&!away(p)&&!p.cycle&&!p.seat&&!p.held&&canStand(p.pose)&&
+  return p&&this.school.people.get(p.id)===p&&!away(p)&&!p.runner&&!p.cycle&&!p.seat&&!p.held&&canStand(p.pose)&&
    !p.snapshot&&!p.photo?.line.has(p)&&(!playing||playing.kind==='done')
  }
  clear(g,note=''){
@@ -24,13 +25,14 @@ export class Gestures{
    if(this.school.people.get(p.id)===p)message(p,'clear',{code:g.code,...(g.people.includes(p)?{note}:{})})
   }
  }
- play(g,kind){
+ play(g,kind,style){
   const now=this.now()
   g.active=true;g.kind=kind
   g.until=now+170+motions[kind].span*1000
   g.origins=g.people.map(point)
   g.watching=new Set()
   const signal={t:'gesture',op:'play',kind,code:g.code,actors:g.origins,wait:170}
+  if(kind==='placard')signal.style=style
   const main=g.people[0].pose
   for(const p of this.school.people.values()){
    const q=p.pose
@@ -67,7 +69,8 @@ export class Gestures{
   requireThat(this.free(p),'请在校内空手站好，结束其他活动后再试')
   if(op==='solo'){
    requireThat(knownMotion(m.kind)&&m.kind!=='five','请选择一个动作')
-   return this.play(this.begin([p]),m.kind)
+   if(m.kind==='placard')requireThat(isCard(m.style),'换一张手牌试试')
+   return this.play(this.begin([p]),m.kind,m.style)
   }
   requireThat(op==='offer','无效的动作')
   const q=this.school.people.get(identifier(m.id))

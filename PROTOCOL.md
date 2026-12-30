@@ -1,6 +1,6 @@
-# 124 · 校园同步协议
+# 125 · 校园同步协议
 All coordinates old campus x east, y north, z FOOT height (=eye-1.64 when walking), yaw radians 0 north, positive east, pitch positive up. u=up is current floor index, ground=0 (sometimes fractional, 0..10), zone string 'campus' or 'street'. JSON. IDs of players and stories always strings. All time numeric unix ms.
-Node server/start.mjs serve docs/ only + WS /live same origin (validate Origin if present, default HOST=127.0.0.1 PORT=3124; env DATA_DIR). Persistent client bearer tokens via first WS message/local storage, no account credentials in URL. Names unique case insensitive, 1–16 visible chars after trim, password 8–96 chars, scrypt async. Single live session per account. No NPC. Authenticated all players are students. API also supports guests with unique server-assigned name or suffix (temporary), can walk, interact and chat, no writing public stories or using friend system until registered.
+Node server/start.mjs serve docs/ only + WS /live same origin (validate Origin if present, default HOST=127.0.0.1 PORT=3125; env DATA_DIR). Persistent client bearer tokens via first WS message/local storage, no account credentials in URL. Names unique case insensitive, 1–16 visible chars after trim, password 8–96 chars, scrypt async. Single live session per account. No NPC. Authenticated all players are students. API also supports guests with unique server-assigned name or suffix (temporary), can walk, interact and chat, no writing public stories or using friend system until registered.
 C->S messages:
 {t:'register',name,password,look} OR {t:'login',name,password} OR {t:'resume',token} OR {t:'guest',look,nick?}.
 look is flat object with <=16 fields, key lowercase ASCII letters <=16, each integer 0..23.
@@ -121,3 +121,25 @@ The 123 messages still work. The default desktop port is 3124. The hosted servic
 - The local story atlas separates campus and street coordinates. Street landmarks use arc length along the bike route within 65 metres laterally. Other street stories are listed separately. All grouping happens after applying visibility checks.
 
 The SQLite schema remains readable by the 123 branch. The new `envelopes` and `mail_pauses` tables and cleanup triggers are additive. Existing migration tests use a disposable database only. Test upgrades with `node qa/upgrade.mjs /path/to/version-123`.
+
+## 125 additions
+
+### Arrival and version compatibility
+
+- The initial asset set is world125.bin, first125.bin and ink125.webp. These use the existing versioned, independently cached chunk transport. Desktop can continue with leaves125.bin, paper.webp, shade125.bin and daylightp.bin. Compact profiles select smaller variants. Switching the graphics profile or resuming details does not authenticate another connection.
+- The page and service are deployed together. Keep world121.bin and world124.bin for old open pages. A browser using old controls needs a reload to see the new activities. No changes to the 124 SQLite tables or login credentials were required.
+
+### Shared places
+
+- `lunch` handles the trays, seat changes, questions and guesses. `shared/restaurant.mjs` locates six mapped chairs per table. A table reference such as `1-075` identifies a public place. Seat ownership and physical proximity are checked by the service. New questions reference the approved prompts, with answers concealed until reveal. Restaurant stories can retain a recipe and a view, not the votes or identities of tablemates.
+- `hall` uses the chair registry in shared/auditorium.mjs. `start`, `join`, `catch`, `watch`, `out` and `rise` operate on the auditorium seat and current cue. Server time, cue and lane determine whether a light counts. The round and contribution messages are separate from general pose updates. Stage content and stars are rendered on the client.
+- `stone` uses the public table, two competitors and optional viewers. The server records the sequence of intersections. A player may request one undo and the opponent explicitly accepts or declines it. A disconnect reserves the position briefly. Local puzzles do not use a shared match.
+- `fountain` is a transient wave near the pond. A valid response needs two distinct people on the correct banks. The renderer controls droplets and reflection separately.
+- Meeting links and direct requests are different. `shared/meet-places.mjs` resolves fixed references and `server/meet-places.mjs` checks the inviter's current location. Opening a table or auditorium link grants neither an occupied seat nor a private conversation. Direct invitations expire in two minutes. Only the intended recipient may accept.
+
+### Timed games
+
+- `race` supports a 100 m sprint with up to eight runners and one 400 m lap with up to four runners. A single runner may practise either course. A pending match can be listed only by choice. The service owns lane allocation, the gun time, hold events, exchange intervals, splits and results. Every player sees the same recorded inputs during replay.
+- `fly` at the west stand accepts practice or two players, a fold, aim and power. The game and turn accompany flight commands. The service calculates flight and the catch window, bounds movement and sends one result to both clients. Swapping roles or continuing does not require making a new invitation. Printable keepsakes exclude the private invitation.
+- The reusable addresses `#race=100`, `#race=400` and `#fly=1` select an activity. Dedicated match links include private identifiers and should be sent to intended participants only. The anonymous /play list contains no private codes.
+- A new game is not persisted to SQLite. Temporary web connection recovery has a short grace period and is not a substitute for an account. Service restarts clear current games. The reproducible packet tests are listed in package.json under check:125.

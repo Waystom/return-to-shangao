@@ -5,6 +5,13 @@ const pw=randomBytes(16).toString('hex')
 async function register(p,name){
  await p.click('#accounts');await p.fill('#identify [name=name]',name);await p.fill('#identify [name=password]',pw)
  await p.click('#identify [type=submit]');await p.play()
+ // A new account following a fixed basket link arrives directly on its
+ // chosen basket. Only a normal first arrival opens the wardrobe.
+ if(name==='小岚'){
+  await p.waitForSelector('#liveModal[data-page=hoops]:visible')
+  assert.equal(await p.inputValue('#bbCourts'),'c1')
+  return
+ }
  await p.waitForSelector('#liveModal[data-page=edit]:visible')
  if(name==='阿青'){
   await p.locator('button[data-section="1"]').click()

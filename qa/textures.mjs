@@ -26,6 +26,7 @@ await run(async(A,newPlayer)=>{
   await p.setViewportSize({width:1100,height:640})
   if((await p.getAttribute('#coverGraphics','aria-pressed')==='true')!==smooth)await p.click('#coverGraphics')
   await p.click('#start');await p.play()
+  await p.waitForFunction(()=>__qa.details().complete)
   const suffix=smooth?'2':''
   const day=gunzipSync(source('daylight'+suffix+'.bin'))
   const contacts=gunzipSync(source('contact'+suffix+'.bin'))
@@ -40,7 +41,7 @@ await run(async(A,newPlayer)=>{
    g.drawImage(img,0,0)
    return {uv:window.returns.sort(),day:await hash(day),contact:await hash(contact),w,h,print:await hash(g.getImageData(0,0,w,h).data)}
   })
-  assert.deepEqual(actual.uv,[['campus-daylight',day.length],['campus-occlusion',contacts.length]])
+  assert.deepEqual(actual.uv,[['campus-daylight',day.length],['campus-occlusion',contacts.length-4*contacts.readUInt32LE(20)]])
   assert.equal(actual.day,sha(day.subarray(12)))
   assert.equal(actual.contact,sha(contacts.subarray(24+4*contacts.readUInt32LE(20))))
   assert.equal(actual.w,smooth?2048:4096)

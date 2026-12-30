@@ -83,3 +83,51 @@
  #cover .eyebrow:has(#coverPlay:not([hidden])):has(#lobbyLead:not([hidden])) #coverLead{letter-spacing:.02em;width:4.3em;overflow:hidden;white-space:nowrap}
  #cover .eyebrow:has(#coverPlay:not([hidden])):has(#lobbyLead:not([hidden])) #coverPlay{letter-spacing:.025em}
 }
+
+/* Search temporarily uses the tab row, so it does not cost a row of results. */
+#recess #activityFind{display:flex;margin-left:auto;gap:6px;padding:4px 15px;background:#e5ebdf;white-space:nowrap;color:#204f42;flex:none}
+#recess #activityFind svg,#recess .activityFilter svg{width:18px;height:18px;flex:none}
+#recess .activityFilter{display:flex;min-width:0;align-items:center;gap:9px;width:100%;padding:0 0 0 13px;border-radius:19px;background:#fffef6;box-shadow:0 0 0 1px #15574352 inset}
+#recess .activityFilter:focus-within{box-shadow:0 0 0 1.5px #14695a inset}
+#recess[data-finding] .recessTabs{display:flex;grid-template-columns:none}
+#recess[data-finding] .recessTabs>button{display:none!important}
+#recess #activityQuery{font:inherit;font-size:16px;height:36px;background:none;border:0;outline:none;min-width:0;flex:1;user-select:text;color:#1c473e}
+#recess #activityQuery::placeholder{font-size:13px;color:#587569}
+#recess #activityHits{font-size:12px;color:#557264;flex:none}
+#recess #activityReset{width:70px;background:#145044;color:#fffcec;flex:none;padding:4px 12px;min-height:36px}
+#recess .recessList[data-query]>div{min-height:63px;gap:6px;padding:0 3px}
+#recess .recessList[data-query] a{padding:9px 0;gap:10px}
+#recess .recessList[data-query] a span{width:38px;height:38px}
+#recess .recessList[data-query] a small{display:block;font-size:12.5px;white-space:normal;margin-top:1px}
+#recess .recessList .noActivity{grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:22px 0 28px;align-content:center}
+#recess .recessList .noActivity>div{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:6px}
+#recess .recessList .noActivity button{background:#e3eddf;padding:6px 13px;height:36px;width:auto}
+@media(max-width:800px){
+ #recess #activityFind{width:36px;padding:0}
+ #recess #activityFind span{display:none}
+ #recess:not([data-tab=live]):not([data-finding]) .recessTabs{display:grid;grid-template-columns:.76fr 1fr 1fr 1fr 1fr 36px;gap:3px}
+ #recess .recessTabs button{width:100%;padding-inline:1px;white-space:nowrap}
+}
+@media(max-width:440px){
+ #recess #activityFind{width:34px}
+ #recess .activityFilter{gap:4px;padding-left:10px}
+ #recess #activityReset{width:55px;padding-inline:7px}
+ #recess #activityQuery::placeholder{font-size:12px}
+ #recess .recessList[data-query]>div{min-height:55px}
+ #recess .recessList[data-query] a b{font-size:15px}
+ #recess .recessList[data-query] a small{font-size:12px}
+}
+@media(max-width:365px){
+ #recess #activityHits{display:none}
+ #recess:not([data-tab=live]):not([data-finding]) .recessTabs{grid-template-columns:.76fr 1.06fr 1fr 1fr 1fr 34px;gap:1px}
+ #recess .recessTabs button{font-size:11px}
+ #cover .foot{left:5.2vw;right:5.2vw;letter-spacing:0;white-space:nowrap}
+ #cover .foot #join,#cover .foot>span,#cover .foot #occupants{font-size:10.5px}
+ #cover #entryHint{font-size:11px}
+ #cover #intro{max-width:87vw}
+}
+@media(max-height:420px){
+ #recess[data-finding] footer{display:none}
+ #recess[data-finding] .recessList{grid-template-columns:1fr 1fr}
+ #recess[data-finding] .recessList>div{grid-column:span 1}
+}

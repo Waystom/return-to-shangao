@@ -1,3 +1,6 @@
+import {badge,guestText,placeNames} from './nametags.mjs'
+import {glowMist} from './student-glow.mjs'
+import {lunchArt,eating} from './lunch-art.mjs'
 import {T} from '../vendor/district117.mjs'
 import {clearLights,lightBicycle} from '../lane-light.mjs'
 import {traceWalk,clearPrints} from './footprints.mjs'
@@ -75,7 +78,8 @@ function parcel(key){
  }
  return group
 }
-export function createActors(scene,cam,s){
+export function createActors(scene,cam,s,worldmat){
+ let supper=null
  // UI badges and the first-person prop belong to the main camera only.
  cam.layers.enable(12)
  const root=new T.Group();scene.add(root)
@@ -83,6 +87,7 @@ export function createActors(scene,cam,s){
  const active=new Map(),clues=new Map(),packs=new Map(),chats=new Map()
  const bodies=new T.Scene();root.add(bodies)
  const shadowPass=castPeople(bodies,active)
+ let glowAir
  let heldModel,holding='',time=0,shown=true
  function subtitle(id,text){chats.set(id,{text,until:performance.now()+5200})}
  function reset(k){
@@ -94,19 +99,25 @@ export function createActors(scene,cam,s){
  function hide(){
   clearLights();clearPrints();root.visible=false;shown=false;scene.userData.waterBodies=''
   if(heldModel)heldModel.visible=false
+  supper?.begin()
+  glowAir?.clear()
  }
  function step(dt,here,third,hidden,labels,portrait,shooters){
   if(hidden){hide();return false}
   clearLights();root.visible=true;shown=true;time+=dt
-  if(s.huntActors||s.rideActors||shooters?.clipActor||portrait)clearPrints()
+  if(s.runActors||s.huntActors||s.rideActors||shooters?.clipActor||portrait)clearPrints()
   else traceWalk(here,dt)
   const now=performance.now()
-  const rank=p=>s.rideActors?.has(p.id)?-2:shooters?.has(p.id)||portrait?.party.has(p.id)?-1:distance(p.pose,here)*(active.get(p.id)?.cached===false ? .86 : 1)
+  const serve=s.meals?.size&&!s.huntActors&&!s.rideActors&&!portrait?.samples&&!portrait?.desks&&!shooters?.clipActor&&worldmat
+  if(serve&&!supper)supper=lunchArt(root,cam,worldmat)
+  supper?.begin()
+  glowAir?.clear()
+  const rank=p=>s.runActors?.has(p.id)||s.rideActors?.has(p.id)?-2:shooters?.has(p.id)||portrait?.party.has(p.id)?-1:distance(p.pose,here)*(active.get(p.id)?.cached===false ? .86 : 1)
   // A replay only renders the shooter, even when their socket has since closed.
-  const lens=!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor&&s.signs?.lens
-  const moves=!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor?s.signs?.poses:null
+  const lens=!s.runActors&&!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor&&s.signs?.lens
+  const moves=!s.runActors&&!s.rideActors&&!s.huntActors&&!portrait&&!shooters?.clipActor?s.signs?.poses:null
   const candidates=lens?[...lens.members].filter(id=>id!==s.id&&!s.blocked(id)).map(id=>s.players.get(id)).filter(Boolean):s.huntActors?[...s.huntActors]:portrait?.desks||portrait?.samples?[...portrait.party].map(id=>s.players.get(id)).filter(p=>p&&p.id!==s.id&&!s.blocked(p.id)):shooters?.clipActor?[shooters.clipActor]:Array.from(s.players.values()).filter(a=>!a.away&&!s.blocked(a.id)&&a.id!==s.id&&
-    (s.rideActors?.has(a.id)||distance(a.pose,here)<65)).sort((a,b)=>rank(a)-rank(b)).slice(0,25)
+    (s.runActors?.has(a.id)||(!s.runActors||!a.racing)&&(s.rideActors?.has(a.id)||distance(a.pose,here)<65))).sort((a,b)=>rank(a)-rank(b)).slice(0,25)
   const narrow=window.innerWidth<800
   let built=0,closeCount=0
   if(s.me&&!s.huntActors&&!shooters?.clipActor)candidates.unshift(s.me)
@@ -118,23 +129,33 @@ export function createActors(scene,cam,s){
    if(o.tag)o.tag.visible=false
    if(o.say)o.say.visible=false
   }
+  const labelsAt=[]
   let moving=false,mirror=''
   for(const p of candidates){
    const id=p.id,own=id===s.id,seat=portrait?.desks?.get(id)
    const sample=portrait?.samples?.get(id)
-   const target=p.pose?.racket?p.pose:s.rideActors?.get(id)||sample||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
+   const target=p.pose?.wing||p.pose?.racket?p.pose:s.runActors?.get(id)||s.rideActors?.get(id)||sample||(seat?{...seat,action:'sit',pitch:0}:own?here:p.pose),d=distance(here,target)
    let o=active.get(id)
-   const important=!!target.bike||!!target.racket||own||lens||shooters?.has(id)||portrait?.party.has(id)
+   const important=!!target.wing||!!target.run||!!target.bike||!!target.racket||own||lens||shooters?.has(id)||portrait?.party.has(id)
    if(!o&&!important&&built>0)continue
-   if(!o||o.look!==p.look){
+   const buddy=!own&&s.account.friends.some(f=>f.status==='friend'&&f.id===id)
+   const kind=buddy?'friend':p.guest?'guest':'player'
+   const text=own?'':guestText(p,candidates)
+   const onTrack=!!(target.run||p.racing)&&!!p.look?.bag
+   if(!o||o.look!==p.look||o.onTrack!==onTrack){
     if(o)reset(id)
-    const doll=createStudent(p.look||{},!important,true),tag=own?null:label(p.name),foot=shade()
+    const doll=createStudent(onTrack?{...p.look,bag:0}:p.look||{},!important,true),tag=own?null:badge(text,kind),foot=shade()
     bodies.add(doll.group);root.add(foot);if(tag)root.add(tag)
     // A participant entering from first-person view can get a rig here
     // for the first time. Never seed the movement cache from a photo.
     const initial=sample?(own?here:p.pose):target
-    o={doll,tag,look:p.look,state:{...initial},shade:foot}
+    o={doll,tag,look:p.look,onTrack,state:{...initial},shade:foot}
     active.set(id,o);built++
+   }
+   if(!own&&o.tag&&(o.tag.userData.tag!==kind||o.tag.userData.text!==text)){
+    clear(o.tag)
+    o.tag=badge(text,kind)
+    root.add(o.tag)
    }
    o.seen=now;o.cached=false
    const range3d=Math.hypot(cam.position.x-target.x,cam.position.z+target.y,cam.position.y-target.z)
@@ -145,9 +166,9 @@ export function createActors(scene,cam,s){
    }
    o.doll.quality(limit)
    const pose=moves?.get(id)
-   const y=pose?{...target,...pose}:target.racket||portrait?.samples?{...target}:o.state
+   const y=pose?{...target,...pose}:target.wing||target.racket||portrait?.samples?{...target}:o.state
    const oldX=y.x,oldY=y.y
-   const go=target.bike||target.racket||own||seat||portrait?.samples||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
+   const go=target.wing||target.run||target.bike||target.racket||own||seat||portrait?.samples||distance(y,target)>3.35||target.action==='sit'?'snap':'ease'
    if(pose){Object.assign(o.state,target)}
    else if(go==='snap')Object.assign(y,target)
    else{
@@ -168,12 +189,18 @@ export function createActors(scene,cam,s){
    }
    if(y.bike&&d<27)lightBicycle(y)
    const shooting=shooters?.get(id)
-   const visible=!shooting?.hidden&&(!!target.racket||(own?third:d>.46||!!shooting||!!lens))
+   const visible=!shooting?.hidden&&(!!target.wing||!!target.racket||(own?third:!!target.run||d>.46||!!shooting||!!lens))
    const g=o.doll.group
-   g.position.set(y.x,y.z,-y.y);g.rotation.y=-y.yaw
+   const chair=y.action==='sit'&&!portrait&&!s.huntActors&&s.hallSeats?.has(id)
+   const stone=y.action==='sit'&&!portrait&&!shooting&&!s.huntActors&&s.stoneAt?.get(id)
+   const glow=chair&&!shooting&&s.hallWands?.get(id)
+   g.position.set(y.x,y.z+(chair?.086:0),-y.y);g.rotation.y=stone?-stone.yaw:-y.yaw
    if(portrait?.party.has(p.id)&&y.action!=='sit')g.rotation.y=-Math.atan2(portrait.pos.x-y.x,-portrait.pos.z-y.y)
    if(shooting&&!shooting.hidden){g.position.set(shooting.x,shooting.z,-shooting.y);g.rotation.y=-shooting.yaw}
-   g.visible=visible
+   const run=target.run||(p.racing&&!s.runActors&&!portrait?{velocity:y.action==='run'?7.6:0,lane:0,waiting:false,baton:p.racing===2}:null)
+   const firstArms=own&&!third&&(!!target.run||(!!stone||!!glow||!!serve&&!!s.meals.get(id)?.seat)&&y.action==='sit')&&!portrait
+   if(own)o.doll.firstHands(firstArms)
+   g.visible=visible||firstArms
    if(visible)mirror+='.'+g.id
    o.shade.visible=visible&&y.action!=='jump'
    o.shade.position.set(g.position.x,g.position.y+.026,g.position.z)
@@ -188,7 +215,11 @@ export function createActors(scene,cam,s){
      const dx=portrait.pos.x-y.x,dy=-portrait.pos.z-y.y
      deskPose=dx>0?{yaw:y.yaw-Math.atan2(dx,dy),pitch:Math.atan2(portrait.pos.y-y.z-o.doll.height+.49,Math.hypot(dx,dy))}:{yaw:0,pitch:0}
     }
-    o.doll.animate({...y,kick:s.kickActors?.get(id),save:s.saveActors?.get(id),t:sample?.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:sample?.prop??(p.held||'')},dt)
+    const food=serve&&!shooting&&!y.bike&&!target.racket? s.meals.get(id):null
+    const plate=food?{...food,eating:eating(food,now)}:null
+    o.doll.animate({...y,wing:target.wing,run,stone,glow,portrait:!!portrait?.party?.has(id),meal:plate,kick:s.kickActors?.get(id),save:s.saveActors?.get(id),t:sample?.frameTime??time,deskPose,action:shooting?'idle':y.action,hoop:shooting?.hoop,held:sample?.prop??(p.held||'')},dt)
+    if(glow&&visible&&d<26){glowAir??=glowMist(root);glowAir.add(o.doll.rods,glow.style)}
+    if(plate)supper.serve(o.doll,plate,own&&!third,d,time,y.action==='run'||y.action==='walk'?1:0)
     moving=true
    }
    // A reconnect can change a guest id one frame before the private roster.
@@ -198,19 +229,21 @@ export function createActors(scene,cam,s){
    if(bubble?.until<now){chats.delete(id);bubble=null}
    if(o.caption!==bubble?.text){
     clear(o.say);o.say=null;o.caption=bubble?.text
-    if(bubble){o.say=label(bubble.text,'chat');root.add(o.say)}
+    if(bubble){o.say=badge(bubble.text,'chat');root.add(o.say)}
    }
    const letter=s.mailbox?.inbox.some(m=>!m.opened&&m.pose.zone===here.zone&&distance(m.pose,y)<.77&&distance(m.pose,here)<13)
-   o.tag.visible=!letter&&!lens&&visible&&labels&&d<30&&!shooting&&!pose
-   const head=y.z+o.doll.height+(y.action==='crouch'?-.39:y.action==='sit'?-.32:0)
-   const range=cam.position.distanceTo(g.position)
-   const h=placeLabel(o.tag,y.x,y.y,head+.16+range*.016,range,.95)
-   if(o.say){
-    o.say.visible=o.tag.visible
-    placeLabel(o.say,y.x,y.y,head+.16+range*.016+h*1.22,range,1.08)
-   }
+   const atOurTable=serve&&s.meals.get(id)?.seat&&s.meals.get(s.id)?.seat&&
+     s.meals.get(id).seat.slice(0,-1)===s.meals.get(s.id).seat.slice(0,-1)
+   const open=!stone&&!glow&&!letter&&!lens&&visible&&labels&&!shooting&&!pose
+   const tag=open&&!atOurTable&&d<(buddy||o.say?30:21)
+   const say=!!o.say&&open&&d<31
+   const z=y.z+o.doll.height+(y.action==='crouch'?-.39:y.action==='sit'?-.32:0)
+   if(visible&&labels)labelsAt.push({o,x:y.x,y:y.y,z,tag,say,buddy,priority:bubble?(bubble.until-now)*.00012:0})
+   else{o.tag.visible=false;if(o.say)o.say.visible=false}
   }
-  let held=s.huntActors||s.rideActors?'':s.me?.held||''
+  placeNames(cam,labelsAt)
+  supper?.end()
+  let held=s.runActors||s.stoneAt?.has(s.id)||s.hallWands?.has(s.id)||s.huntActors||s.rideActors||s.meals?.has(s.id)?'':s.me?.held||''
   if(held!==holding){
    clear(heldModel);heldModel=null;holding=held
    if(held){heldModel=parcel(held);heldModel.traverse(v=>v.layers.set(12));cam.add(heldModel)}
@@ -241,6 +274,7 @@ export function createActors(scene,cam,s){
   }
   scene.userData.waterBodies=mirror
   retain(packs,items)
+  glowAir?.end()
   return moving
  }
  return {step,hide,subtitle,shadow(...args){if(shown)shadowPass.paint(...args);else noPeople()},stats:shadowPass.stats}
