@@ -1,4 +1,4 @@
-import {buildBoom} from './classroom-boom.mjs'
+import {buildBoom,gardenCamera} from './classroom-boom.mjs'
 import { fixtures, byId, roomAt, classrooms } from '../../shared/fixtures.mjs'
 
 const { sin, cos, abs, hypot, PI } = Math
@@ -300,7 +300,7 @@ export function createClassroom({T,scene,meta,geos,worldmat,renderer,data,camera
     return false
   }
   const boom=cameraData?cameraData.finish(panels):buildBoom(meta,data,panels)
-  return {set,reset,blocks,update,boom,focus}
+  return {set,reset,blocks,update,boom,focus,garden:gardenCamera(meta.kits)}
 }
 
 

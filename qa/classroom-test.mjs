@@ -167,3 +167,29 @@ if (process.env.PICK_NEARBY) {
  console.log('near original camera',[-.95,-1.58,-1.94,-2.01,-2.15].map(a=>test(-71.89,51.78,a)))
  console.log('other spawns',candidates.sort((a,b)=>b[0]-a[0]).slice(0,5))
 }
+
+// A rock at the courtyard pool must stop an approaching lens. When the
+// avatar faces away, or the lens travels above the rock, keep the full arm.
+{
+ const d=stock.garden(-1.75,-59.41,1.15,0,1,0,3.52)
+ assert.ok(Math.abs(d-1.84)<.001,'courtyard stone at '+d)
+ assert.equal(stock.garden(-1.75,-59.41,1.15,0,-1,0,3.52),3.52)
+ assert.equal(stock.garden(-1.75,-59.41,4.95,0,1,0,3.52),3.52)
+ assert.equal(stock.garden(-1.75,-59.41,1.15,0,1,0,1),1)
+ assert.equal(stock.garden(-1.75,-57.19,1.15,0,1,0,3.52),.05)
+ console.log('✓ Courtyard stones stop the approaching lens only')
+}
+
+// The stair windows are filled with thin frames, not contiguous triangles.
+// The highest observatory landing is above the old seventh camera cell.
+{
+ let tested=0
+ for(let level=0;level<5;level++)for(const y of [24,38])for(const x of [-57.61,-56.24,-55.77,-54.83,-53.69,-52.79])for(const dy of [-1,1]){
+  const d=stock.boom(x,y-1.31*dy,1.79+level*3.8,0,dy,0,2.32)
+  assert.ok(d>1.01&&d<1.365,[level,x,y,dy,d])
+  tested++
+ }
+ const ray=stock.boom(-44.86,-27.876,31.92,-Math.sin(.782)*Math.cos(.286),-Math.cos(.782)*Math.cos(.286),Math.sin(.286),3.34)
+ assert.ok(ray>2.18&&ray<2.4,'observatory window at '+ray)
+ console.log('✓ Courtyard windows from both sides, 5 floors,',tested,'rays and high observatory')
+}

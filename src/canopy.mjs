@@ -158,6 +158,10 @@ function leafAtlas(){
 }
 
 const vr=bending+'attribute vec3 sprig; varying vec3 growth;\n'
+// xyz belongs to the walking camera and w is the current shoulder-to-eye arm.
+// Keeping that eye point here lets the reflection cameras draw complete crowns.
+// Shadow maps, the scene graph, obstacles and shared player poses stay untouched.
+export const walkingLens={value:new T.Vector4(0,0,0,0)}
 export function canopyMaterial(glsl,tint,sun){
  const atlas=leafAtlas()
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
@@ -168,10 +172,10 @@ export function canopyMaterial(glsl,tint,sun){
   s.vertexShader=vr+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed=growToWall(transformed);growth=sprig;')
   s.fragmentShader='varying vec3 growth;uniform sampler2D leaves;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n if(growth.z>.01&&texture2D(leaves,growth.xy,-.58).a<.344)discard;')
  }
- leaf.customProgramCacheKey=()=>'shangao-leaf1'
+ leaf.customProgramCacheKey=()=>'shangao-leaf2'
  leaf.onBeforeCompile=s=>{
   s.uniforms.leaves={value:atlas};s.uniforms.tod=tint
-  s.uniforms.sunbeam=sun
+  s.uniforms.sunbeam=sun;s.uniforms.walkingLens=walkingLens
   s.uniforms.skyTime=skyTime;s.uniforms.windLoad=breeze;s.uniforms.snowCover=snowCover
   s.uniforms.campusLamps=lampField;s.uniforms.campusDaylight=lighting.field
   s.vertexShader=vr+'uniform float skyTime,windLoad; varying vec3 barkPos; varying float hue; varying float elevation;\n'+s.vertexShader.replace(
@@ -205,11 +209,25 @@ export function canopyMaterial(glsl,tint,sun){
     elevation=b.y-loc.y;
     hue=fract(sin(dot(floor(loc.xz*14.),vec2(24.332,62.707)))*421.432);
    `)
-  s.fragmentShader='varying vec3 growth;varying vec3 barkPos;varying float elevation;varying float hue;uniform sampler2D leaves;uniform vec3 sunbeam;uniform float tod,snowCover;\n'+glsl+lampHeader+lightHeader+s.fragmentShader
+  s.fragmentShader='uniform vec4 walkingLens;varying vec3 growth;varying vec3 barkPos;varying float elevation;varying float hue;uniform sampler2D leaves;uniform vec3 sunbeam;uniform float tod,snowCover;\n'+glsl+lampHeader+lightHeader+s.fragmentShader
     .replace('#include <color_fragment>',`
     #include <color_fragment>
     vec3 plantGlow=vec3(0.);
     vec3 diff=barkPos-cameraPosition;float ds=length(diff);
+    // Ease through hedges without jumping forward and back between leaves.
+    // A tapered volume protects the line of sight down to the walker's feet.
+    // Terminate at the walker so the planting ahead remains opaque.
+    if(walkingLens.w>.0&&ds<walkingLens.w+.9&&distance(cameraPosition,walkingLens.xyz)<.002){
+      vec3 eye=mat3(viewMatrix)*diff;
+      float t=clamp(-eye.z/walkingLens.w,0.,1.);
+      float radius=mix(1.31,.49,t);
+      float side=length(vec2(eye.x,eye.y+clamp(-eye.y,0.,1.25*t)));
+      float cover=min(radius-side,walkingLens.w+eye.z-.025);
+      if(cover>.0){
+        float pattern=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        if(cover>.172*pattern)discard;
+      }
+    }
     bool frond=growth.z>.016;
     float sunmask=0.;float shading=0.;
     if(frond){

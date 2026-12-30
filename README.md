@@ -24,6 +24,7 @@
 
 ## 回到一个地方
 
+- [从三号楼二楼走到临河窗台](https://shangao-121-production.up.railway.app/#walk=14&time=0)。往河边走，依次经过教师办公室、四间教室和楼梯间。在手机竖屏上，靠近楼梯拐角会自动收近视角，走宽了再恢复。到窗边按 Q 看河里的小船。
 - [校史长廊](https://shangao-121-production.up.railway.app/#spot=97&time=0&write=1) 和 [临河窗台](https://shangao-121-production.up.railway.app/#spot=83&time=1&write=1) 可以直接试写。访客试写只留在当前页面，刷新会丢失。可以先存进手记本，或在现场预览时点「留一页」下载全文。登录后再选择私藏或发布。别在共用电脑留下隐私。活动单里搜「写故事」，还能去泮池边试写。
 - [隔水挥手](https://shangao-121-production.up.railway.app/#spot=114&time=1&sky=clear&pair=1) 时可以隔着喷泉等同学回应。试试 [四月樱花](https://shangao-121-production.up.railway.app/#spot=113&time=1&sky=bloom) 或 [高考那天](https://shangao-121-production.up.railway.app/#spot=116&time=0&sky=exam)，举牌拍张纪念照。季节和光线在自己的设备上切换。
 - [纸飞机回放](体验截图/88_纸飞机回放.jpg)、[餐桌旁](体验截图/93_餐桌旁.jpg)、[桥边棋局](体验截图/94_蒙子桥下棋.jpg)、[手机邀请封面](体验截图/99_邀请进校.jpg)、[集合卡](体验截图/101_同学集合卡.jpg) 都来自游戏实拍。
@@ -31,6 +32,8 @@
 ![一楼校史长廊](体验截图/79_一楼校史长廊.jpg)
 
 校友复原，部分尺寸和摆设由照片估计。新模型包括西看台、报告厅、体艺馆球架、食堂两层、蒙子桥东岸、砖桥港小船、校史展墙、钟楼前庭等。可对照 [影像与估建记录](REFERENCES-125.md)、[Blender 机位表](model/README.md) 和 [验证记录](验证记录.md)。欢迎 [提供线索或纠错](https://github.com/Waystom/return-to-shangao/issues/new/choose)。
+
+在 [校园对照册](https://raw.githubusercontent.com/Waystom/return-to-shangao/model-125/125_%E6%A0%A1%E5%9B%AD%E5%AF%B9%E7%85%A7%E5%86%8C.zip) 中可以拖动白线看 124 与 125 的变化。下载后解压，在浏览器里打开网页。点「标一处」圈出记忆里有差别的地方，再从「我的批注」导出带机位的文字。批注保存在自己的浏览器里。
 
 ## 约人和操作
 

@@ -23,7 +23,7 @@ export function createMotion(api,s,ui){
  let arriving=null
  let lastRender=-1,sound=false
  let weather,actors,clock=0,dt=0,start=-10,waved=-10,last=-1,frame=null,prev,here,away,chair,before,third=store.get('third',true)
- let playerAction='idle',motion=0,leap=0,crouch=false,short=0,hidden=true,corner=-1,selectAt=0,loaded=false
+ let playerAction='idle',motion=0,leap=0,crouch=false,short=0,hidden=true,corner=-1,closeView=false,selectAt=0,loaded=false
  let lastSent='',mostRecent=-1,holding=false,pendingSeat=null
  const getPose=()=>{
   if(s.runActors?.has(s.id))return s.runActors.get(s.id)
@@ -398,7 +398,7 @@ export function createMotion(api,s,ui){
   const p=getPose()
   const delta=__LOCAL_TEST__&&globalThis.__qa?.freezeActors?0:lastRender<0?dt:min(.16,clock-lastRender)
   lastRender=clock
-  let show=false
+  let show=false,walkingArm=0
   if(ui.flyer.active){
    const third=ui.flyer.camera(cam)
    actors.step(delta,ui.flyer.anchor||p,third,false,false,null,null)
@@ -434,6 +434,7 @@ export function createMotion(api,s,ui){
    if(api.rooms().boom&&p.zone==='campus'){
     // Test shoulder and both sides of the camera near plane, including at stair landings.
     const boom=api.rooms().boom,dx=ax*cos(b),dy=ay*cos(b),dz=-sin(b)
+    if(!chair)cap=api.rooms().garden(p.x,p.y,head,dx,dy,dz,cap)
     for(const side of [0,.09,-.09]){
      const d=boom(p.x+ay*side,p.y-ax*side,head,dx,dy,dz,cap+.18)
      cap=min(cap,max(.05,d-.18))
@@ -442,8 +443,15 @@ export function createMotion(api,s,ui){
     const x=p.x+ax*r*cos(b),y=p.y+ay*r*cos(b)
     if(!arc(x,y,p,chair)){cap=Math.max(.05,r-.131);break}
    }
+   // On tall screens a shoulder can fill the entire frame well before the
+   // near plane reaches the body. Remain at eye level until the corridor
+   // opens by another 16 cm. Do not change the user's saved point of view.
+   const walking=!chair&&!ui.pitch.active&&!ui.court.playing&&!api.photographing()
+   const minArm=walking?max(.78,min(1.36,.435*cam.projectionMatrix.elements[0])):.78
+   const clearance=walking&&corner>=0&&closeView ? .16 : 0
    corner=corner<0||cap<corner?cap:Math.min(cap,corner+delta*5.8)
-   if(corner>.78){
+   closeView=corner<=minArm+clearance
+   if(!closeView){
     show=true
     cam.position.set(p.x+ax*corner*cos(b),head-corner*sin(b),-p.y-ay*corner*cos(b))
     if(atLunch||atStone){
@@ -452,6 +460,7 @@ export function createMotion(api,s,ui){
      const r=hypot(corner*cos(b)+focus*cos(swing),focus*sin(swing))
      cam.rotation.set(Math.atan2(corner*sin(b)-.018,r),-a-aimed,0,'YXZ')
     }else cam.rotation.set(b,-a,0,'YXZ')
+    if(walking)walkingArm=corner
     if(ui.pitch.active){
      // Leave sight of the ball beside the kicking foot and of the far posts.
      const shift=innerWidth<innerHeight?1.39:1.71
@@ -467,6 +476,7 @@ export function createMotion(api,s,ui){
   const shots=ui.court.render(p,cam)
   if(!show&&ui.pitch.active)cam.rotation.set(max(-1.46,p.pitch-.239),-p.yaw,0,'YXZ')
   actors.step(delta,p,show||ui.court.playing||api.photographing(),false,api.labels()&&!api.photographing()&&!ui.court.playing,api.portrait(),shots)
+  return walkingArm
  }
  const lerp=(a,b,k)=>a+(b-a)*k
  return {event,setup,tick,render,action,fountain,dining,sitHall,sitStone,near,interact,stand,tryStand,sendLocation,getPose,
