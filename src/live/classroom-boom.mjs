@@ -2,8 +2,11 @@
 // 119 export during load. It follows floors, slab openings, inclined stairs, glazing
 // and doors, with no collision against the walker's shoes or a chair under the camera.
 // Coordinates in this module, including all public calls, are campus east/north/up.
+import {atSteps} from '../grounds/forecourt.mjs'
 const {min,max,round,floor,abs}=Math
-const width=102, depth=123, stride=width*depth, layers=7, x0=71, y0=38
+// The observatory's top landing is above 30 m. Include the upper windows
+// as well as the wall below them, even when the camera tilts up behind you.
+const width=102, depth=123, stride=width*depth, layers=10, x0=71, y0=38
 const areaThreshold = area => (area*2e6)**2   // area in m², raw integer vertices in mm
 const pageSize=16384
 
@@ -12,9 +15,9 @@ const pageSize=16384
 export function collectBoom(meta,inspect){
   const pages=[]
   const sizes=new Uint32Array(stride*layers+1)
-  let length=0,haveGates=false
+  let length=0,haveGates=false,haveStairWindows=false
   function add(ax,ay,az,bx,by,bz,cx,cy,cz) {
-    if(max(az,bz,cz)<-30 || min(az,bz,cz)>28000 ||
+    if(max(az,bz,cz)<-30 || min(az,bz,cz)>layers*4000 ||
        max(ax,bx,cx)<-284000 || min(ax,bx,cx)>124000 ||
        max(ay,by,cy)<-152000 || min(ay,by,cy)>340000)return
     if(inspect)inspect(ax,ay,az,bx,by,bz,cx,cy,cz)
@@ -34,6 +37,7 @@ export function collectBoom(meta,inspect){
     length++
   }
   function block([count,key,skip,id,layer],data){
+    if(id===9&&!key&&meta.names?.[9]?.includes('内庭楼梯间'))haveStairWindows=true
     if(id===221&&!key&&meta.names?.[221]?.includes('蒙子桥'))haveGates=true
     if(id===43 || (key && !key.startsWith('@')))return
     let rows
@@ -90,6 +94,14 @@ export function collectBoom(meta,inspect){
         add(a,y0,414,b,y1,414,b,y1,2830)
         add(b,y1,2830,a,y0,2510,a,y0,414)
       }
+    }
+    // Openings between the slender mullions at both ends of the courtyard
+    // stairs have no large glazed face. Trace only the five window bays,
+    // never the side entrances connecting the landing to the corridors.
+    if(haveStairWindows)for(const y of [24000,38000])for(let floor=0;floor<5;floor++){
+      const low=970+3800*floor,high=3120+3800*floor
+      add(-57820,y,low,-52200,y,low,-52200,y,high)
+      add(-57820,y,low,-52200,y,high,-57820,y,high)
     }
     place(null)
     for(let i=1;i<sizes.length;i++)sizes[i]+=sizes[i-1]
@@ -161,4 +173,37 @@ export function buildBoom(meta,data,panels) {
     offset+=group[0]*10
   }
   return state.finish(panels)
+}
+
+// Only a walking third-person camera uses these volumes. Rocks and the tall
+// potted palms are in the building meshes, independent of foliage LOD.
+// Approximate envelopes in campus metres, checked against the model vertices.
+export function gardenCamera(kits){
+ const shells=[
+  [-1.75,-56.41,1.15,1.09,1.00,.94],
+  [.54,-56.34,1.04,1.048,1.20,1.06],
+  [1.94,-56.69,1.05,1.006,.975,.87]
+ ]
+ for(const [key,kit] of Object.entries(kits||{})){
+  if(!key.startsWith('门厅盆栽 '))continue
+  for(const r of kit.rows){
+   const scale=r[10]
+   if(scale<1.39||atSteps(key,r))continue
+   shells.push([r[3],r[7],r[11]+.88*scale,.522*scale,.522*scale,.515*scale])
+  }
+ }
+ return (x,y,z,dx,dy,dz,limit)=>{
+  for(const b of shells){
+   const X=x-b[0],Y=y-b[1],Z=z-b[2]
+   if(abs(X)>limit+b[3]||abs(Y)>limit+b[4]||abs(Z)>limit+b[5])continue
+   // Map the ray to a unit sphere, then solve for the first intersection.
+   const a=X/b[3],c=Y/b[4],e=Z/b[5],u=dx/b[3],v=dy/b[4],w=dz/b[5]
+   const dot=a*u+c*v+e*w
+   if(dot>=0)continue
+   const square=u*u+v*v+w*w,disc=dot*dot-square*(a*a+c*c+e*e-1)
+   if(disc<=0)continue
+   limit=min(limit,max(.05,(-dot-Math.sqrt(disc))/square-.16))
+  }
+  return limit
+ }
 }

@@ -48,6 +48,7 @@
     "model:plan": "node model/plan.mjs tmp/site.json && node model/blossoms.mjs tmp/cherry.png",
     "test:meet": "AT=dinner MOBILE=1 node qa/meet-places-live.mjs && AT=hall node qa/meet-places-live.mjs && AT=stone node qa/meet-places-live.mjs && AT=race node qa/meet-places-live.mjs && PAIR=1 DIRECT=1 node qa/glide-live.mjs",
     "test:activities": "node qa/dining.mjs && node qa/dining-notes.mjs && PAIR=1 node qa/starlight.mjs && PAIR=1 node qa/stone-live.mjs && PAIR=1 node qa/race-live.mjs && RELAY=1 PAIR=1 node qa/race-live.mjs && MOBILE=1 node qa/glide-live.mjs",
+    "test:camera": "node qa/walking-camera.mjs && QA_SMOOTH=1 node qa/walking-camera.mjs --mobile --limit && node qa/walking-camera.mjs --mobile",
     "test:sights": "node qa/season.mjs && node qa/gate-sign.mjs && node qa/fountain.mjs && node qa/sill.mjs && node qa/wardrobe.mjs",
     "test:arrive": "node qa/detail-arrival.mjs && node qa/sky.mjs && node qa/first-view.mjs"
   },

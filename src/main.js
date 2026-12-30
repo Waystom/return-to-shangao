@@ -36,7 +36,7 @@ import {campusTrails} from './trails.mjs'
 import {groundField} from './meadow.mjs'
 let meadow
 import {atmosphere} from './skylight.mjs'
-import {canopyMaterial,addCrowns,bindStreetCanopies,updateCrowns} from './canopy.mjs'
+import {canopyMaterial,addCrowns,bindStreetCanopies,updateCrowns,walkingLens} from './canopy.mjs'
 import {makeFurnishings} from './furnishings.mjs'
 import {campusIndex,campusBounds} from './campus-index.mjs'
 import {horizon} from './horizon.mjs'
@@ -78,9 +78,10 @@ const initialSmooth=navigator.connection?.saveData||(matchMedia('(pointer:coarse
 let waterClock=0,waterFrame=0,greenFrame=0
 const quietAir=matchMedia('(prefers-reduced-motion: reduce)')
 const controls=movementControls(store,quietAir)
-function paint(outside=exteriorActive){
+function paint(outside=exteriorActive,walkingArm=0){
  if(screenLife.paused)return
  const time=__LOCAL_TEST__&&globalThis.__qa?.recording?elapsed:waterClock
+ walkingLens.value.set(cam.position.x,cam.position.y,cam.position.z,walkingArm)
  greenFrame=waterClock
  groundsLayer?.update(cam,graphicsProfile==='smooth',live.motion.weather?.time(),quietAir.matches?0:time,live.motion.weather?.skyMode)
  skyTime.value=quietAir.matches?0:time
@@ -1316,12 +1317,13 @@ function draw(){
   syncArenaOverlap?.(exteriorMesh.userData.arenaVisible(),exteriorMesh.userData.sportsAnnexVisible());
  }
  cam.position.set(px,eye,-py);cam.rotation.set(pitch,-yaw,0,'YXZ');sky.position.copy(cam.position);
- if(tripod?.landscape)live.motion.parkActors(true);else live.motion.render(cam)
+ let walkingArm=0
+ if(tripod?.landscape)live.motion.parkActors(true);else walkingArm=live.motion.render(cam)
  if(tripod?.freeze){cam.position.copy(tripod.pos);cam.rotation.copy(tripod.rot);cam.fov=tripod.fov;cam.updateProjectionMatrix()}
  sky.position.copy(cam.position)
  if(reflection)reflection.visible=V.RA({x:px,y:py,z:eye,day,profile:graphicsProfile,coarse:matchMedia("(pointer:coarse)").matches,width:innerWidth,height:innerHeight,exterior:exteriorActive,floatTarget:true})
  if(!tripod&&live.signs.active)live.signs.capture()
- paint()
+ paint(exteriorActive,tripod?0:walkingArm)
  $('hand').style.transform='rotate('+(yaw+.20159)+'rad)';$('loc').textContent=exteriorActive?exteriorRouteLocation(px,py):locationName();dirty=false
  const nearEnd=exteriorActive?exteriorEndHint(px,py,activeEndHint,exteriorAllowed):'';
  if(nearEnd!==activeEndHint){activeEndHint=nearEnd;$('routeEndHint').textContent=nearEnd?'复原步道终点 · 折返':'';}
@@ -2014,7 +2016,7 @@ async function graduationFrame(data,progress=()=>true){
 if(__LOCAL_TEST__)globalThis.__qa={
  createStudent,paperPlane,shuttleMesh,pitchBall,
  graduationFrame,stationPhoto,portrait,
- T,contactSettings,campusPrint,details:details.status,roofAt,traceStatus,humanShade:()=>live.motion.shadowStats(),bird,getStreet:()=>exteriorMesh,getRoadTrees:()=>roadTrees,guided,walk:()=>({walkIndex,still,tourDistance}),
+ T,walkingLens,contactSettings,campusPrint,details:details.status,roofAt,traceStatus,humanShade:()=>live.motion.shadowStats(),bird,getStreet:()=>exteriorMesh,getRoadTrees:()=>roadTrees,guided,walk:()=>({walkIndex,still,tourDistance}),
  manualStep,settle:()=>effects.finishNow(),lighting,jump,locs,move,can,steps,height,draw,setTime,toggleExterior,toggleDistrict,walkCheckpoints,beginWalk,advanceWalk,
  get:()=>({px,py,up,yaw,pitch,eye,day,flight,opened,ready,exteriorActive,showDistrict,location:locationName(),stats:renderer?.info.render}),
  scene:()=>scene,cam:()=>cam,renderer:()=>renderer,grounds:()=>groundsLayer,
